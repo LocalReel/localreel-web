@@ -148,6 +148,7 @@ export const en = {
   'player.resumeAt': 'Resuming at {time}',
   'player.fullscreen': 'Fullscreen',
   'player.speed': '2× speed',
+  'player.saveFailed': 'Could not save that change. Reload to see the current state.',
   'player.like': 'Like',
   'player.liked': 'Liked',
   'player.favorite': 'Save',

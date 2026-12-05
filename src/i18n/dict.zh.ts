@@ -145,6 +145,7 @@ export const zh: Record<TranslationKey, string> = {
   'player.resumeAt': '从 {time} 继续',
   'player.fullscreen': '全屏',
   'player.speed': '2 倍速',
+  'player.saveFailed': '更改未能保存，刷新后以服务器状态为准。',
   'player.like': '喜欢',
   'player.liked': '已喜欢',
   'player.favorite': '收藏',

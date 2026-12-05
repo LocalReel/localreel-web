@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -87,23 +88,45 @@ const ConfirmContext = createContext<((options: ConfirmOptions) => Promise<boole
  *
  * Replaces `window.confirm`, which cannot be styled, cannot be translated
  * completely and blocks the page while it is open.
+ *
+ * Requests queue. A second `confirm()` while one dialog is open used to replace
+ * the first request, leaving that caller's promise pending forever — a button
+ * that never finished loading. The queue answers them one at a time instead.
  */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const t = useT()
-  const [request, setRequest] = useState<ConfirmRequest | null>(null)
+  const [queue, setQueue] = useState<ConfirmRequest[]>([])
+  const request = queue[0] ?? null
 
   const confirm = useCallback(
     (options: ConfirmOptions) =>
       new Promise<boolean>(resolve => {
-        setRequest({ ...options, resolve })
+        setQueue(current => [...current, { ...options, resolve }])
       }),
     [],
   )
 
-  const settle = (value: boolean) => {
-    request?.resolve(value)
-    setRequest(null)
-  }
+  const settle = useCallback((value: boolean) => {
+    setQueue(current => {
+      const [head, ...rest] = current
+      // Resolving inside the updater keeps it to one commit; a resolver that
+      // throws must not take the queue with it.
+      if (head) head.resolve(value)
+      return rest
+    })
+  }, [])
+
+  // A pending promise outliving the provider would never settle; answer them
+  // all so no caller is left waiting on a dialog that can no longer appear.
+  useEffect(
+    () => () => {
+      setQueue(current => {
+        for (const item of current) item.resolve(false)
+        return []
+      })
+    },
+    [],
+  )
 
   return (
     <ConfirmContext.Provider value={confirm}>
