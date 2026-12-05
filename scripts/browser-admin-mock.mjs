@@ -165,13 +165,32 @@ try {
     throw new Error(`admin page never showed ${JSON.stringify(needle)}`)
   }
 
-  await evaluate('window.confirm = () => true')
+  // Deleting a staged package asks through the console's own dialog, not
+  // window.confirm: confirm inside the dialog so the assertion below sees the
+  // result of the write rather than of a stub.
+  const clickDialogButton = label =>
+    evaluate(
+      `(() => {
+        const panel = document.querySelector('[role="dialog"]')
+        if (!panel) return false
+        const button = [...panel.querySelectorAll('button')].find(
+          item => item.textContent.trim() === ${JSON.stringify(label)},
+        )
+        if (!button || button.disabled) return false
+        button.click()
+        return true
+      })()`,
+    )
   if (!(await clickButton('Install'))) {
     throw new Error('the Install button was missing or disabled')
   }
   await waitForText('restart the server to load it')
   if (!(await clickButton('Delete'))) {
     throw new Error('the Delete button was missing')
+  }
+  await waitForText('from staging?')
+  if (!(await clickDialogButton('Delete'))) {
+    throw new Error('the delete confirmation did not offer a Delete button')
   }
   await waitForText('No staged packages')
 
