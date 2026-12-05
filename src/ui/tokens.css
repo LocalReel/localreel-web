@@ -73,6 +73,8 @@
   --shell-max: 92rem;
   --rail-w: 15rem;
   --rail-w-compact: 4.25rem;
+  /* Width of one reel column: a phone screen, not the window. */
+  --reel-w: 30rem;
   --topbar-h: 3.5rem;
   --bottombar-h: 3.75rem;
 
@@ -112,6 +114,45 @@
   /* Density: comfortable on the couch, compact in the console. */
   --row-h: 2.75rem;
   --card-gap: var(--space-4);
+
+  color-scheme: dark;
+}
+
+/* The dark palette is also addressable by attribute, so a surface that is dark
+   whatever the app theme is (the reels feed) can pin it instead of inheriting
+   `--fg` from a light theme and painting near-black text on black picture. */
+[data-theme='dark'] {
+  --bg: #0a0a0b;
+  --bg-raised: #121214;
+  --bg-sunken: #060607;
+  --bg-hover: rgba(255, 255, 255, 0.045);
+  --bg-active: rgba(255, 255, 255, 0.08);
+
+  --fg: #f4f1ea;
+  --fg-muted: #a9a29a;
+  --fg-faint: #847d75;
+  --fg-inverse: #0a0a0b;
+
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+
+  --accent: #f2a33c;
+  --accent-ink: #1a1206;
+  --accent-soft: rgba(242, 163, 60, 0.14);
+  --accent-quiet: rgba(242, 163, 60, 0.3);
+
+  --liked: #ff7a5c;
+  --danger: #ff7364;
+  --danger-soft: rgba(255, 115, 100, 0.12);
+  --success: #79d99a;
+  --success-soft: rgba(121, 217, 154, 0.12);
+  --warning: #f0c65a;
+  --warning-soft: rgba(240, 198, 90, 0.12);
+
+  --scrim: rgba(6, 6, 7, 0.72);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55);
 
   color-scheme: dark;
 }

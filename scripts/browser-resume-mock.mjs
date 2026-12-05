@@ -239,6 +239,63 @@ try {
       throw new Error('runtime media error has no retry UI')
     }
   }
+  // The reels page lays the picture out in a phone-width column: full-bleed
+  // framing scaled a vertical clip with the window and cropped most of it. Both
+  // halves of that are measurable, so measure them.
+  if (!watch) {
+    const evaluate = async expression => {
+      const result = await send('Runtime.evaluate', {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      })
+      if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails))
+      return result.result?.value
+    }
+    const measure = `(() => {
+      const video = document.querySelector('video')
+      if (!video) return null
+      const rect = video.getBoundingClientRect()
+      return { w: Math.round(rect.width), h: Math.round(rect.height) }
+    })()`
+
+    const narrow = await evaluate(measure)
+    if (!narrow) throw new Error('no video to measure on the Reels page')
+    if (narrow.w > 481) {
+      throw new Error(`a reel is ${narrow.w}px wide; the column is capped at 480`)
+    }
+
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 1600,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    })
+    await sleep(300)
+    const wide = await evaluate(measure)
+    await send('Emulation.clearDeviceMetricsOverride')
+    if (!wide) throw new Error('the video disappeared when the window grew')
+    if (Math.abs(wide.w - narrow.w) > 1) {
+      throw new Error(`the reel resized with the window: ${narrow.w}px → ${wide.w}px`)
+    }
+
+    // The feed is dark whatever the app theme is; a light theme's near-black
+    // `--fg` must not reach the controls written on top of the picture.
+    const colour = await evaluate(`(() => {
+      document.documentElement.setAttribute('data-theme', 'light')
+      const slide = document.querySelector('video')?.closest('section')
+      const label = slide?.querySelector('[aria-pressed] span')
+      const value = label ? getComputedStyle(label).color : null
+      document.documentElement.removeAttribute('data-theme')
+      return value
+    })()`)
+    if (!colour) throw new Error('no reel action label to measure')
+    const channels = (colour.match(/\d+/g) ?? []).map(Number)
+    if (channels.length < 3 || channels[0] + channels[1] + channels[2] < 360) {
+      throw new Error(`the reel label is ${colour} on a dark surface: unreadable`)
+    }
+  }
+
   console.log(
     JSON.stringify({
       ok: true,

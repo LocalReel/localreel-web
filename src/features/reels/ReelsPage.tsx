@@ -110,7 +110,9 @@ export function ReelsPage() {
   }
 
   return (
-    <>
+    // The feed is always dark; pin the palette so the controls are not painted
+    // with a light theme's near-black `--fg` on top of black picture.
+    <div data-theme="dark">
       <div className={styles.top}>
         <Link to="/library" className={styles.back}>
           <Icon name="chevron-left" size={15} />
@@ -151,7 +153,7 @@ export function ReelsPage() {
           )
         })}
       </div>
-    </>
+    </div>
   )
 }
 
@@ -308,182 +310,184 @@ function ReelCard({
       {poster ? (
         <div className={styles.backdrop} style={{ backgroundImage: `url("${poster}")` }} aria-hidden="true" />
       ) : null}
-      <video
-        ref={video.attachVideo}
-        className={`${styles.video} ${fit === 'cover' ? styles.cover : styles.contain}`}
-        playsInline
-        muted={muted}
-        autoPlay={active}
-      />
+      <div className={styles.frame}>
+        <video
+          ref={video.attachVideo}
+          className={`${styles.video} ${fit === 'cover' ? styles.cover : styles.contain}`}
+          playsInline
+          muted={muted}
+          autoPlay={active}
+        />
 
-      <div
-        className={styles.stage}
-        role="button"
-        tabIndex={active ? 0 : -1}
-        aria-label={t(video.state.playing ? 'player.pause' : 'player.play')}
-        onKeyDown={event => {
-          if (event.key !== ' ' && event.key !== 'Enter') return
-          event.preventDefault()
-          video.toggle()
-        }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          clearLong()
-          press.current = null
-          video.setRate(1)
-          setSpeed(false)
-        }}
-        onContextMenu={event => event.preventDefault()}
-      />
-
-      {!ready || video.state.failed ? (
-        <div className={styles.status} role="status">
-          {playback.status === 'failed' || video.state.failed ? (
-            <>
-              <p className={styles.statusTitle}>{t('player.failed')}</p>
-              <button type="button" className={styles.back} onClick={playback.retry}>
-                {t('player.retry')}
-              </button>
-              {playback.error?.message && playback.error.message !== 'busy' ? (
-                <p>{playback.error.message}</p>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <Spinner large />
-              <p>{t('player.preparing')}</p>
-            </>
-          )}
-        </div>
-      ) : null}
-
-      {speed ? <span className={styles.badge}>{t('player.speed')}</span> : null}
-
-      {isLandscape(item.width, item.height) ? (
-        <button
-          type="button"
-          className={styles.fullscreenPill}
-          onClick={() => {
-            void slideRef.current?.requestFullscreen?.().catch(() => {})
+        <div
+          className={styles.stage}
+          role="button"
+          tabIndex={active ? 0 : -1}
+          aria-label={t(video.state.playing ? 'player.pause' : 'player.play')}
+          onKeyDown={event => {
+            if (event.key !== ' ' && event.key !== 'Enter') return
+            event.preventDefault()
+            video.toggle()
           }}
-        >
-          <Icon name="expand" size={13} />
-          {t('reels.fullscreen')}
-        </button>
-      ) : null}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            clearLong()
+            press.current = null
+            video.setRate(1)
+            setSpeed(false)
+          }}
+          onContextMenu={event => event.preventDefault()}
+        />
 
-      {burst > 0 ? (
-        <span key={burst} className={styles.burst} aria-hidden="true">
-          <Icon name="heart" size={96} />
-        </span>
-      ) : null}
+        {!ready || video.state.failed ? (
+          <div className={styles.status} role="status">
+            {playback.status === 'failed' || video.state.failed ? (
+              <>
+                <p className={styles.statusTitle}>{t('player.failed')}</p>
+                <button type="button" className={styles.back} onClick={playback.retry}>
+                  {t('player.retry')}
+                </button>
+                {playback.error?.message && playback.error.message !== 'busy' ? (
+                  <p>{playback.error.message}</p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Spinner large />
+                <p>{t('player.preparing')}</p>
+              </>
+            )}
+          </div>
+        ) : null}
 
-      <div className={styles.overlay}>
-        <div className={styles.info}>
-          <p className={styles.series}>{heading}</p>
-          {item.episode != null ? (
-            <p className={styles.episode}>{t('library.episode', { number: item.episode })}</p>
-          ) : null}
-          <p className={styles.meta}>
-            <span>{formatDuration(item.duration)}</span>
-            {item.position > 0 ? (
-              <span>{t('library.progress', { percent: watchedPercent(item.position, item.duration) })}</span>
-            ) : null}
-          </p>
-        </div>
+        {speed ? <span className={styles.badge}>{t('player.speed')}</span> : null}
 
-        <div className={styles.rail}>
+        {isLandscape(item.width, item.height) ? (
           <button
             type="button"
-            className={styles.action}
-            aria-pressed={saved.state?.liked ?? false}
-            onClick={saved.toggleLike}
-          >
-            <Icon name="heart" size={26} />
-            <span>{t(saved.state?.liked ? 'player.liked' : 'player.like')}</span>
-          </button>
-          <button
-            type="button"
-            className={styles.action}
-            aria-pressed={saved.state?.favorite ?? false}
-            onClick={saved.toggleFavorite}
-          >
-            <Icon name="bookmark" size={24} />
-            <span>{t(saved.state?.favorite ? 'player.favorited' : 'player.favorite')}</span>
-          </button>
-          <button
-            type="button"
-            className={styles.action}
-            aria-pressed={muted}
-            onClick={() => onMute(!muted)}
-          >
-            <Icon name={muted ? 'mute' : 'volume'} size={24} />
-            <span>{t(muted ? 'player.unmute' : 'player.mute')}</span>
-          </button>
-        </div>
-      </div>
-
-      <div
-        className={styles.progress}
-        role="slider"
-        tabIndex={active ? 0 : -1}
-        aria-label={t('player.progress')}
-        aria-valuemin={0}
-        aria-valuemax={duration}
-        aria-valuenow={position}
-        aria-valuetext={`${formatDuration(position)} / ${formatDuration(duration)}`}
-        onKeyDown={event => {
-          if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
-          event.preventDefault()
-          event.stopPropagation()
-          if (event.key === 'ArrowRight') video.seek(position + 5)
-          if (event.key === 'ArrowLeft') video.seek(position - 5)
-          if (event.key === 'Home') video.seek(0)
-          if (event.key === 'End') video.seek(duration)
-        }}
-        onPointerDown={event => {
-          event.stopPropagation()
-          event.currentTarget.setPointerCapture(event.pointerId)
-          setScrubbing(true)
-          const rect = event.currentTarget.getBoundingClientRect()
-          if (duration > 0) video.seek(((event.clientX - rect.left) / rect.width) * duration)
-        }}
-        onPointerMove={event => {
-          if (!scrubbing || duration <= 0) return
-          const rect = event.currentTarget.getBoundingClientRect()
-          const value = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
-          video.seek(value * duration)
-        }}
-        onPointerUp={() => setScrubbing(false)}
-        onPointerCancel={() => setScrubbing(false)}
-      >
-        <div className={styles.timeRow}>
-          <span>{formatDuration(position)}</span>
-          <span>{formatDuration(duration)}</span>
-        </div>
-        <div className={styles.track}>
-          <span className={styles.fill} style={{ width: `${ratio * 100}%` }} />
-        </div>
-      </div>
-
-      {ended ? (
-        <div className={styles.ended} role="status">
-          <p className={styles.statusTitle}>{t('reels.ended')}</p>
-          <button
-            type="button"
-            className={styles.back}
+            className={styles.fullscreenPill}
             onClick={() => {
-              onEndedReset()
-              video.seek(0)
-              video.play()
+              void slideRef.current?.requestFullscreen?.().catch(() => {})
             }}
           >
-            {t('reels.replay')}
+            <Icon name="expand" size={13} />
+            {t('reels.fullscreen')}
           </button>
+        ) : null}
+
+        {burst > 0 ? (
+          <span key={burst} className={styles.burst} aria-hidden="true">
+            <Icon name="heart" size={96} />
+          </span>
+        ) : null}
+
+        <div className={styles.overlay}>
+          <div className={styles.info}>
+            <p className={styles.series}>{heading}</p>
+            {item.episode != null ? (
+              <p className={styles.episode}>{t('library.episode', { number: item.episode })}</p>
+            ) : null}
+            <p className={styles.meta}>
+              <span>{formatDuration(item.duration)}</span>
+              {item.position > 0 ? (
+                <span>{t('library.progress', { percent: watchedPercent(item.position, item.duration) })}</span>
+              ) : null}
+            </p>
+          </div>
+
+          <div className={styles.rail}>
+            <button
+              type="button"
+              className={styles.action}
+              aria-pressed={saved.state?.liked ?? false}
+              onClick={saved.toggleLike}
+            >
+              <Icon name="heart" size={26} />
+              <span>{t(saved.state?.liked ? 'player.liked' : 'player.like')}</span>
+            </button>
+            <button
+              type="button"
+              className={styles.action}
+              aria-pressed={saved.state?.favorite ?? false}
+              onClick={saved.toggleFavorite}
+            >
+              <Icon name="bookmark" size={24} />
+              <span>{t(saved.state?.favorite ? 'player.favorited' : 'player.favorite')}</span>
+            </button>
+            <button
+              type="button"
+              className={styles.action}
+              aria-pressed={muted}
+              onClick={() => onMute(!muted)}
+            >
+              <Icon name={muted ? 'mute' : 'volume'} size={24} />
+              <span>{t(muted ? 'player.unmute' : 'player.mute')}</span>
+            </button>
+          </div>
         </div>
-      ) : null}
+
+        <div
+          className={styles.progress}
+          role="slider"
+          tabIndex={active ? 0 : -1}
+          aria-label={t('player.progress')}
+          aria-valuemin={0}
+          aria-valuemax={duration}
+          aria-valuenow={position}
+          aria-valuetext={`${formatDuration(position)} / ${formatDuration(duration)}`}
+          onKeyDown={event => {
+            if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
+            event.preventDefault()
+            event.stopPropagation()
+            if (event.key === 'ArrowRight') video.seek(position + 5)
+            if (event.key === 'ArrowLeft') video.seek(position - 5)
+            if (event.key === 'Home') video.seek(0)
+            if (event.key === 'End') video.seek(duration)
+          }}
+          onPointerDown={event => {
+            event.stopPropagation()
+            event.currentTarget.setPointerCapture(event.pointerId)
+            setScrubbing(true)
+            const rect = event.currentTarget.getBoundingClientRect()
+            if (duration > 0) video.seek(((event.clientX - rect.left) / rect.width) * duration)
+          }}
+          onPointerMove={event => {
+            if (!scrubbing || duration <= 0) return
+            const rect = event.currentTarget.getBoundingClientRect()
+            const value = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+            video.seek(value * duration)
+          }}
+          onPointerUp={() => setScrubbing(false)}
+          onPointerCancel={() => setScrubbing(false)}
+        >
+          <div className={styles.timeRow}>
+            <span>{formatDuration(position)}</span>
+            <span>{formatDuration(duration)}</span>
+          </div>
+          <div className={styles.track}>
+            <span className={styles.fill} style={{ width: `${ratio * 100}%` }} />
+          </div>
+        </div>
+
+        {ended ? (
+          <div className={styles.ended} role="status">
+            <p className={styles.statusTitle}>{t('reels.ended')}</p>
+            <button
+              type="button"
+              className={styles.back}
+              onClick={() => {
+                onEndedReset()
+                video.seek(0)
+                video.play()
+              }}
+            >
+              {t('reels.replay')}
+            </button>
+          </div>
+        ) : null}
+      </div>
     </section>
   )
 }
