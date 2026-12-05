@@ -6,6 +6,7 @@ import { useQuery } from '../../data/hooks'
 import type { FeedItem } from '../../data/types'
 import { useSettings } from '../../app/settings'
 import { useT } from '../../i18n'
+import { playbackErrorText } from '../../i18n/api-error'
 import { formatDuration, watchedPercent } from '../../lib/format'
 import { inSpeedZone, isLandscape, objectFitForFeedItem } from '../../lib/feed'
 import { episodeHeading } from '../../lib/text'
@@ -353,7 +354,7 @@ function ReelCard({
                   {t('player.retry')}
                 </button>
                 {playback.error?.message && playback.error.message !== 'busy' ? (
-                  <p>{playback.error.message}</p>
+                  <p>{playbackErrorText(playback.playback, t)}</p>
                 ) : null}
               </>
             ) : (

@@ -6,6 +6,7 @@ import { useQuery } from '../../data/hooks'
 import type { Playback } from '../../data/types'
 import { useSettings } from '../../app/settings'
 import { useT } from '../../i18n'
+import { playbackErrorText } from '../../i18n/api-error'
 import { formatDuration } from '../../lib/format'
 import { parsePreviewVtt, cueAt, cueStyle, ratioOf } from '../../lib/preview'
 import { episodeHeading } from '../../lib/text'
@@ -240,7 +241,9 @@ export function WatchPage({ id }: { id: string }) {
                   {playback.error?.message === 'busy' ? t('player.error.busy') : t('player.failed')}
                 </p>
                 {playback.error && playback.error.message !== 'busy' ? (
-                  <p className={styles.statusBody}>{playback.error.message}</p>
+                  <p className={styles.statusBody}>
+                    {playbackErrorText(playback.playback, t)}
+                  </p>
                 ) : null}
                 {playback.error?.detail ? (
                   <details className={styles.details}>

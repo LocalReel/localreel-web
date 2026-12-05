@@ -31,6 +31,9 @@ const MAX_POLLS = 80
 export function usePlayback(mediaId: number, options: { audio?: number | null } = {}): PlaybackState {
   const audio = options.audio ?? null
   const [attempt, setAttempt] = useState(0)
+  // Only a manual retry may override a failure the server remembered; a poll
+  // must keep reporting it, or a broken file would restart work forever.
+  const [forceRetry, setForceRetry] = useState(false)
   const [forceHls, setForceHls] = useState(false)
   const [status, setStatus] = useState<PlaybackStatus>('preparing')
   const [playback, setPlayback] = useState<Playback | null>(null)
@@ -51,6 +54,7 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
         const next = await preparePlayback(mediaId, {
           format: forceHls ? 'hls' : undefined,
           audio,
+          retry: forceRetry || undefined,
         })
         if (cancelled) return
 
@@ -74,6 +78,9 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
           return
         }
 
+        // The override was for one attempt: a later failure must be reported,
+        // not silently retried on every poll.
+        setForceRetry(false)
         setPlayback(next)
         setStatus('ready')
       } catch (cause) {
@@ -94,7 +101,7 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
       cancelled = true
       if (timer) window.clearTimeout(timer)
     }
-  }, [audio, attempt, forceHls, mediaId])
+  }, [audio, attempt, forceHls, forceRetry, mediaId])
 
   useEffect(() => {
     let stopped = false
@@ -112,6 +119,7 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
 
   const retry = useCallback(() => {
     setForceHls(false)
+    setForceRetry(true)
     setAttempt(value => value + 1)
   }, [])
 

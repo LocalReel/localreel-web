@@ -136,6 +136,8 @@ export interface Playback {
   message?: string
   /** Client-side only: diagnostics attached when the prepare call failed. */
   detail?: string
+  /** Why it failed, for the console to translate. */
+  code?: string
 }
 
 export interface Track {

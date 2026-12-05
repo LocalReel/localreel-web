@@ -2,8 +2,8 @@ import { useState } from 'react'
 
 import { fetchServerConfig, setRemoteAccess } from '../../data/client'
 import { useQuery } from '../../data/hooks'
-import { describeError } from '../../data/client'
 import { useT } from '../../i18n'
+import { apiErrorText } from '../../i18n/api-error'
 import { Button } from '../../ui/Button'
 import { useConfirm } from '../../ui/Feedback'
 import { Icon } from '../../ui/Icons'
@@ -82,7 +82,7 @@ export function LanCard() {
         {/* The server's own sentence: a generic "could not be saved" left the
             operator with nothing to act on. */}
         {action.error ? (
-          <p className={styles.error}>{describeError(action.error).message}</p>
+          <p className={styles.error}>{apiErrorText(action.error, t)}</p>
         ) : null}
       </div>
       <div className={styles.lanActions}>

@@ -3,6 +3,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { describeError } from '../../data/client'
 import type { AdminHealth, PluginState } from '../../data/types'
 import { useT, type TranslationKey } from '../../i18n'
+import { apiErrorText } from '../../i18n/api-error'
 import type { BadgeTone } from '../../ui/Badge'
 import type { ButtonSize, ButtonVariant } from '../../ui/Button'
 import { Icon } from '../../ui/Icons'
@@ -82,7 +83,8 @@ export function Notice({
   onDismiss?: () => void
 }) {
   const t = useT()
-  const { message, detail } = describeError(error)
+  const message = apiErrorText(error, t)
+  const { detail } = describeError(error)
 
   return (
     <div className={styles.notice} role="alert">

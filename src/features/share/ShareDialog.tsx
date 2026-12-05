@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 
 import {
   createShare,
-  describeError,
   fetchShares,
   revokeShare,
   type MediaShare,
 } from '../../data/client'
 import { useT } from '../../i18n'
+import { apiErrorText } from '../../i18n/api-error'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Icon } from '../../ui/Icons'
@@ -151,7 +151,7 @@ export function ShareDialog({
         </div>
 
         {error ? (
-          <p className={styles.error}>{describeError(error).message}</p>
+          <p className={styles.error}>{apiErrorText(error, t)}</p>
         ) : null}
 
         {created ? (

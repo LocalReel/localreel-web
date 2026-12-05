@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
 import {
-  ApiError,
   fetchAuthStatus,
   login,
   logout as apiLogout,
@@ -11,6 +10,7 @@ import {
 } from '../../data/client'
 import { cache } from '../../data/cache'
 import { useLang, useT } from '../../i18n'
+import { apiErrorText } from '../../i18n/api-error'
 import { Button } from '../../ui/Button'
 import { TextField } from '../../ui/Field'
 import { Icon } from '../../ui/Icons'
@@ -180,7 +180,9 @@ function AccountForm({
           : await login(username.trim(), password)
       onDone(signedIn)
     } catch (error) {
-      const detail = error instanceof ApiError || error instanceof Error ? error.message : String(error)
+      // Translate the code, not the English sentence the server sent: this is
+      // the first screen a Chinese install sees.
+      const detail = apiErrorText(error, t)
       onProblem(t(mode === 'setup' ? 'auth.error.setup' : 'auth.error.login', { message: detail }))
     } finally {
       setBusy(false)

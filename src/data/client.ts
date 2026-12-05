@@ -272,12 +272,13 @@ export function fetchMediaDetail(id: number): Promise<MediaDetail> {
 
 export function preparePlayback(
   id: number,
-  options: { format?: 'hls'; audio?: number | null } = {},
+  options: { format?: 'hls'; audio?: number | null; retry?: boolean } = {},
 ): Promise<Playback> {
   return request<Playback>(
     `/api/v1/media/${id}/playback${query({
       format: options.format,
       audio: options.audio ?? undefined,
+      retry: options.retry,
     })}`,
     { method: 'POST' },
     { accept: [200, 202, 404] },
