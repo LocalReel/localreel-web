@@ -58,7 +58,19 @@ export function SourcesPage() {
         // Show the source even if the first scan fails to start; the scan has
         // its own error surface in the row action area.
         sources.reload()
-        await scanSource(created.id)
+        // The source exists at this point, so a refused scan is not an "add
+        // failed": reporting it as one invited the operator to add the same
+        // folder again and end up with two entries for one directory.
+        try {
+          await scanSource(created.id)
+        } catch (error) {
+          toast.push(
+            t('sources.add.scanFailed', {
+              message: error instanceof Error ? error.message : String(error),
+            }),
+            'danger',
+          )
+        }
       },
       () => sources.reload(),
     )

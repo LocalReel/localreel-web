@@ -64,10 +64,22 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
         <Panel title={t('plugins.title')}>
           {plugins.error ? (
             <Notice error={plugins.error} onDismiss={() => plugins.reload()} />
-          ) : plugins.loading ? (
+          ) : plugins.loading && plugins.data === undefined ? (
             <LoadingRow>{t('common.loading')}</LoadingRow>
           ) : (
-            <Empty title={t('plugins.empty')} body={t('plugins.emptyBody')} />
+            // The list loaded and this id is not in it: that is a missing
+            // plugin, not an empty installation.
+            <Empty
+              title={t('plugins.detail.missing')}
+              body={t('plugins.detail.missingBody', { id: pluginId ?? '' })}
+              action={
+                <Link to={routeHref('plugins')}>
+                  <Button variant="secondary" icon="chevron-left">
+                    {t('plugins.detail.back')}
+                  </Button>
+                </Link>
+              }
+            />
           )}
         </Panel>
       </div>

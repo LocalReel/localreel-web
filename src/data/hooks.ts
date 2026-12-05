@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { cache, type QueryEntry } from './cache'
 
+/** One shared object for "no key": `useSyncExternalStore` compares snapshots by
+ *  identity, so building a fresh idle entry per call would look like a change
+ *  on every render and spin. */
+const IDLE_ENTRY: QueryEntry<never> = { status: 'idle', updatedAt: 0 }
+
 export interface QueryResult<T> {
   data: T | undefined
   error: unknown
@@ -33,7 +38,7 @@ export function useQuery<T>(
     [key],
   )
   const snapshot = useCallback(
-    () => (key ? cache.get<T>(key) : ({ status: 'idle', updatedAt: 0 } as QueryEntry<T>)),
+    () => (key ? cache.get<T>(key) : (IDLE_ENTRY as QueryEntry<T>)),
     [key],
   )
   const entry = useSyncExternalStore(subscribe, snapshot, snapshot)

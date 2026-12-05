@@ -33,7 +33,10 @@ export function LibraryPage() {
 
   const [draft, setDraft] = useState(query ?? '')
   const debounced = useDebounced(draft, 250)
-  const filter = (filterParam as MediaFilter) ?? 'all'
+  // A hand-edited `?filter=` must not reach the API: an unknown value comes back
+  // as a 400 and the page shows an error where "all" was meant.
+  const filter: MediaFilter =
+    filterParam === 'favorites' || filterParam === 'continue' ? filterParam : 'all'
   const includeArchived = archivedParam === '1'
   const progress = useProgressIndex()
 
@@ -72,6 +75,12 @@ export function LibraryPage() {
   const [extra, setExtra] = useState<Media[]>([])
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreError, setMoreError] = useState<string | null>(null)
+  // Where the *server* is in the list. It is deliberately not `items.length`:
+  // de-duplication below can drop rows, and asking for `offset = merged length`
+  // then re-fetches rows that are already on screen — which never advances, so
+  // the button would spin forever.
+  const [fetched, setFetched] = useState(0)
+  const [exhausted, setExhausted] = useState(false)
   const generation = useRef(0)
 
   // A new query/filter starts a new list; appended pages belong to the old one.
@@ -80,6 +89,8 @@ export function LibraryPage() {
     setLoadingMore(false)
     setExtra([])
     setMoreError(null)
+    setFetched(0)
+    setExhausted(false)
   }, [key])
 
   // A refresh of the first page can shift every row (an item was added while the
@@ -96,7 +107,9 @@ export function LibraryPage() {
     return merged
   }, [first.data?.items, extra])
   const total = first.data?.total ?? 0
-  const hasMore = items.length < total
+  // A page shorter than the limit is the last one, whatever `total` says: it may
+  // have been counted before the scan deleted something.
+  const hasMore = !exhausted && items.length < total
 
   const loadMore = async () => {
     const ticket = generation.current
@@ -107,10 +120,12 @@ export function LibraryPage() {
         q: query ?? undefined,
         filter,
         limit: PAGE_SIZE,
-        offset: items.length,
+        offset: fetched,
         include_archived: includeArchived,
       })
       if (generation.current !== ticket) return
+      setFetched(current => current + next.items.length)
+      if (next.items.length < PAGE_SIZE) setExhausted(true)
       setExtra(current => [...current, ...next.items])
     } catch (error) {
       if (generation.current === ticket) {
@@ -178,7 +193,9 @@ export function LibraryPage() {
         </button>
       </div>
 
-      {first.error ? (
+      {/* Only when there is nothing to show: with rows on screen the failure is
+          reported inline below, not by replacing the library. */}
+      {first.error && !first.data ? (
         <Empty
           title={t('common.error')}
           body={first.error instanceof Error ? first.error.message : String(first.error)}
@@ -188,6 +205,14 @@ export function LibraryPage() {
             </Button>
           }
         />
+      ) : null}
+
+      {first.error && first.data ? (
+        <div className={styles.more}>
+          <Button variant="secondary" icon="refresh" onClick={() => first.reload()}>
+            {t('library.refreshFailed')}
+          </Button>
+        </div>
       ) : null}
 
       {first.loading && !first.data ? (

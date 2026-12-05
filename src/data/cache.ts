@@ -105,7 +105,15 @@ export class QueryCache {
       .catch(error => {
         if (this.inflight.get(key) === promise) {
           this.inflight.delete(key)
-          this.write(key, { status: 'error', error, updatedAt: Date.now() })
+          // Keep whatever was already on screen. A dropped refresh is not a
+          // reason to empty the library and show an error page for something
+          // the reader can still scroll.
+          this.write(key, {
+            status: 'error',
+            error,
+            data: entry.data as T,
+            updatedAt: entry.updatedAt,
+          })
         }
         throw error
       })

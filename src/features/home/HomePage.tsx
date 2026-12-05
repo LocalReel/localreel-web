@@ -39,6 +39,36 @@ export function HomePage() {
   const failed = Boolean(feed.error || recent.error)
   const emptyLibrary =
     !failed && !feed.loading && !recent.loading && items.length === 0 && newest.length === 0
+  // Nothing was ever loaded and the read failed: say so, with a way out.
+  const broken = failed && items.length === 0 && newest.length === 0
+
+  if (broken) {
+    return (
+      <>
+        <PageHeader kicker={t('home.kicker')} title={t('home.title')} />
+        <Empty
+          title={t('common.error')}
+          body={
+            (feed.error ?? recent.error) instanceof Error
+              ? ((feed.error ?? recent.error) as Error).message
+              : String(feed.error ?? recent.error)
+          }
+          action={
+            <Button
+              variant="secondary"
+              icon="refresh"
+              onClick={() => {
+                feed.reload()
+                recent.reload()
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      </>
+    )
+  }
 
   if (emptyLibrary) {
     return (

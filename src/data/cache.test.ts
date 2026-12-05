@@ -124,6 +124,28 @@ test('a forced reload bypasses the cache', async () => {
   assert.equal(calls, 2)
 })
 
+test('a failed refresh keeps the value that was already on screen', async () => {
+  const cache = new QueryCache()
+  await cache.load('k', async () => 'good', { staleTime: 0 })
+  await assert.rejects(cache.load('k', async () => Promise.reject(new Error('offline')), { staleTime: 0 }))
+  const entry = cache.get<string>('k')
+  // The error is reported, but the library does not empty itself for it.
+  assert.equal(entry.status, 'error')
+  assert.ok(entry.error instanceof Error)
+  assert.equal(entry.data, 'good')
+})
+
+test('an invalidation turns a failed refresh back into a retry', async () => {
+  const cache = new QueryCache()
+  await cache.load('k', async () => 'good', { staleTime: 0 })
+  await assert.rejects(cache.load('k', async () => Promise.reject(new Error('offline')), { staleTime: 0 }))
+  cache.invalidate('k')
+  const entry = cache.get<string>('k')
+  assert.equal(entry.status, 'success')
+  assert.equal(entry.data, 'good')
+  assert.equal(entry.updatedAt, 0)
+})
+
 test('errors are stored and surfaced', async () => {
   const cache = new QueryCache()
   const boom = new Error('nope')

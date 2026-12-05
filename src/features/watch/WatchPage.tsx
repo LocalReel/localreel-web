@@ -90,11 +90,17 @@ export function WatchPage({ id }: { id: string }) {
   const failed = playback.status === 'failed' || video.state.failed
   const preparing = playback.status === 'preparing'
 
+  // The auto-hide timer outlives the render that started it, so it must not read
+  // `playing` from that render's closure: pausing within the 3.2 s window used to
+  // hide the controls anyway, leaving a paused player with no controls on screen.
+  const playingRef = useRef(false)
+  playingRef.current = video.state.playing
+
   const showControls = () => {
     setControlsVisible(true)
     if (hideTimer.current) window.clearTimeout(hideTimer.current)
     hideTimer.current = window.setTimeout(() => {
-      if (!video.state.playing) return
+      if (!playingRef.current) return
       setControlsVisible(false)
     }, 3200)
   }

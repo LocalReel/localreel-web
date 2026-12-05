@@ -48,7 +48,7 @@ export function SessionsPanel() {
 
       {sessions.loading && sessions.data === undefined ? (
         <LoadingRow>{t('common.loading')}</LoadingRow>
-      ) : (sessions.data ?? []).length === 0 ? (
+      ) : sessions.error && sessions.data === undefined ? null : (sessions.data ?? []).length === 0 ? (
         <Empty title={t('accounts.sessions.empty')} />
       ) : (
         <ul className={styles.sessionList}>

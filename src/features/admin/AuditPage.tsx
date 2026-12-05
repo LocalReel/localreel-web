@@ -41,7 +41,7 @@ export function AuditPage() {
 
       {audit.loading && audit.data === undefined ? (
         <LoadingRow>{t('common.loading')}</LoadingRow>
-      ) : (audit.data ?? []).length === 0 ? (
+      ) : audit.error && audit.data === undefined ? null : (audit.data ?? []).length === 0 ? (
         <Empty title={t('audit.empty')} body={t('audit.emptyBody')} />
       ) : (
         <ul className={styles.auditList}>

@@ -20,6 +20,7 @@ import type { PluginDescriptor, StagedPackage } from '../../data/types'
 import { useT } from '../../i18n'
 import { Badge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
+import { useConfirm } from '../../ui/Feedback'
 import { Empty } from '../../ui/Empty'
 import { TextField } from '../../ui/Field'
 import { Icon } from '../../ui/Icons'
@@ -53,6 +54,7 @@ export function PluginsPage() {
   const [signature, setSignature] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
   const action = useAction()
+  const confirm = useConfirm()
 
   const toggle = (plugin: PluginDescriptor) => {
     void action.run(
@@ -120,17 +122,17 @@ export function PluginsPage() {
       })
   }
 
-  const remove = (package_: StagedPackage) => {
-    if (
-      !window.confirm(
-        t('plugins.staged.deletePrompt', {
-          id: package_.id,
-          version: package_.version,
-        }),
-      )
-    ) {
-      return
-    }
+  const remove = async (package_: StagedPackage) => {
+    const ok = await confirm({
+      title: t('plugins.staged.deletePrompt', {
+        id: package_.id,
+        version: package_.version,
+      }),
+      confirmLabel: t('plugins.staged.delete'),
+      cancelLabel: t('common.cancel'),
+      danger: true,
+    })
+    if (!ok) return
     void action.run(
       `unstage:${package_.id}:${package_.version}`,
       () => deleteStagedPackage(package_.id, package_.version),
@@ -291,6 +293,12 @@ export function PluginsPage() {
       </Panel>
 
       <Panel title={t('plugins.verifications.title')} note={t('plugins.verifications.note')}>
+        {chain.error ? (
+          <Notice error={chain.error} onDismiss={() => chain.reload()} />
+        ) : null}
+        {verifications.error ? (
+          <Notice error={verifications.error} onDismiss={() => verifications.reload()} />
+        ) : null}
         {chain.data ? (
           <div className={styles.cardMeta}>
             <Badge tone={chain.data.valid ? 'success' : 'danger'}>
@@ -319,24 +327,31 @@ export function PluginsPage() {
           </div>
         ) : null}
 
-        {verifications.data?.length === 0 ? (
-          <Empty title={t('plugins.verifications.empty')} body={t('plugins.verifications.emptyBody')} />
-        ) : (
-          <div className={styles.stack}>
-            {verifications.data?.map(entry => (
-              <div key={entry.id} className={styles.cardMeta}>
-                <span>
-                  {entry.plugin_id} {t('plugins.version', { version: entry.plugin_version })}
-                </span>
-                <code title={entry.package_sha256}>{entry.package_sha256.slice(0, 12)}…</code>
-                <Badge tone={entry.signature_verified ? 'success' : 'warning'}>
-                  {entry.signature_verified
-                    ? t('plugins.verifications.signatureOk')
-                    : t('plugins.verifications.signatureBad')}
-                </Badge>
-              </div>
-            ))}
-          </div>
+        {/* An unloaded or failed read is not an empty list: showing "nothing
+            verified yet" when the request failed is a lie the operator has no
+            way to see through. */}
+        {verifications.loading && verifications.data === undefined ? (
+          <LoadingRow>{t('common.loading')}</LoadingRow>
+        ) : verifications.error && verifications.data === undefined ? null : (
+          (verifications.data ?? []).length === 0 ? (
+            <Empty title={t('plugins.verifications.empty')} body={t('plugins.verifications.emptyBody')} />
+          ) : (
+            <div className={styles.stack}>
+              {(verifications.data ?? []).map(entry => (
+                <div key={entry.id} className={styles.cardMeta}>
+                  <span>
+                    {entry.plugin_id} {t('plugins.version', { version: entry.plugin_version })}
+                  </span>
+                  <code title={entry.package_sha256}>{entry.package_sha256.slice(0, 12)}…</code>
+                  <Badge tone={entry.signature_verified ? 'success' : 'warning'}>
+                    {entry.signature_verified
+                      ? t('plugins.verifications.signatureOk')
+                      : t('plugins.verifications.signatureBad')}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )
         )}
       </Panel>
 
@@ -382,11 +397,16 @@ export function PluginsPage() {
             {t('plugins.staged.upload')}
           </label>
         </div>
-        {staged.data?.length === 0 ? (
+        {staged.error ? (
+          <Notice error={staged.error} onDismiss={() => staged.reload()} />
+        ) : null}
+        {staged.loading && staged.data === undefined ? (
+          <LoadingRow>{t('common.loading')}</LoadingRow>
+        ) : staged.error && staged.data === undefined ? null : (staged.data ?? []).length === 0 ? (
           <Empty title={t('plugins.staged.empty')} body={t('plugins.staged.emptyBody')} />
         ) : (
           <div className={styles.stack}>
-            {staged.data?.map(package_ => {
+            {(staged.data ?? []).map(package_ => {
               const signed = package_.metadata?.signature_verified === true
               return (
                 <div
@@ -438,7 +458,10 @@ export function PluginsPage() {
         title={t('plugins.packageAudit.title')}
         note={t('plugins.packageAudit.note')}
       >
-        {packageAuditRows.length === 0 ? (
+        {audit.error ? <Notice error={audit.error} onDismiss={() => audit.reload()} /> : null}
+        {audit.loading && audit.data === undefined ? (
+          <LoadingRow>{t('common.loading')}</LoadingRow>
+        ) : audit.error && audit.data === undefined ? null : packageAuditRows.length === 0 ? (
           <Empty
             title={t('plugins.packageAudit.empty')}
             body={t('plugins.packageAudit.emptyBody')}

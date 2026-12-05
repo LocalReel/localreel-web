@@ -85,7 +85,7 @@ export function ReelsPage() {
     )
   }
 
-  if (feed.error) {
+  if (feed.error && !feed.data) {
     return (
       <div className={styles.empty}>
         <p className={styles.emptyTitle}>{t('reels.error')}</p>
