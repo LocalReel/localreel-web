@@ -26,8 +26,8 @@ import { CapabilitiesSection, SecretsSection } from './PluginAccess'
 import {
   FactList,
   Notice,
-  PLUGIN_STATE_KEY,
-  PLUGIN_STATE_TONE,
+  pluginStateLabel,
+  pluginStateTone,
   useAction,
 } from '../admin/shared'
 import styles from '../admin/Admin.module.css'
@@ -155,8 +155,8 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
         <div>
           <h2 className={styles.pluginName}>{plugin.name}</h2>
           <div className={styles.pluginMeta}>
-            <Badge tone={PLUGIN_STATE_TONE[plugin.state]}>
-              {t(PLUGIN_STATE_KEY[plugin.state])}
+            <Badge tone={pluginStateTone(plugin.state)}>
+              {pluginStateLabel(plugin.state, t)}
             </Badge>
             <span>{t('plugins.version', { version: plugin.version })}</span>
             <code>{plugin.package}</code>
@@ -216,8 +216,8 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
                 key: 'state',
                 label: t('overview.status'),
                 value: (
-                  <Badge tone={PLUGIN_STATE_TONE[plugin.state]}>
-                    {t(PLUGIN_STATE_KEY[plugin.state])}
+                  <Badge tone={pluginStateTone(plugin.state)}>
+                    {pluginStateLabel(plugin.state, t)}
                   </Badge>
                 ),
               },

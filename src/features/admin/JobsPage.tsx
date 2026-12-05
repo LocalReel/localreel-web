@@ -28,6 +28,16 @@ const STATUS_TONE: Record<JobStatus, BadgeTone> = {
   canceled: 'outline',
 }
 
+/** A status this build does not know is shown verbatim, not as "undefined". */
+function statusLabel(status: string, t: (key: TranslationKey) => string): string {
+  const key = STATUS_KEY[status as JobStatus]
+  return key ? t(key) : status
+}
+
+function statusTone(status: string): BadgeTone {
+  return STATUS_TONE[status as JobStatus] ?? 'neutral'
+}
+
 /**
  * The queue, as a table.
  *
@@ -61,7 +71,7 @@ export function JobsPage() {
       key: 'status',
       header: t('jobs.table.status'),
       width: '7rem',
-      render: job => <Badge tone={STATUS_TONE[job.status]}>{t(STATUS_KEY[job.status])}</Badge>,
+      render: job => <Badge tone={statusTone(job.status)}>{statusLabel(job.status, t)}</Badge>,
     },
     {
       key: 'progress',

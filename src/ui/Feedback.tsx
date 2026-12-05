@@ -140,13 +140,20 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         closeLabel={t('common.close')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => settle(false)}>
+            {/* A destructive question puts the caret on "cancel" so a stray
+                Enter does nothing; an ordinary one lands on the action the
+                caller is asking about. */}
+            <Button
+              variant="ghost"
+              onClick={() => settle(false)}
+              {...(request?.danger ? { 'data-dialog-autofocus': '' } : {})}
+            >
               {request?.cancelLabel}
             </Button>
             <Button
               variant={request?.danger ? 'danger' : 'primary'}
               onClick={() => settle(true)}
-              autoFocus
+              {...(request?.danger ? {} : { 'data-dialog-autofocus': '' })}
             >
               {request?.confirmLabel}
             </Button>

@@ -7,6 +7,26 @@ import styles from './Dialog.module.css'
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/** Fields a dialog opening for input should focus before anything else. */
+const EDITABLE = 'input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
+
+/**
+ * Where focus belongs when a dialog opens.
+ *
+ * The first focusable element in DOM order is the close button, which is the one
+ * place it should not go: a dialog that exists to ask for a password would open
+ * with the caret nowhere, and everything typed until the user clicks is lost.
+ * An explicit marker wins, then the first field, then the first control.
+ */
+function initialFocus(panel: HTMLElement): HTMLElement {
+  return (
+    panel.querySelector<HTMLElement>('[data-dialog-autofocus]') ??
+    panel.querySelector<HTMLElement>(EDITABLE) ??
+    panel.querySelector<HTMLElement>(FOCUSABLE) ??
+    panel
+  )
+}
+
 export interface DialogProps {
   open: boolean
   title: string
@@ -53,8 +73,7 @@ export function Dialog({
     if (!open) return
     restoreRef.current = document.activeElement as HTMLElement | null
     const panel = panelRef.current
-    const first = panel?.querySelector<HTMLElement>(FOCUSABLE)
-    ;(first ?? panel)?.focus()
+    if (panel) initialFocus(panel).focus()
 
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'

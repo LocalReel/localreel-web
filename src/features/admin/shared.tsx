@@ -247,3 +247,19 @@ export const PLUGIN_STATE_TONE: Record<PluginState, BadgeTone> = {
   failed: 'danger',
   stopped: 'outline',
 }
+
+/**
+ * A plugin state this build does not know (an older console meeting a newer
+ * server) is shown verbatim instead of as "undefined", and gets neutral styling.
+ */
+export function pluginStateLabel(
+  state: string,
+  t: (key: TranslationKey) => string,
+): string {
+  const key = PLUGIN_STATE_KEY[state as PluginState]
+  return key ? t(key) : state
+}
+
+export function pluginStateTone(state: string): BadgeTone {
+  return PLUGIN_STATE_TONE[state as PluginState] ?? 'neutral'
+}

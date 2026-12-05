@@ -27,7 +27,7 @@ import { Icon } from '../../ui/Icons'
 import { PageHeader } from '../../ui/PageHeader'
 import { Panel } from '../../ui/Panel'
 import { LoadingRow } from '../../ui/Spinner'
-import { Notice, PLUGIN_STATE_KEY, PLUGIN_STATE_TONE, buttonClass, useAction } from '../admin/shared'
+import { Notice, buttonClass, pluginStateLabel, pluginStateTone, useAction } from '../admin/shared'
 import styles from '../admin/Admin.module.css'
 
 /**
@@ -212,8 +212,8 @@ export function PluginsPage() {
                       {t('plugins.version', { version: plugin.version })}
                     </span>
                   </div>
-                  <Badge tone={PLUGIN_STATE_TONE[plugin.state]}>
-                    {t(PLUGIN_STATE_KEY[plugin.state])}
+                  <Badge tone={pluginStateTone(plugin.state)}>
+                    {pluginStateLabel(plugin.state, t)}
                   </Badge>
                 </div>
 

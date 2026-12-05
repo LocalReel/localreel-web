@@ -553,6 +553,7 @@ export const en = {
   'share.dialog.inactive': 'No longer works',
   'share.gone': 'This link is no longer available.',
   'share.download': 'Download',
+  'share.playbackFailed': 'This link is valid, but the file could not be played here. Try the download, or ask for a new link.',
   'share.error': 'This link could not be loaded.',
   'share.expires': 'Expires {date}',
   'share.footer': 'Shared from a LocalReel library.',

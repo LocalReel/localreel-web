@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { Icon } from '../../ui/Icons'
+import { Button } from '../../ui/Button'
 import { Spinner } from '../../ui/Spinner'
 import { useT } from '../../i18n'
 import styles from './Share.module.css'
@@ -20,18 +21,34 @@ export interface PublicShare {
   download: string | null
 }
 
+type PageState =
+  | { phase: 'loading' }
+  | { phase: 'ready'; share: PublicShare }
+  | { phase: 'gone' }
+  | { phase: 'error' }
+
 /**
  * The page behind a share link.
  *
  * Deliberately outside the signed-in application: no rail, no account menu and
  * no session calls. It talks to one endpoint and plays one file, which is the
  * whole promise of a link.
+ *
+ * A link is opened by people who cannot open the console, so every failure has
+ * to explain itself here: a blank page with no way forward is the one outcome
+ * this page cannot afford.
  */
 export function PublicSharePage({ token }: { token: string }) {
   const t = useT()
-  const [state, setState] = useState<
-    { phase: 'loading' } | { phase: 'ready'; share: PublicShare } | { phase: 'gone' } | { phase: 'error' }
-  >({ phase: 'loading' })
+  const [state, setState] = useState<PageState>({ phase: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const [mediaFailed, setMediaFailed] = useState(false)
+
+  const reload = useCallback(() => {
+    setMediaFailed(false)
+    setState({ phase: 'loading' })
+    setAttempt(value => value + 1)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -54,7 +71,7 @@ export function PublicSharePage({ token }: { token: string }) {
     return () => {
       cancelled = true
     }
-  }, [token])
+  }, [token, attempt])
 
   return (
     <main className={styles.page}>
@@ -77,16 +94,30 @@ export function PublicSharePage({ token }: { token: string }) {
           <div className={styles.notice}>
             <Icon name="alert" size={18} />
             <p>{t('share.error')}</p>
+            <Button variant="secondary" icon="refresh" onClick={reload}>
+              {t('common.retry')}
+            </Button>
           </div>
         ) : (
           <>
-            <video
-              className={styles.video}
-              src={state.share.stream}
-              controls
-              preload="metadata"
-              controlsList={state.share.allow_download ? undefined : 'nodownload'}
-            />
+            {mediaFailed ? (
+              <div className={styles.notice}>
+                <Icon name="alert" size={18} />
+                <p>{t('share.playbackFailed')}</p>
+                <Button variant="secondary" icon="refresh" onClick={reload}>
+                  {t('common.retry')}
+                </Button>
+              </div>
+            ) : (
+              <video
+                className={styles.video}
+                src={state.share.stream}
+                controls
+                preload="metadata"
+                controlsList={state.share.allow_download ? undefined : 'nodownload'}
+                onError={() => setMediaFailed(true)}
+              />
+            )}
             <div className={styles.meta}>
               <h1 className={styles.title}>
                 {state.share.series_title && state.share.episode

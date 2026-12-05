@@ -540,6 +540,7 @@ export const zh: Record<TranslationKey, string> = {
   'share.dialog.inactive': '已失效',
   'share.gone': '这个链接已失效。',
   'share.download': '下载',
+  'share.playbackFailed': '链接有效，但文件无法在此播放。可尝试下载，或向对方索要新链接。',
   'share.error': '无法加载这个链接。',
   'share.expires': '{date} 到期',
   'share.footer': '来自一个 LocalReel 媒体库的分享。',

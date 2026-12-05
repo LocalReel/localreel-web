@@ -30,15 +30,39 @@ export function Menu({ label, icon = 'more', children, align = 'right', classNam
     const onPointerDown = (event: MouseEvent) => {
       if (!wrapRef.current?.contains(event.target as Node)) setOpen(false)
     }
+    const items = () =>
+      [...(panelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])]
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false)
         wrapRef.current?.querySelector('button')?.focus()
+        return
+      }
+      // `role="menu"` promises arrow navigation; without it the menu is only
+      // reachable by tabbing, which is not what the role tells a screen reader.
+      const entries = items()
+      if (entries.length === 0) return
+      const index = entries.findIndex(entry => entry === document.activeElement)
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        entries[(index + 1) % entries.length].focus()
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        entries[(index - 1 + entries.length) % entries.length].focus()
+      } else if (event.key === 'Home') {
+        event.preventDefault()
+        entries[0].focus()
+      } else if (event.key === 'End') {
+        event.preventDefault()
+        entries[entries.length - 1].focus()
+      } else if (event.key === 'Tab') {
+        // Leaving the menu the way the keyboard expects closes it.
+        setOpen(false)
       }
     }
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
-    panelRef.current?.querySelector<HTMLElement>('button, a')?.focus()
+    panelRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus()
     return () => {
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
