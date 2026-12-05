@@ -530,14 +530,14 @@ export function uploadPluginPackage(
   file: File,
   publisher?: string,
   signature?: string,
-): Promise<{ manifest: { id: string; version: string } }> {
+): Promise<{ manifest: { id: string; version: string }; signature_verified?: boolean }> {
   const headers: Record<string, string> = {}
   if (publisher) headers['x-localreel-publisher'] = publisher
   if (signature) headers['x-localreel-signature'] = signature
-  return request<{ manifest: { id: string; version: string } }>(
-    '/api/v1/plugins/packages/upload',
-    { method: 'POST', headers, body: file },
-  )
+  return request<{
+    manifest: { id: string; version: string }
+    signature_verified?: boolean
+  }>('/api/v1/plugins/packages/upload', { method: 'POST', headers, body: file })
 }
 
 export async function fetchVerifications(limit = 20): Promise<PackageVerification[]> {

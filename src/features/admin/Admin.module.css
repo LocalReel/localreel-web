@@ -1017,3 +1017,47 @@
   font-size: var(--text-xs);
 }
 
+/* ---- install dialog ---------------------------------------------------- */
+
+.installPick {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.installSummary {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--line-hair) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+}
+
+.advanced {
+  border-top: var(--line-hair) solid var(--line);
+  padding-top: var(--space-3);
+}
+
+.advanced summary {
+  cursor: pointer;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.advanced summary:hover {
+  color: var(--fg);
+}
+
+.advanced > *:not(summary) {
+  margin-top: var(--space-3);
+}
+
+/* ---- collapsed trust detail ------------------------------------------- */
+
+.trustBody {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}

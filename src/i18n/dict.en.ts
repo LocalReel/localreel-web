@@ -447,6 +447,28 @@ export const en = {
   'plugins.staged.publisher': 'Publisher',
   'plugins.staged.signature': 'Signature',
   'plugins.staged.uploaded': '{id} {version} uploaded to staging.',
+  'plugins.install': 'Install a plugin',
+  'plugins.install.title': 'Install a plugin',
+  'plugins.install.body':
+    'Pick a .lrplug package. Its manifest says what it is; a signed package needs nothing else from you.',
+  'plugins.install.choose': 'Choose a .lrplug file',
+  'plugins.install.reading': 'Reading the package…',
+  'plugins.install.chooseHint':
+    'The package is verified on upload and copied to staging; installing it then updates the configuration.',
+  'plugins.install.checking': 'Checking the signature…',
+  'plugins.install.signedHint':
+    'The signature was verified against a trusted publisher. Install adds it to the configuration.',
+  'plugins.install.unsignedHint':
+    'This package carries no verified signature. Install is disabled until it is signed, or until you supply the publisher and signature below.',
+  'plugins.install.advanced': 'Unsigned package? Supply the publisher and signature',
+  'plugins.install.advancedHint':
+    'These are sent as request headers next to the file, not read from it. Leave them empty for a package that is already signed.',
+  'plugins.install.stagedTitle': 'Already uploaded but not installed',
+  'plugins.trust.title': 'Trust and activity',
+  'plugins.trust.note': 'The hash chain over installed packages, and what staging and installing did.',
+  'plugins.trust.show': 'Show details',
+  'plugins.trust.hide': 'Hide details',
+  'plugins.trust.allGood': 'All installed packages are verified.',
   'plugins.packageAudit.title': 'Package activity',
   'plugins.packageAudit.note': 'Recent stage, install and unstage audit events.',
   'plugins.packageAudit.empty': 'No package activity',

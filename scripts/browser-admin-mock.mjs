@@ -109,20 +109,15 @@ try {
   })
   await send('Page.navigate', { url: `${base}/admin/plugins` })
 
+  // The page is about what is installed; installing is a header button and the
+  // package pipeline lives inside it, so the collapsed state must stand alone.
   const expected = [
     'Demo storage',
+    'Running',
     'Transport: stdio',
     'OS isolated',
-    'Verification log',
-    'Chain valid',
-    'Signed by host',
-    'Staged packages',
-    'Install',
-    'Upload .lrplug',
-    'Publisher',
-    'Signature',
-    'Package activity',
-    'package.install',
+    'Trust and activity',
+    'All installed packages are verified.',
   ]
   const deadline = Date.now() + 20000
   let text = ''
@@ -164,40 +159,70 @@ try {
     }
     throw new Error(`admin page never showed ${JSON.stringify(needle)}`)
   }
-
-  // Deleting a staged package asks through the console's own dialog, not
-  // window.confirm: confirm inside the dialog so the assertion below sees the
-  // result of the write rather than of a stub.
-  const clickDialogButton = label =>
+  // Two dialogs can be open at once (the install one and a confirmation), so
+  // pick the dialog that carries the text being answered, and prefer the enabled
+  // button when the same label appears in both the body and the footer.
+  const clickDialogButton = (label, withinText) =>
     evaluate(
       `(() => {
-        const panel = document.querySelector('[role="dialog"]')
+        const panels = [...document.querySelectorAll('[role="dialog"]')]
+        const needle = ${JSON.stringify(withinText ?? null)}
+        const panel = needle
+          ? panels.find(item => item.innerText.includes(needle))
+          : panels[0]
         if (!panel) return false
-        const button = [...panel.querySelectorAll('button')].find(
+        const button = [...panel.querySelectorAll('button')].filter(
           item => item.textContent.trim() === ${JSON.stringify(label)},
-        )
-        if (!button || button.disabled) return false
+        ).find(item => !item.disabled)
+        if (!button) return false
         button.click()
         return true
       })()`,
     )
-  if (!(await clickButton('Install'))) {
-    throw new Error('the Install button was missing or disabled')
+
+  if (!(await clickButton('Install a plugin'))) {
+    throw new Error('the plugin header had no install button')
+  }
+  await waitForText('Choose a .lrplug file')
+  await waitForText('Already uploaded but not installed')
+
+  // The mock ships one staged package; install it from the dialog, which is the
+  // only place that flow exists now.
+  if (!(await clickDialogButton('Install'))) {
+    throw new Error('the dialog did not offer the staged package to install')
   }
   await waitForText('restart the server to load it')
-  if (!(await clickButton('Delete'))) {
+
+  // Deleting asks through the console's own dialog, not window.confirm: confirm
+  // inside the dialog so the assertion sees the result of the write.
+  if (!(await clickDialogButton('Delete'))) {
     throw new Error('the Delete button was missing')
   }
   await waitForText('from staging?')
-  if (!(await clickDialogButton('Delete'))) {
+  if (!(await clickDialogButton('Delete', 'from staging?'))) {
     throw new Error('the delete confirmation did not offer a Delete button')
   }
-  await waitForText('No staged packages')
+  const cleared = Date.now() + 8000
+  let stillListed = true
+  while (Date.now() < cleared) {
+    stillListed = await evaluate(
+      `document.body.innerText.includes('Already uploaded but not installed')`,
+    )
+    if (!stillListed) break
+    await sleep(200)
+  }
+  if (stillListed) throw new Error('the staged list still lists a package after deleting it')
 
+  // An unsigned package needs the two headers, which live under "advanced".
   const signature = 'a'.repeat(128)
   await evaluate(`(() => {
+    const details = document.querySelector('[role="dialog"] details')
+    if (!details) throw new Error('the install dialog has no advanced section')
+    details.open = true
+  })()`)
+  await evaluate(`(() => {
     const set = (placeholder, value) => {
-      const input = [...document.querySelectorAll('input')].find(
+      const input = [...document.querySelectorAll('[role="dialog"] input')].find(
         item => item.placeholder === placeholder,
       )
       if (!input) throw new Error('missing input ' + placeholder)
@@ -219,14 +244,29 @@ try {
     const document = await send('DOM.getDocument')
     const input = await send('DOM.querySelector', {
       nodeId: document.root.nodeId,
-      selector: 'input[type=file]',
+      selector: '[role="dialog"] input[type=file]',
     })
     if (!input.nodeId) throw new Error('the upload input was missing')
     await send('DOM.setFileInputFiles', { nodeId: input.nodeId, files: [uploadPath] })
     await waitForText('uploaded to staging')
+    // The mock reports the package unsigned, so the summary must say so and the
+    // install action must stay closed: that is the gate the old form enforced.
+    await waitForText('Unsigned')
   } finally {
     await unlink(uploadPath).catch(() => {})
   }
+
+  if (!(await clickDialogButton('Close'))) {
+    throw new Error('the install dialog did not close')
+  }
+  if (!(await clickButton('Show details'))) {
+    throw new Error('the trust panel had no details toggle')
+  }
+  await waitForText('Verification log')
+  await waitForText('Package activity')
+  await waitForText('package.install')
+  await waitForText('Chain valid')
+  await waitForText('Signed by host')
 
   // Layout gate: a field that carries a hint is taller than the button beside it,
   // so the action used to sit one line below the control it belongs to. A text
