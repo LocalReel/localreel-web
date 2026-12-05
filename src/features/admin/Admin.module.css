@@ -182,6 +182,18 @@
   gap: var(--space-3);
 }
 
+/* The same row without the form element: fields and their action on one line.
+   `align-items: flex-end` lines the button's bottom up with the control's, which
+   only holds while the fields carry no hint below the control — a hint adds a
+   line the action does not have, and the button then sits one line too low.
+   Hints that belong to a field in one of these rows go under the row instead. */
+.fieldRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
 .fieldGrow {
   flex: 1 1 18rem;
   min-width: 0;

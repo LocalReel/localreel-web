@@ -256,7 +256,6 @@ export function SourcesPage() {
               value={uri}
               onChange={event => setUri(event.target.value)}
               placeholder={t('sources.add.placeholder')}
-              hint={t('sources.add.hint')}
               autoComplete="off"
               spellCheck={false}
             />
@@ -266,7 +265,6 @@ export function SourcesPage() {
               label={t('sources.add.kind')}
               value={kind}
               onChange={event => setKind(event.target.value)}
-              hint={t('sources.add.kind.auto')}
               options={[
                 { value: '', label: t('sources.add.kind.auto') },
                 { value: 'local', label: 'local' },
@@ -286,6 +284,10 @@ export function SourcesPage() {
             </Button>
           </div>
         </form>
+        {/* The explanation belongs under the row, not inside one field: a hint
+            under a control makes that field taller and pushes the button down
+            with it. */}
+        <p className={styles.hintLine}>{t('sources.add.hint')}</p>
         {add.error ? (
           <div className={styles.formError}>
             <Notice error={add.error} onDismiss={add.reset} />
@@ -311,7 +313,7 @@ export function SourcesPage() {
           }
         >
           <p className={styles.hintLine}>{remapFor.uri}</p>
-          <div className={styles.formFoot}>
+          <div className={styles.fieldRow}>
             <div className={styles.fieldGrow}>
               <TextField
                 label={t('sources.table.uri')}

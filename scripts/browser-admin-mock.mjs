@@ -228,6 +228,39 @@ try {
     await unlink(uploadPath).catch(() => {})
   }
 
+  // Layout gate: a field that carries a hint is taller than the button beside it,
+  // so the action used to sit one line below the control it belongs to. A text
+  // assertion cannot see that, so measure the boxes.
+  await send('Page.navigate', { url: `${base}/admin/sources` })
+  await waitForText('Add a media folder')
+  const geometry = await evaluate(`(() => {
+    // The shell's search box is a form too; take the one with a submit button.
+    const form = [...document.querySelectorAll('form')].find(
+      candidate => candidate.querySelector('button[type="submit"]'),
+    )
+    if (!form) return { error: 'no submit form on the sources page' }
+    const input = form.querySelector('input')
+    const submit = form.querySelector('button[type="submit"]')
+    if (!input || !submit) return { error: 'the add-folder form has no input or submit button' }
+    const field = input.getBoundingClientRect()
+    const action = submit.getBoundingClientRect()
+    return {
+      inputTop: Math.round(field.top),
+      inputBottom: Math.round(field.bottom),
+      buttonTop: Math.round(action.top),
+      buttonBottom: Math.round(action.bottom),
+    }
+  })()`)
+  if (geometry?.error) throw new Error(`sources layout: ${geometry.error}`)
+  for (const edge of ['Top', 'Bottom']) {
+    const delta = Math.abs(geometry[`input${edge}`] - geometry[`button${edge}`])
+    if (delta > 1) {
+      throw new Error(
+        `the add-folder button is ${delta}px off its field vertically (${edge.toLowerCase()} edges): ${JSON.stringify(geometry)}`,
+      )
+    }
+  }
+
   const requested = [
     '/api/v1/plugins',
     '/api/v1/plugins/sandbox-status',
