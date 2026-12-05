@@ -25,6 +25,10 @@ export interface AuthStatus {
   authenticated: boolean
   user: User | null
   mode: string
+  /** False means the app opens straight into the library: no sign-in screen. */
+  require_sign_in: boolean
+  /** The owner account still has no password; only matters when sign-in is on. */
+  needs_owner: boolean
   /** Present only when the request already carries a session. */
   csrf?: string
 }
@@ -291,7 +295,7 @@ export interface Health {
   uptime_seconds: number
 }
 
-export type UpdateInstallKind = 'per_user_setup' | 'system_msi' | 'portable'
+export type UpdateInstallKind = 'per_user_msi' | 'per_user_setup' | 'system_msi' | 'portable'
 
 /** Why this installation cannot replace itself; null when it can. */
 export type UpdateInstallReason = 'system_msi' | 'portable'
@@ -323,7 +327,7 @@ export interface UpdateStatus {
     version: string
     url: string
     published_at: string | null
-    setup_url: string | null
+    installer_url: string | null
   } | null
   update_available: boolean
   checked_at: number

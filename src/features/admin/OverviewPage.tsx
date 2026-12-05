@@ -27,6 +27,7 @@ import styles from './Admin.module.css'
 import updateStyles from './UpdateCard.module.css'
 
 const INSTALL_KIND_KEY: Record<UpdateInstallKind, TranslationKey> = {
+  per_user_msi: 'overview.update.install.perUser',
   per_user_setup: 'overview.update.install.perUser',
   system_msi: 'overview.update.install.system',
   portable: 'overview.update.install.portable',

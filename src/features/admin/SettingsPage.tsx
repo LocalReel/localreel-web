@@ -1,7 +1,15 @@
 import { useState } from 'react'
 
 import { useSettings } from '../../app/settings'
-import { fetchAdminHealth, fetchServerConfig, setRemoteAccess, shutdown } from '../../data/client'
+import {
+  fetchAdminHealth,
+  fetchAutostart,
+  fetchServerConfig,
+  setAutostart,
+  setRemoteAccess,
+  setRequireSignIn,
+  shutdown,
+} from '../../data/client'
 import { useQuery } from '../../data/hooks'
 import { useT } from '../../i18n'
 import { Button } from '../../ui/Button'
@@ -21,11 +29,38 @@ export function SettingsPage() {
   const { settings, update, reset } = useSettings()
   const health = useQuery('admin:health', fetchAdminHealth, { staleTime: 15_000 })
   const config = useQuery('admin:config', fetchServerConfig, { staleTime: 60_000 })
+  const startup = useQuery('admin:autostart', fetchAutostart, { staleTime: 15_000 })
   const confirm = useConfirm()
   const stop = useAction()
   const remote = useAction()
+  const signIn = useAction()
+  const autostart = useAction()
   const [stopped, setStopped] = useState(false)
   const [savedNotice, setSavedNotice] = useState<string | null>(null)
+  const [signInSaved, setSignInSaved] = useState(false)
+
+  const toggleSignIn = async (current: boolean) => {
+    const ok = await confirm({
+      title: t(current ? 'settings.access.offConfirm' : 'settings.access.onConfirm'),
+      body: t(current ? 'settings.access.offBody' : 'settings.access.onBody'),
+      confirmLabel: t(current ? 'settings.access.disable' : 'settings.access.enable'),
+      cancelLabel: t('common.cancel'),
+      danger: current,
+    })
+    if (!ok) return
+    await signIn.run('signin', async () => {
+      await setRequireSignIn(!current)
+      setSignInSaved(true)
+      await config.reload()
+    })
+  }
+
+  const toggleAutostart = async (next: boolean) => {
+    await autostart.run('autostart', async () => {
+      await setAutostart(next)
+      await startup.reload()
+    })
+  }
 
   const toggleRemote = async (current: boolean) => {
     const ok = await confirm({
@@ -187,6 +222,67 @@ export function SettingsPage() {
             {savedNotice ? <p className={styles.ok}>{savedNotice}</p> : null}
           </>
         ) : config.loading ? (
+          <LoadingRow>{t('common.loading')}</LoadingRow>
+        ) : null}
+      </Panel>
+
+      <Panel title={t('settings.access')} note={t('settings.access.body')}>
+        {signIn.error ? <Notice error={signIn.error} onDismiss={signIn.reset} /> : null}
+        {config.data ? (
+          <>
+            <p className={styles.muted}>
+              {config.data.require_sign_in
+                ? t('settings.access.on')
+                : t('settings.access.off')}
+            </p>
+            <div className={styles.formFoot}>
+              <Button
+                variant={config.data.require_sign_in ? 'secondary' : 'primary'}
+                icon={config.data.require_sign_in ? 'close' : 'user'}
+                loading={signIn.pending === 'signin'}
+                disabled={config.data.require_sign_in_forced}
+                onClick={() => void toggleSignIn(config.data!.require_sign_in)}
+              >
+                {config.data.require_sign_in
+                  ? t('settings.access.disable')
+                  : t('settings.access.enable')}
+              </Button>
+            </div>
+            {config.data.require_sign_in_forced ? (
+              <p className={styles.hintLine}>{t('settings.access.forced')}</p>
+            ) : null}
+            {signInSaved ? <p className={styles.ok}>{t('settings.access.saved')}</p> : null}
+          </>
+        ) : config.loading ? (
+          <LoadingRow>{t('common.loading')}</LoadingRow>
+        ) : null}
+      </Panel>
+
+      <Panel title={t('settings.autostart')} note={t('settings.autostart.body')}>
+        {autostart.error ? (
+          <Notice error={autostart.error} onDismiss={autostart.reset} />
+        ) : null}
+        {startup.data ? (
+          <>
+            <p className={styles.muted}>
+              {startup.data.enabled
+                ? t('settings.autostart.on')
+                : t('settings.autostart.off')}
+            </p>
+            <div className={styles.formFoot}>
+              <Button
+                variant={startup.data.enabled ? 'secondary' : 'primary'}
+                icon={startup.data.enabled ? 'close' : 'play'}
+                loading={autostart.pending === 'autostart'}
+                onClick={() => void toggleAutostart(!startup.data!.enabled)}
+              >
+                {startup.data.enabled
+                  ? t('settings.autostart.disable')
+                  : t('settings.autostart.enable')}
+              </Button>
+            </div>
+          </>
+        ) : startup.loading ? (
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
       </Panel>

@@ -27,6 +27,11 @@ type Phase = 'loading' | 'setup' | 'login' | 'ready'
  * so nothing renders until `/auth/status` answers. A reload keeps the cookie
  * but loses the CSRF token, which is why the token is re-read from that same
  * response instead of being stored.
+ *
+ * Sign-in is optional. When the server reports `require_sign_in: false`, the
+ * page opens straight into the library as the owner: LocalReel is then a
+ * library on one person's machine, and a password prompt in front of it is
+ * friction, not protection.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const t = useT()
@@ -34,10 +39,21 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>('loading')
   const [user, setUser] = useState<SessionUser | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [requireSignIn, setRequireSignIn] = useState(true)
 
   const refresh = useCallback(async () => {
     try {
       const status = await fetchAuthStatus()
+      setRequireSignIn(status.require_sign_in)
+      setCsrfToken(status.csrf ?? null)
+      if (!status.require_sign_in) {
+        // The server already treats this request as the owner; there is nothing
+        // to sign in to.
+        if (status.user) setUser(status.user)
+        else setProblem(t('auth.error.open'))
+        setPhase(status.user ? 'ready' : 'login')
+        return
+      }
       if (status.setup_required) {
         setPhase('setup')
         return
@@ -47,14 +63,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
         setPhase('login')
         return
       }
-      setCsrfToken(status.csrf ?? null)
       setUser(status.user)
       setPhase('ready')
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error))
       setPhase('login')
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void refresh()
@@ -72,11 +87,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
+    // With sign-in off there is no session to end and no login form to show:
+    // "sign out" would land on a page that cannot succeed. Re-read the status
+    // instead, which keeps the app usable.
     await apiLogout()
     cache.clear()
+    if (!requireSignIn) {
+      await refresh()
+      return
+    }
     setUser(null)
     setPhase('login')
-  }, [])
+  }, [refresh, requireSignIn])
 
   if (phase === 'ready' && user) {
     return <AuthContext.Provider value={{ user, signOut }}>{children}</AuthContext.Provider>

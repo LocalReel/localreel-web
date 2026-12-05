@@ -720,6 +720,10 @@ export interface ServerConfig {
   }
   scan_watch: boolean
   update_check: boolean
+  /** Whether this server asks for a session before anything is readable. */
+  require_sign_in: boolean
+  /** True when the switch cannot be turned off: LAN access needs sign-in. */
+  require_sign_in_forced: boolean
   /** The address a phone on the same network would use, when there is one. */
   lan_address: string | null
   config_file: string | null
@@ -739,5 +743,37 @@ export async function setRemoteAccess(allow: boolean): Promise<{
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ allow_remote: allow }),
+  })
+}
+
+/** Write `require_sign_in` into the configuration file. Needs a restart. */
+export async function setRequireSignIn(require: boolean): Promise<{
+  require_sign_in: boolean
+  restart_required: boolean
+  config_file: string
+}> {
+  return request('/api/v1/admin/config', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ require_sign_in: require }),
+  })
+}
+
+/** Whether the platform entry that starts LocalReel with the session exists. */
+export interface AutostartState {
+  enabled: boolean
+  /** Where the entry lives, e.g. `enabled (HKCU\...\Run value 'LocalReel')`. */
+  mechanism: string
+}
+
+export async function fetchAutostart(): Promise<AutostartState> {
+  return request<AutostartState>('/api/v1/admin/autostart')
+}
+
+export async function setAutostart(enabled: boolean): Promise<AutostartState> {
+  return request<AutostartState>('/api/v1/admin/autostart', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled }),
   })
 }
