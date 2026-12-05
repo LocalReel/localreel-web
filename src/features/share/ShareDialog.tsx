@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import {
   createShare,
+  describeError,
   fetchShares,
   revokeShare,
   type MediaShare,
@@ -149,7 +150,9 @@ export function ShareDialog({
           </Button>
         </div>
 
-        {error ? <p className={styles.error}>{t('share.dialog.failed')}</p> : null}
+        {error ? (
+          <p className={styles.error}>{describeError(error).message}</p>
+        ) : null}
 
         {created ? (
           <div className={styles.created}>

@@ -207,6 +207,7 @@ export const zh: Record<TranslationKey, string> = {
   'overview.mode': '运行模式',
   'overview.uptime': '已运行',
   'overview.queued': '转码正在排队——名额已满。',
+  'overview.queued.workers': '转码在排队：工作线程正忙，或内存不足以启动新的转码。',
   'overview.update': '版本更新',
   'overview.update.current': '当前版本',
   'overview.update.latest': '最新发布',

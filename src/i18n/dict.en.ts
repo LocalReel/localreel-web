@@ -211,6 +211,8 @@ export const en = {
   'overview.mode': 'Mode',
   'overview.uptime': 'Uptime',
   'overview.queued': 'Transcodes are queued — the limit is reached.',
+  'overview.queued.workers':
+    'Transcodes are queued: the workers are busy, or there is not enough memory to start one.',
   'overview.update': 'Updates',
   'overview.update.current': 'Installed version',
   'overview.update.latest': 'Latest release',

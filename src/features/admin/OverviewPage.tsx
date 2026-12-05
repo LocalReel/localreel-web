@@ -313,7 +313,18 @@ export function OverviewPage() {
                   queued: data.transcodes.queued,
                   limit: data.transcodes.limit,
                 })}
-                alert={data.transcodes.queued > 0 ? t('overview.queued') : undefined}
+                // A queued transcode has two causes that need different
+                // answers: a full budget waits for a slot to free up, while an
+                // idle budget means the workers are busy with scans or there is
+                // not enough memory to start one. Claiming "the limit is
+                // reached" next to a 0/2 tile is simply wrong.
+                alert={
+                  data.transcodes.queued > 0
+                    ? data.transcodes.running >= data.transcodes.limit
+                      ? t('overview.queued')
+                      : t('overview.queued.workers')
+                    : undefined
+                }
               />
             </div>
 
