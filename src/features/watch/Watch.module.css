@@ -6,6 +6,12 @@
   color: var(--fg);
 }
 
+/* The player is always dark, like the reels feed, so it pins the dark palette
+   (the element carries `data-theme="dark"`). Without that its text and its
+   `secondary` buttons took the app theme's colours: in the light theme the
+   heading, the metadata line and the empty state were near-black on black, and
+   the way into the short-video feed was a white slab on a black page. */
+
 .top {
   position: fixed;
   top: 0;

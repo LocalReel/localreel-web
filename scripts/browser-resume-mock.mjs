@@ -238,6 +238,61 @@ try {
     if (!await evaluate(`!!document.querySelector('[role="status"] button')`)) {
       throw new Error('runtime media error has no retry UI')
     }
+
+    // The player is a dark surface whatever the app theme is: its heading must
+    // not come out near-black, and the way into the feed must not be a white
+    // slab on a black page.
+    const palette = await evaluate(`(() => {
+      document.documentElement.setAttribute('data-theme', 'light')
+      const channelSum = value => {
+        if (!value) return null
+        const parts = (value.match(/\\d+/g) ?? []).map(Number)
+        return parts.length >= 3 ? parts[0] + parts[1] + parts[2] : null
+      }
+      const heading = document.querySelector('h1')
+      const cta = document.querySelector('a[href$="/reels"] button')
+      const result = {
+        heading: heading ? channelSum(getComputedStyle(heading).color) : null,
+        cta: cta ? channelSum(getComputedStyle(cta).backgroundColor) : null,
+      }
+      document.documentElement.removeAttribute('data-theme')
+      return result
+    })()`)
+    if (palette?.heading == null) throw new Error('no player heading to measure')
+    if (palette.heading < 360) {
+      throw new Error(`the player heading is near-black on black (sum ${palette.heading})`)
+    }
+    if (palette.cta != null && palette.cta > 200) {
+      throw new Error(`the feed button is a light slab on a dark page (sum ${palette.cta})`)
+    }
+
+    // Pinning the dark palette must not throw away the accent the household
+    // picked: a declaration on the element beats an inherited one, so the pinned
+    // surface has to resolve the same accent as the document.
+    await evaluate(
+      `localStorage.setItem('localreel.ui', JSON.stringify({ lang: 'en', accent: 'mint' }))`,
+    )
+    await send('Page.reload')
+    await sleep(2500)
+    const accents = await evaluate(`(() => {
+      // The document element is dark by default too, so pick the pinned surface
+      // by excluding it instead of by the attribute alone.
+      const pinned = [...document.querySelectorAll('[data-theme="dark"]')].find(
+        element => element !== document.documentElement,
+      )
+      if (!pinned) return null
+      return {
+        doc: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+        pinned: getComputedStyle(pinned).getPropertyValue('--accent').trim(),
+      }
+    })()`)
+    if (!accents) throw new Error('no pinned dark surface on the player after a reload')
+    if (accents.pinned !== accents.doc) {
+      throw new Error(`the pinned page reset the accent: ${accents.doc} -> ${accents.pinned}`)
+    }
+    if (accents.pinned !== '#5fd6a4') {
+      throw new Error(`the chosen accent did not reach the player: ${accents.pinned}`)
+    }
   }
   // The reels page lays the picture out in a phone-width column: full-bleed
   // framing scaled a vertical clip with the window and cropped most of it. Both

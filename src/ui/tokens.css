@@ -157,6 +157,31 @@
   color-scheme: dark;
 }
 
+/* A subtree pinned to dark keeps the accent the household chose. The accent
+   rules above live on the document element, and a declaration on the element
+   itself always beats an inherited one, so the pinned element has to carry the
+   accent attribute too or it would fall back to tungsten. */
+[data-theme='dark'][data-accent='mint'] {
+  --accent: #5fd6a4;
+  --accent-ink: #04140d;
+  --accent-soft: rgba(95, 214, 164, 0.14);
+  --accent-quiet: rgba(95, 214, 164, 0.3);
+}
+
+[data-theme='dark'][data-accent='rose'] {
+  --accent: #f28ba8;
+  --accent-ink: #1d050c;
+  --accent-soft: rgba(242, 139, 168, 0.14);
+  --accent-quiet: rgba(242, 139, 168, 0.3);
+}
+
+[data-theme='dark'][data-accent='steel'] {
+  --accent: #8ab4f8;
+  --accent-ink: #05101f;
+  --accent-soft: rgba(138, 180, 248, 0.14);
+  --accent-quiet: rgba(138, 180, 248, 0.3);
+}
+
 /* ---- 3. themes ------------------------------------------------------- */
 
 [data-theme='light'] {

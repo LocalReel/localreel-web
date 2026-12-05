@@ -4,6 +4,7 @@ import { Link } from '../../app/router'
 import { fetchFeed, thumbnailUrlOf } from '../../data/client'
 import { useQuery } from '../../data/hooks'
 import type { FeedItem } from '../../data/types'
+import { useSettings } from '../../app/settings'
 import { useT } from '../../i18n'
 import { formatDuration, watchedPercent } from '../../lib/format'
 import { inSpeedZone, isLandscape, objectFitForFeedItem } from '../../lib/feed'
@@ -32,6 +33,8 @@ const TAP_SLOP_PX = 12
  */
 export function ReelsPage() {
   const t = useT()
+  const { settings } = useSettings()
+  const accent = settings.accent
   const feed = useQuery('feed:200', () => fetchFeed(200), { staleTime: 30_000 })
   const scroller = useRef<HTMLDivElement | null>(null)
   const [active, setActive] = useState(0)
@@ -112,7 +115,7 @@ export function ReelsPage() {
   return (
     // The feed is always dark; pin the palette so the controls are not painted
     // with a light theme's near-black `--fg` on top of black picture.
-    <div data-theme="dark">
+    <div data-theme="dark" data-accent={accent}>
       <div className={styles.top}>
         <Link to="/library" className={styles.back}>
           <Icon name="chevron-left" size={15} />

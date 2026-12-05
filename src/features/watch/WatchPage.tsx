@@ -4,6 +4,7 @@ import { navigate, Link } from '../../app/router'
 import { fetchFeed, fetchMediaDetail, fetchPreviewVtt, thumbnailUrl } from '../../data/client'
 import { useQuery } from '../../data/hooks'
 import type { Playback } from '../../data/types'
+import { useSettings } from '../../app/settings'
 import { useT } from '../../i18n'
 import { formatDuration } from '../../lib/format'
 import { parsePreviewVtt, cueAt, cueStyle, ratioOf } from '../../lib/preview'
@@ -22,6 +23,8 @@ import styles from './Watch.module.css'
 export function WatchPage({ id }: { id: string }) {
   const mediaId = Number(id)
   const t = useT()
+  const { settings } = useSettings()
+  const accent = settings.accent
   const [audio, setAudio] = useState<number | null>(null)
   const [resumeAt, setResumeAt] = useState<number | null>(null)
   const [muted, setMuted] = useState(false)
@@ -168,7 +171,7 @@ export function WatchPage({ id }: { id: string }) {
   }
 
   return (
-    <div className={styles.stage}>
+    <div className={styles.stage} data-theme="dark" data-accent={accent}>
       <header className={styles.top}>
         <Link to="/library" className={styles.backButton} aria-label={t('player.back')}>
           <Icon name="chevron-left" size={16} />
