@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { fetchServerConfig, setRemoteAccess } from '../../data/client'
 import { useQuery } from '../../data/hooks'
+import { describeError } from '../../data/client'
 import { useT } from '../../i18n'
 import { Button } from '../../ui/Button'
 import { useConfirm } from '../../ui/Feedback'
@@ -77,7 +78,12 @@ export function LanCard() {
           </p>
         ) : null}
         {saved ? <p className={styles.ok}>{t('settings.server.remote.saved')}</p> : null}
-        {action.error ? <p className={styles.error}>{t('lanCard.failed')}</p> : null}
+        {saved ? <p className={styles.lanText}>{t('lanCard.savedSignIn')}</p> : null}
+        {/* The server's own sentence: a generic "could not be saved" left the
+            operator with nothing to act on. */}
+        {action.error ? (
+          <p className={styles.error}>{describeError(action.error).message}</p>
+        ) : null}
       </div>
       <div className={styles.lanActions}>
         {saved ? (

@@ -733,9 +733,14 @@ export async function fetchServerConfig(): Promise<ServerConfig> {
   return request<ServerConfig>('/api/v1/admin/config')
 }
 
-/** Write `allow_remote` into the configuration file. Needs a restart. */
+/** Write `allow_remote` into the configuration file. Needs a restart.
+ *
+ * Turning it on also moves the listener off loopback and turns sign-in on, in
+ * the same file edit; the answer reports what was actually written.
+ */
 export async function setRemoteAccess(allow: boolean): Promise<{
   allow_remote: boolean
+  require_sign_in: boolean
   restart_required: boolean
   config_file: string
 }> {

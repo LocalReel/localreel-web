@@ -571,6 +571,8 @@ export const zh: Record<TranslationKey, string> = {
     '现在只有这台电脑能打开媒体库。允许其他设备之后，同一个 Wi-Fi 下的手机和平板也能看，各用各的账户。',
   'lanCard.confirmTitle': '允许其他设备访问？',
   'lanCard.failed': '这个设置没能保存。',
+  'lanCard.savedSignIn':
+    '同时已开启登录：每台设备都要有账号，下次启动会要求输入所有者密码。',
   'lanCard.later': '以后再说',
   'lanCard.dismissSaved': '知道了',
   'settings.access': '登录',
@@ -606,7 +608,8 @@ export const zh: Record<TranslationKey, string> = {
   'settings.server.remote.off': '停止其他设备访问',
   'settings.server.remote.onConfirm': '允许其他设备访问？',
   'settings.server.remote.offConfirm': '停止其他设备访问？',
-  'settings.server.remote.confirmBody': '这会写入配置文件，下次启动 LocalReel 时生效，所以现在不会打断任何人。',
+  'settings.server.remote.confirmBody':
+    '这会写入配置文件、把监听地址移出本机，并同时开启登录，因此每台设备都需要账号。下次启动 LocalReel 时生效，现在不会打断任何人。',
   'settings.server.remote.saved': '已保存。重启 LocalReel 后生效。',
   'settings.server.hint': '这些值来自配置文件，重启后生效；在这里改会让正在看片的人被打断。',
   'settings.danger': '危险区',

@@ -585,6 +585,8 @@ export const en = {
     'Right now only this computer can open the library. Allow other devices and the tablets and phones on the same Wi-Fi can watch too — with their own accounts.',
   'lanCard.confirmTitle': 'Allow other devices?',
   'lanCard.failed': 'The setting could not be saved.',
+  'lanCard.savedSignIn':
+    'Sign-in is now on as well: every device needs an account, and the next start asks for the owner password.',
   'lanCard.later': 'Not now',
   'lanCard.dismissSaved': 'Got it',
   'settings.access': 'Sign-in',
@@ -621,7 +623,7 @@ export const en = {
   'settings.server.remote.onConfirm': 'Allow other devices?',
   'settings.server.remote.offConfirm': 'Stop allowing other devices?',
   'settings.server.remote.confirmBody':
-    'This writes to the configuration file. The change takes effect the next time LocalReel starts, so nothing is interrupted now.',
+    'This writes to the configuration file, moves the listener off loopback and turns sign-in on, so every device needs an account. It takes effect the next time LocalReel starts, so nothing is interrupted now.',
   'settings.server.remote.saved': 'Saved. Restart LocalReel for this to take effect.',
   'settings.server.hint':
     'These are read from the configuration file and take effect on restart; changing them here would restart the server under whoever is watching.',
