@@ -261,6 +261,43 @@ try {
     }
   }
 
+  // The topbar and the page share one column. They drifted apart because the
+  // bar was padded directly while the content was centred by `--shell-max`, so
+  // measure both edges: at the default window the two paddings differ by 4px,
+  // and on a wide window the centred column moves a hundred pixels further.
+  const measureColumn = `(() => {
+    const search = document.querySelector('form[role="search"]')
+    const main = document.querySelector('main')
+    if (!search || !main) return null
+    const style = getComputedStyle(main)
+    const rect = main.getBoundingClientRect()
+    return {
+      search: Math.round(search.getBoundingClientRect().left),
+      content: Math.round(rect.left + parseFloat(style.paddingLeft)),
+    }
+  })()`
+  const checkColumn = (label, measured) => {
+    if (!measured) throw new Error(`no search field or main region to measure (${label})`)
+    const delta = Math.abs(measured.search - measured.content)
+    if (delta > 1) {
+      throw new Error(
+        `the search field is ${delta}px off the content column (${label}): ${JSON.stringify(measured)}`,
+      )
+    }
+  }
+
+  checkColumn('default window', await evaluate(measureColumn))
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1920,
+    height: 1080,
+    deviceScaleFactor: 1,
+    mobile: false,
+  })
+  await sleep(300)
+  checkColumn('1920 wide', await evaluate(measureColumn))
+  await send('Emulation.clearDeviceMetricsOverride')
+  await sleep(200)
+
   const requested = [
     '/api/v1/plugins',
     '/api/v1/plugins/sandbox-status',

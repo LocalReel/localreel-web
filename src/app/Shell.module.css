@@ -148,14 +148,29 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: var(--topbar-h);
-  padding: 0 var(--space-5);
   border-bottom: var(--line-hair) solid var(--line);
   background: color-mix(in oklab, var(--bg) 88%, transparent);
   backdrop-filter: blur(12px);
+}
+
+/*
+ * The bar spans the window, its contents span the content column.
+ *
+ * The row used to be padded directly, so the search box sat at the far left of
+ * the main column while the page under it was centred by `--shell-max`: on a
+ * wide window the two edges were a hundred pixels apart, and on any window they
+ * were `--space-5` against `--space-6`. One inner container with the same
+ * max-width and horizontal padding as `.content` lines them up at every size.
+ */
+.topbarInner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--shell-max);
+  height: var(--topbar-h);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
 }
 
 .mobileBrand {
@@ -327,7 +342,7 @@
     display: none;
   }
 
-  .topbar {
+  .topbarInner {
     padding: 0 var(--space-4);
   }
 

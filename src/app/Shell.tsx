@@ -87,37 +87,39 @@ function Topbar({ match }: { match: RouteMatch }) {
 
   return (
     <header className={styles.topbar}>
-      <Link to="/" className={styles.mobileBrand} aria-label="LocalReel">
-        LocalReel
-      </Link>
+      <div className={styles.topbarInner}>
+        <Link to="/" className={styles.mobileBrand} aria-label="LocalReel">
+          LocalReel
+        </Link>
 
-      {showSearch ? (
-        <form className={styles.search} role="search" onSubmit={submit}>
-          <Icon name="search" size={16} />
-          <input
-            id="global-search"
-            name="q"
-            type="search"
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-            placeholder={t('common.search')}
-            aria-label={t('common.search')}
-          />
-        </form>
-      ) : null}
+        {showSearch ? (
+          <form className={styles.search} role="search" onSubmit={submit}>
+            <Icon name="search" size={16} />
+            <input
+              id="global-search"
+              name="q"
+              type="search"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              placeholder={t('common.search')}
+              aria-label={t('common.search')}
+            />
+          </form>
+        ) : null}
 
-      <div className={styles.topActions}>
-        <button
-          type="button"
-          className={styles.iconButton}
-          onClick={() => update({ lang: settings.lang === 'zh' ? 'en' : 'zh' })}
-          aria-label={t('nav.language')}
-          title={settings.lang === 'zh' ? 'English' : '中文'}
-        >
-          <Icon name="globe" size={18} />
-        </button>
-        <div className={styles.mobileAccount}>
-          <AccountMenu compact />
+        <div className={styles.topActions}>
+          <button
+            type="button"
+            className={styles.iconButton}
+            onClick={() => update({ lang: settings.lang === 'zh' ? 'en' : 'zh' })}
+            aria-label={t('nav.language')}
+            title={settings.lang === 'zh' ? 'English' : '中文'}
+          >
+            <Icon name="globe" size={18} />
+          </button>
+          <div className={styles.mobileAccount}>
+            <AccountMenu compact />
+          </div>
         </div>
       </div>
     </header>
