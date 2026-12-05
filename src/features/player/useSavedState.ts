@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 
 import { fetchState, saveState, saveStateKeepalive, type StatePatch } from '../../data/client'
 import { cache } from '../../data/cache'
@@ -15,9 +15,13 @@ import type { MediaState } from '../../data/types'
 export function useSavedState(mediaId: number) {
   const query = useQuery(`state:${mediaId}`, () => fetchState(mediaId), { staleTime: 10_000 })
   const key = `state:${mediaId}`
+  // Writes can overlap: a like followed by a seek is two requests, and the first
+  // answer may arrive last. Only the newest write may replace what is on screen.
+  const writeTicket = useRef(0)
 
   const save = useCallback(
     (patch: StatePatch) => {
+      const ticket = (writeTicket.current += 1)
       cache.patch<MediaState>(key, current => ({
         user_id: current?.user_id ?? 0,
         media_id: mediaId,
@@ -29,7 +33,9 @@ export function useSavedState(mediaId: number) {
         ...patch,
       }))
       void saveState(mediaId, patch)
-        .then(next => cache.put(key, next))
+        .then(next => {
+          if (ticket === writeTicket.current) cache.put(key, next)
+        })
         .catch(() => {
           // Best effort: the next read repairs the value.
         })

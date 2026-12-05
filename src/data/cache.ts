@@ -85,9 +85,14 @@ export class QueryCache {
     const existing = this.inflight.get(key)
     if (existing && !options.force) return existing as Promise<T>
 
-    if (entry.status !== 'success') {
-      this.write(key, { status: 'loading', data: entry.data as T, updatedAt: entry.updatedAt })
-    }
+    // Always announce the request. A revalidation keeps the previous value, so
+    // the page can show "refreshing" instead of "loading" and never blinks to an
+    // empty state while the answer is on its way.
+    this.write(key, {
+      status: 'loading',
+      data: entry.data as T,
+      updatedAt: entry.updatedAt,
+    })
 
     const promise = fetcher()
       .then(data => {
@@ -109,16 +114,30 @@ export class QueryCache {
     return promise
   }
 
-  /** Drop one key or every key starting with `prefix`. */
+  /**
+   * Mark one key or every key starting with `prefix` as stale.
+   *
+   * A loaded entry keeps its value: an invalidation is "this may have changed",
+   * not "there is nothing to show". Dropping the entry used to blank the page
+   * for every scan job, which is exactly the flicker this method now avoids.
+   * Entries that never loaded (idle) or failed are dropped so their next read
+   * starts over instead of showing an error forever.
+   */
   invalidate(prefixOrKey: string): void {
     const exact = this.entries.has(prefixOrKey)
     const keys = exact
       ? [prefixOrKey]
       : [...this.entries.keys()].filter(key => key.startsWith(prefixOrKey))
     for (const key of keys) {
-      this.entries.delete(key)
+      const entry = this.entries.get(key)
+      // The in-flight request, if any, must not win the race after this point.
       this.inflight.delete(key)
-      this.notify(key)
+      if (entry?.data !== undefined) {
+        this.write(key, { status: 'success', data: entry.data, updatedAt: 0 })
+      } else {
+        this.entries.delete(key)
+        this.notify(key)
+      }
     }
   }
 
@@ -130,13 +149,18 @@ export class QueryCache {
   /** Patch a value in place without refetching. */
   patch<T>(key: string, update: (current: T | undefined) => T): void {
     const entry = this.get<T>(key)
-    if (entry.status !== 'success') return
+    if (entry.data === undefined) return
     this.put(key, update(entry.data))
   }
 
   clear(): void {
+    // Notify every subscriber, not just the global counter: a component holding
+    // a key keeps rendering the snapshot it last read until something tells it
+    // the store changed. Signing out used to leave those reads on screen.
+    const keys = [...new Set([...this.entries.keys(), ...this.listeners.keys()])]
     this.entries.clear()
     this.inflight.clear()
+    for (const key of keys) this.notify(key)
     this.globalListeners.forEach(listener => listener())
   }
 

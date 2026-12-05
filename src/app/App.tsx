@@ -90,23 +90,46 @@ function PluginsRoute({ name, id }: { name: string; id?: string }) {
  *
  * Events are hints, not state: a slow reader silently misses frames, so the tab
  * also reloads everything when it becomes visible again.
+ *
+ * Invalidation is coalesced. A first scan of n files publishes around 3n job
+ * events in a burst; refreshing once per event is what made the library blink.
+ * One trailing flush per 250 ms window keeps the UI current without a request
+ * storm, and `cache.invalidate` keeps the old rows on screen meanwhile.
  */
+const INVALIDATION_WINDOW_MS = 250
+
 function useServerEvents() {
   useEffect(() => {
+    let pending = new Set<string>()
+    let timer: number | null = null
+
+    const flush = () => {
+      timer = null
+      const prefixes = [...pending]
+      pending = new Set()
+      for (const prefix of prefixes) cache.invalidate(prefix)
+    }
+
+    const schedule = (prefixes: string[]) => {
+      if (prefixes.length === 0) return
+      for (const prefix of prefixes) pending.add(prefix)
+      if (timer != null) return
+      timer = window.setTimeout(flush, INVALIDATION_WINDOW_MS)
+    }
+
     const close = openEventStream({
-      onEvent: event => {
-        for (const prefix of invalidatedBy(event)) cache.invalidate(prefix)
-      },
-      onReconnect: () => cache.invalidate(''),
+      onEvent: event => schedule(invalidatedBy(event)),
+      onReconnect: () => schedule(['']),
     })
 
     const onVisible = () => {
-      if (document.visibilityState === 'visible') cache.invalidate('')
+      if (document.visibilityState === 'visible') schedule([''])
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       close()
       document.removeEventListener('visibilitychange', onVisible)
+      if (timer != null) window.clearTimeout(timer)
     }
   }, [])
 }

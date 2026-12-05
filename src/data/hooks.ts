@@ -56,9 +56,8 @@ export function useQuery<T>(
   useEffect(() => {
     if (!key || !enabled) return
     const current = cache.get<T>(key)
-    // `idle` covers both a first mount and an entry dropped by an SSE
-    // invalidation, which is why the status is part of the dependency list:
-    // without that, a live update would blank the page instead of reloading it.
+    // `idle` covers a first mount and an entry dropped after a failed read;
+    // `success` with a stale timestamp is a normal revalidation.
     if (current.status === 'idle') {
       run(false)
       return
@@ -84,7 +83,10 @@ export function useQuery<T>(
 
   return useMemo(
     () => ({
-      data: entry.status === 'success' ? entry.data : undefined,
+      // A value survives a revalidation: the entry keeps its data while the new
+      // one is in flight, which is what stops a background refresh from blanking
+      // the page.
+      data: entry.data,
       error: entry.status === 'error' ? entry.error : undefined,
       loading: entry.status === 'loading' && entry.data === undefined,
       refreshing: entry.status === 'loading' && entry.data !== undefined,

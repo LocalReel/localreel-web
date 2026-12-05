@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { navigate, Link } from '../../app/router'
 import { fetchFeed, fetchMediaDetail, fetchPreviewVtt, thumbnailUrl } from '../../data/client'
 import { useQuery } from '../../data/hooks'
+import type { Playback } from '../../data/types'
 import { useT } from '../../i18n'
 import { formatDuration } from '../../lib/format'
 import { parsePreviewVtt, cueAt, cueStyle, ratioOf } from '../../lib/preview'
@@ -64,8 +65,18 @@ export function WatchPage({ id }: { id: string }) {
     if (nextId) navigate(`/watch/${nextId}`)
   }, [nextId])
 
+  // Keep the last playable source while a new one prepares (an audio switch, a
+  // retry, an HLS repackage). Dropping it unmounted the <video>, which blanked
+  // the player to a spinner and lost the position for a moment.
+  const [lastReady, setLastReady] = useState<Playback | null>(null)
+  useEffect(() => {
+    if (playback.status === 'ready' && playback.playback) setLastReady(playback.playback)
+    if (playback.status === 'failed') setLastReady(null)
+  }, [playback.playback, playback.status])
+  const source = playback.status === 'ready' ? playback.playback : lastReady
+
   const video = useVideoElement({
-    playback: playback.status === 'ready' ? playback.playback : null,
+    playback: source,
     startAt: resumeAt,
     muted,
     onProgress: (position, duration) => {
@@ -75,7 +86,7 @@ export function WatchPage({ id }: { id: string }) {
     onEnded: goNext,
   })
 
-  const ready = playback.status === 'ready' && Boolean(playback.playback?.url)
+  const ready = Boolean(source?.url) && playback.status !== 'failed'
   const failed = playback.status === 'failed' || video.state.failed
   const preparing = playback.status === 'preparing'
 
@@ -93,29 +104,37 @@ export function WatchPage({ id }: { id: string }) {
   }, [])
 
   // Keyboard: the surface is a player, so the usual shortcuts apply.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
-      if (document.querySelector('[aria-modal="true"]')) return
-      if (target?.closest('input, textarea, select, button, a, [contenteditable="true"], [role="slider"], [role="menu"]')) return
-      if (event.key === ' ' || event.key === 'k') {
-        event.preventDefault()
-        video.toggle()
-        showControls()
-      } else if (event.key === 'ArrowRight') {
-        video.seek(video.state.currentTime + 10)
-      } else if (event.key === 'ArrowLeft') {
-        video.seek(video.state.currentTime - 10)
-      } else if (event.key === 'm') {
-        setMuted(value => !value)
-      } else if (event.key === 'f') {
-        video.requestFullscreen()
-      }
+  //
+  // The handler reads through a ref and the listener is registered once. It used
+  // to have no dependency list, which removed and re-added a window listener on
+  // every render — and this component renders several times a second while a
+  // video plays.
+  const keyHandler = useRef<(event: KeyboardEvent) => void>(() => {})
+  keyHandler.current = (event: KeyboardEvent) => {
+    const target = event.target as HTMLElement | null
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+    if (document.querySelector('[aria-modal="true"]')) return
+    if (target?.closest('input, textarea, select, button, a, [contenteditable="true"], [role="slider"], [role="menu"]')) return
+    if (event.key === ' ' || event.key === 'k') {
+      event.preventDefault()
+      video.toggle()
+      showControls()
+    } else if (event.key === 'ArrowRight') {
+      video.seek(video.state.currentTime + 10)
+    } else if (event.key === 'ArrowLeft') {
+      video.seek(video.state.currentTime - 10)
+    } else if (event.key === 'm') {
+      setMuted(value => !value)
+    } else if (event.key === 'f') {
+      video.requestFullscreen()
     }
+  }
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => keyHandler.current(event)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [])
 
   const chooseAudio = (trackId: number | null) => {
     const current = video.videoRef.current?.currentTime
@@ -124,7 +143,10 @@ export function WatchPage({ id }: { id: string }) {
   }
 
   const duration = video.state.duration || savedDuration || detail.data?.duration || 0
-  const position = video.state.currentTime || savedPosition
+  // Once the element reports a duration, its clock is the truth — including 0,
+  // which is what "seeked back to the start" means. Falling back to the saved
+  // position after that showed the old resume point on the bar.
+  const position = video.state.duration > 0 ? video.state.currentTime : savedPosition
   const ratio = duration > 0 ? Math.min(1, position / duration) : 0
   const bufferedRatio = duration > 0 ? Math.min(1, video.state.buffered / duration) : 0
 

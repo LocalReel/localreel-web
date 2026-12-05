@@ -33,7 +33,12 @@ export function HomePage() {
   const continuing = items.filter(item => item.position > 0 && !item.finished).slice(0, 10)
   const shows = series.data?.items.slice(0, 8) ?? []
   const newest = recent.data?.items ?? []
-  const emptyLibrary = !feed.loading && !recent.loading && items.length === 0 && newest.length === 0
+  // "Nothing here yet" is only true when both reads succeeded and came back
+  // empty. A failed request must not be presented as an empty library, which
+  // looks like the page quietly reset itself.
+  const failed = Boolean(feed.error || recent.error)
+  const emptyLibrary =
+    !failed && !feed.loading && !recent.loading && items.length === 0 && newest.length === 0
 
   if (emptyLibrary) {
     return (

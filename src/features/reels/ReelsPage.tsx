@@ -218,12 +218,23 @@ function ReelCard({
 
   const press = useRef<{ x: number; y: number; long: boolean } | null>(null)
   const longTimer = useRef<number | null>(null)
+  const tapTimer = useRef<number | null>(null)
   const lastTap = useRef(0)
 
   const clearLong = () => {
     if (longTimer.current) window.clearTimeout(longTimer.current)
     longTimer.current = null
   }
+
+  // A pending single-tap must not survive the card: after scrolling away it used
+  // to pause a video that is no longer on screen.
+  useEffect(
+    () => () => {
+      if (longTimer.current) window.clearTimeout(longTimer.current)
+      if (tapTimer.current) window.clearTimeout(tapTimer.current)
+    },
+    [],
+  )
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     press.current = { x: event.clientX, y: event.clientY, long: false }
@@ -268,18 +279,25 @@ function ReelCard({
     const now = Date.now()
     if (now - lastTap.current < DOUBLE_TAP_MS) {
       lastTap.current = 0
+      if (tapTimer.current) {
+        window.clearTimeout(tapTimer.current)
+        tapTimer.current = null
+      }
       saved.toggleLike()
       setBurst(value => value + 1)
       return
     }
     lastTap.current = now
-    window.setTimeout(() => {
+    tapTimer.current = window.setTimeout(() => {
+      tapTimer.current = null
       if (lastTap.current === now) video.toggle()
     }, 260)
   }
 
   const duration = video.state.duration || item.duration
-  const position = video.state.currentTime || item.position
+  // After a real seek the element's clock wins, even at 0; the saved position is
+  // only a placeholder until the first metadata arrives.
+  const position = video.state.duration > 0 ? video.state.currentTime : item.position
   const ratio = duration > 0 ? Math.min(1, position / duration) : 0
   const fit = objectFitForFeedItem(item)
   const poster = thumbnailUrlOf(item.thumbnail_path)

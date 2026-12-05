@@ -74,21 +74,45 @@ export function openEventStream(handlers: EventStreamHandlers): () => void {
 }
 
 /**
+ * Which cached reads a job event makes stale, by the work it actually did.
+ *
+ * A scan of n files arrives as n probes plus their thumbnails and sprites, so
+ * "a job finished" must not mean "everything you can see changed": that turns
+ * one folder into thousands of refetches. Only the scan itself changes which
+ * items and series exist; the derived jobs change one item's pictures.
+ */
+function invalidatedByJobKind(kind: string): string[] {
+  switch (kind) {
+    case 'scan_source':
+      return ['media', 'series', 'feed', 'scans', 'jobs']
+    case 'transcode':
+    case 'hls_package':
+    case 'cache_gc':
+      return ['cache', 'jobs']
+    case 'restore_backup':
+      return ['media', 'series', 'feed', 'scans', 'jobs', 'cache', 'admin']
+    default:
+      // probe / probe_media / thumbnail / preview_sprite / metadata_match and
+      // any future per-item job: one row changed, plus its row in the job list.
+      return ['media', 'jobs']
+  }
+}
+
+/**
  * Which cached reads a server event makes stale.
  *
  * Job events are the only high-traffic events today (there are no `scan.*` or
- * `media.*` events yet), so a finished job invalidates everything it could have
- * touched and leaves the rest alone.
+ * `media.*` events yet), so the kind decides the blast radius.
  */
 export function invalidatedBy(event: ServerEvent): string[] {
   switch (event.type) {
     case 'job_finished':
     case 'job_failed':
     case 'job_canceled':
-      return ['media', 'series', 'feed', 'jobs', 'scans', 'cache', 'admin']
+      return invalidatedByJobKind(event.kind)
     case 'job_queued':
     case 'job_started':
-      return ['jobs', 'admin']
+      return ['jobs']
     case 'plugin_state_changed':
       return ['plugins', 'admin']
     case 'server_started':

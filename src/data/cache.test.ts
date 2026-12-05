@@ -53,6 +53,21 @@ test('an old completion cannot clear the newer in-flight request', async () => {
   assert.equal(duplicate, false)
 })
 
+test('a revalidation keeps the value and reports refreshing', async () => {
+  const cache = new QueryCache()
+  await cache.load('k', async () => 'old', { staleTime: 0 })
+  const next = deferred<string>()
+  const pending = cache.load('k', () => next.promise, { staleTime: 0 })
+  // `loading` with data is what the hook renders as `refreshing`, not `loading`.
+  const entry = cache.get<string>('k')
+  assert.equal(entry.status, 'loading')
+  assert.equal(entry.data, 'old')
+  next.resolve('new')
+  await pending
+  assert.equal(cache.get<string>('k').status, 'success')
+  assert.equal(cache.get<string>('k').data, 'new')
+})
+
 test('a fresh value is returned without calling the fetcher again', async () => {
   const cache = new QueryCache()
   let calls = 0
@@ -118,7 +133,7 @@ test('errors are stored and surfaced', async () => {
   assert.equal(entry.error, boom)
 })
 
-test('invalidate drops a family by prefix and notifies', async () => {
+test('invalidate keeps a family readable, marks it stale and notifies', async () => {
   const cache = new QueryCache()
   await cache.load('media:list:a', async () => 'a')
   await cache.load('media:list:b', async () => 'b')
@@ -131,9 +146,11 @@ test('invalidate drops a family by prefix and notifies', async () => {
 
   cache.invalidate('media:')
   assert.equal(notified, 1)
-  assert.equal(cache.get('media:list:a').status, 'idle')
-  assert.equal(cache.get('media:list:b').status, 'idle')
-  assert.equal(cache.get('series').status, 'success')
+  assert.equal(cache.get<string>('media:list:a').status, 'success')
+  assert.equal(cache.get<string>('media:list:a').data, 'a')
+  assert.equal(cache.get<string>('media:list:a').updatedAt, 0)
+  assert.equal(cache.get<string>('media:list:b').data, 'b')
+  assert.ok(cache.get('series').updatedAt > 0)
 })
 
 test('invalidate with an exact key only drops that key', async () => {
@@ -141,8 +158,43 @@ test('invalidate with an exact key only drops that key', async () => {
   await cache.load('media:list', async () => 1)
   await cache.load('media:list:2', async () => 2)
   cache.invalidate('media:list')
-  assert.equal(cache.get('media:list').status, 'idle')
-  assert.equal(cache.get('media:list:2').status, 'success')
+  assert.equal(cache.get<number>('media:list').data, 1)
+  assert.equal(cache.get<number>('media:list').updatedAt, 0)
+  assert.ok(cache.get('media:list:2').updatedAt > 0)
+})
+
+test('a failed or never-loaded entry is dropped by an invalidation', async () => {
+  const cache = new QueryCache()
+  await assert.rejects(cache.load('broken', async () => Promise.reject(new Error('nope'))))
+  cache.invalidate('broken')
+  assert.equal(cache.get('broken').status, 'idle')
+})
+
+test('an invalidated entry stays readable while the refetch is in flight', async () => {
+  const cache = new QueryCache()
+  await cache.load('k', async () => 'old', { staleTime: 0 })
+  const next = deferred<string>()
+  cache.invalidate('k')
+  const pending = cache.load('k', () => next.promise)
+  // The page still has something to paint: this is the anti-flicker contract.
+  assert.equal(cache.get<string>('k').data, 'old')
+  next.resolve('new')
+  assert.equal(await pending, 'new')
+  assert.equal(cache.get<string>('k').data, 'new')
+})
+
+test('clear notifies the subscribers of every key it drops', async () => {
+  const cache = new QueryCache()
+  await cache.load('a', async () => 1)
+  await cache.load('b', async () => 2)
+  let notified = 0
+  cache.subscribe('a', () => {
+    notified += 1
+  })
+  cache.clear()
+  assert.ok(notified > 0)
+  assert.equal(cache.get('a').status, 'idle')
+  assert.equal(cache.get('b').status, 'idle')
 })
 
 test('put and patch update without a request', async () => {

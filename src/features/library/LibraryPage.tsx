@@ -37,14 +37,21 @@ export function LibraryPage() {
   const includeArchived = archivedParam === '1'
   const progress = useProgressIndex()
 
+  // What this page last wrote into the URL. The box must follow the URL when the
+  // user navigates (back button, a link), but not when the page itself pushed
+  // the trimmed value: doing that ate the space someone had just typed.
+  const pushedQuery = useRef<string | null>(null)
+
   // Keep the box in sync when the URL changes underneath (back button, link).
   useEffect(() => {
+    if (pushedQuery.current != null && pushedQuery.current === (query ?? '')) return
     setDraft(query ?? '')
   }, [query])
 
   useEffect(() => {
     const next = debounced.trim()
     if ((query ?? '') === next) return
+    pushedQuery.current = next
     setQuery(next || null)
   }, [debounced, query, setQuery])
 
@@ -75,10 +82,19 @@ export function LibraryPage() {
     setMoreError(null)
   }, [key])
 
-  const items = useMemo(
-    () => [...(first.data?.items ?? []), ...extra],
-    [first.data?.items, extra],
-  )
+  // A refresh of the first page can shift every row (an item was added while the
+  // scan was running), so the appended tail is merged by id instead of being
+  // concatenated: the same file must not appear twice in one grid.
+  const items = useMemo(() => {
+    const seen = new Set<number>()
+    const merged: Media[] = []
+    for (const media of [...(first.data?.items ?? []), ...extra]) {
+      if (seen.has(media.id)) continue
+      seen.add(media.id)
+      merged.push(media)
+    }
+    return merged
+  }, [first.data?.items, extra])
   const total = first.data?.total ?? 0
   const hasMore = items.length < total
 

@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import App from './app/App'
+import { ErrorBoundary } from './app/ErrorBoundary'
 import { SettingsProvider } from './app/settings'
 import { AuthGate } from './features/auth/AuthGate'
 import { PublicSharePage } from './features/share/PublicSharePage'
@@ -23,13 +24,17 @@ createRoot(root).render(
     <SettingsProvider>
       <ToastProvider>
         <ConfirmProvider>
-          {shareToken ? (
-            <PublicSharePage token={shareToken} />
-          ) : (
-            <AuthGate>
-              <App />
-            </AuthGate>
-          )}
+          {/* Inside the providers so the fallback can be translated, outside the
+              app so a failure in any page cannot take the whole window down. */}
+          <ErrorBoundary>
+            {shareToken ? (
+              <PublicSharePage token={shareToken} />
+            ) : (
+              <AuthGate>
+                <App />
+              </AuthGate>
+            )}
+          </ErrorBoundary>
         </ConfirmProvider>
       </ToastProvider>
     </SettingsProvider>

@@ -34,6 +34,8 @@ export const DEFAULT_SETTINGS: UiSettings = {
   motion: 'full',
 }
 
+const ACCENTS: readonly Accent[] = ['tungsten', 'mint', 'rose', 'steel']
+
 const STORAGE_KEY = 'localreel.ui'
 /** Language has its own key from before the settings object existed. */
 const LANG_KEY = 'localreel.lang'
@@ -56,10 +58,14 @@ export function loadSettings(): UiSettings {
   } catch {
     stored = {}
   }
+  // Never trust the store: one bad write (or a hand-edited key) must not put
+  // unknown values on `data-theme`/`data-density`, where every token misses.
   return {
-    ...DEFAULT_SETTINGS,
-    ...stored,
     lang: stored.lang === 'zh' || stored.lang === 'en' ? stored.lang : detectInitialLang(),
+    theme: stored.theme === 'light' ? 'light' : DEFAULT_SETTINGS.theme,
+    accent: ACCENTS.find(value => value === stored.accent) ?? DEFAULT_SETTINGS.accent,
+    density: stored.density === 'compact' ? 'compact' : DEFAULT_SETTINGS.density,
+    motion: stored.motion === 'reduced' ? 'reduced' : DEFAULT_SETTINGS.motion,
   }
 }
 
