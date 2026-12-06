@@ -331,11 +331,22 @@ function ReelCard({
   const position = video.state.duration > 0 ? video.state.currentTime : item.position
   const ratio = duration > 0 ? Math.min(1, position / duration) : 0
   const fit = objectFitForFeedItem(item)
+  const aspect =
+    item.width && item.height && item.width > 0 && item.height > 0
+      ? `${item.width} / ${item.height}`
+      : '9 / 16'
   const poster = thumbnailUrlOf(item.thumbnail_path)
   const heading = item.series_title ?? episodeHeading(item, t)
 
   return (
-    <section className={styles.slide} aria-label={heading} ref={slideRef}>
+    <section
+      className={styles.slide}
+      aria-label={heading}
+      ref={slideRef}
+      // The card takes the picture's shape: portrait fills a phone column, a
+      // wide file becomes a wide card instead of a thin strip inside a tall one.
+      style={{ '--reel-aspect': aspect } as React.CSSProperties}
+    >
       {poster ? (
         <div className={styles.backdrop} style={{ backgroundImage: `url("${poster}")` }} aria-hidden="true" />
       ) : null}

@@ -18,6 +18,9 @@
   position: relative;
   display: flex;
   justify-content: center;
+  /* Without this the flex row stretches the card to full height and the
+     aspect ratio never applies. */
+  align-items: center;
   height: 100dvh;
   scroll-snap-align: start;
   scroll-snap-stop: always;
@@ -35,11 +38,24 @@
  * the rest of the window, and widening the window no longer touches the
  * picture.
  */
+/*
+ * The picture is a card, the way Douyin's web player frames one: rounded, hairline
+ * bordered and a shade lighter than the page, with a little air around it. A
+ * 16:9 file inside a portrait column leaves bars top and bottom either way; with
+ * the card those bars read as part of the player instead of as empty page.
+ */
 .frame {
   position: relative;
   width: min(100%, var(--reel-w));
-  height: 100%;
+  aspect-ratio: var(--reel-aspect, 9 / 16);
+  max-height: calc(100dvh - var(--space-4) * 2);
+  height: auto;
+  margin: var(--space-4) 0;
   overflow: hidden;
+  border: var(--line-hair) solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-md);
+  background: #0b0b0d;
+  box-shadow: var(--shadow-2);
 }
 
 /* Fullscreen is the one place the picture should use the whole display. */
@@ -104,6 +120,10 @@
   right: 0;
   left: 0;
   z-index: 6;
+  /* Centred on the card's column, not on the window: a back button in the far
+     corner of a 1440px window points at nothing. */
+  width: min(100%, var(--reel-w));
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -152,9 +172,9 @@
 .series {
   display: -webkit-box;
   overflow: hidden;
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 5vw, 1.75rem);
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: clamp(1.05rem, 3.2vw, 1.25rem);
+  font-weight: 600;
   line-height: var(--leading-tight);
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
   -webkit-box-orient: vertical;
@@ -258,6 +278,8 @@
 .fullscreenPill {
   position: absolute;
   bottom: calc(28% + env(safe-area-inset-bottom));
+  /* Keep it inside the card even when the picture is letterboxed. */
+  max-width: calc(100% - var(--space-8));
   left: 50%;
   z-index: 5;
   display: inline-flex;
