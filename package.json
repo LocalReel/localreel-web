@@ -18,7 +18,8 @@
     "test:browser": "node scripts/browser-resume-mock.mjs",
     "test:watch": "node scripts/browser-resume-mock.mjs --watch",
     "test:admin": "node scripts/browser-admin-mock.mjs",
-    "test:hls": "node scripts/browser-resume-mock.mjs --hls"
+    "test:hls": "node scripts/browser-resume-mock.mjs --hls",
+    "test:player": "node scripts/browser-player-menu.mjs"
   },
   "dependencies": {
     "hls.js": "^1.5.20",
