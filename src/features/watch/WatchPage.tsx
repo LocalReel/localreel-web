@@ -68,6 +68,7 @@ function PlayerActions({
       <button
         type="button"
         className={button}
+        data-action="share"
         aria-label={t('share.action')}
         title={t('share.action')}
         onClick={onShare}

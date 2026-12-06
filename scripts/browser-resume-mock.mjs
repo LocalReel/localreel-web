@@ -210,7 +210,7 @@ try {
       return !event.defaultPrevented;
     })()`)
     if (!keyboardAllowed) throw new Error('player shortcuts intercepted button Space')
-    await evaluate(`document.querySelector('header button[aria-label="Share"]').click()`)
+    await evaluate(`document.querySelector('header button[data-action="share"]').click()`)
     await sleep(150)
     await evaluate(`(() => {
       document.querySelector('[role="dialog"] select').focus();
