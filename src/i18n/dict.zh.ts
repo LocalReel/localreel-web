@@ -85,6 +85,15 @@ export const zh: Record<TranslationKey, string> = {
 
   // --- library -----------------------------------------------------------
   'library.title': '媒体库',
+  'library.view': '媒体库视图',
+  'library.view.videos': '视频',
+  'library.view.series': '短剧',
+  'library.view.categories': '短剧分类',
+  'library.seriesNote': '这台服务器上有 {count} 部剧。',
+  'library.seriesWatching': '在追',
+  'library.seriesFinished': '已看完',
+  'library.seriesEmpty': '还没有剧集',
+  'library.seriesEmptyBody': '包含两集以上的文件夹会自动归为一部剧；在控制台添加来源并扫描即可。',
   'library.subtitle': '这个服务器上有 {count} 个条目',
   'library.count.one': '1 个条目',
   'library.count.other': '{count} 个条目',

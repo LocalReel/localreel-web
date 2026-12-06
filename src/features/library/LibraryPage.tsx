@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { fetchMedia } from '../../data/client'
+import { fetchMedia, fetchSeries } from '../../data/client'
 import { useDebounced, useQuery } from '../../data/hooks'
 import type { Media, MediaFilter } from '../../data/types'
 import { useT } from '../../i18n'
@@ -11,7 +11,7 @@ import { Icon } from '../../ui/Icons'
 import { PageHeader } from '../../ui/PageHeader'
 import { Tabs } from '../../ui/Tabs'
 import { Spinner } from '../../ui/Spinner'
-import { MediaCard } from './Cards'
+import { MediaCard, SeriesCard } from './Cards'
 import cards from './Cards.module.css'
 import { useProgressIndex } from './useProgress'
 import styles from './Library.module.css'
@@ -30,6 +30,9 @@ export function LibraryPage() {
   const [query, setQuery] = useQueryParam('q')
   const [filterParam, setFilterParam] = useQueryParam('filter')
   const [archivedParam, setArchivedParam] = useQueryParam('archived')
+  const [viewParam, setViewParam] = useQueryParam('view')
+  const seriesView = viewParam === 'series'
+  const [seriesFilter, setSeriesFilter] = useState<'all' | 'watching' | 'finished'>('all')
 
   const [draft, setDraft] = useState(query ?? '')
   const debounced = useDebounced(draft, 250)
@@ -139,12 +142,40 @@ export function LibraryPage() {
   const searching = (query ?? '').trim().length > 0
   const filtered = filter !== 'all' || includeArchived
 
+  // Series view: one card per show, the way Douyin's short-drama catalogue is
+  // laid out. The category chips are client-side today; a `collections` plugin
+  // will supply the same shape later (docs/plugins/library-categories.md).
+  const series = useQuery('series:list', fetchSeries, {
+    staleTime: 30_000,
+    enabled: seriesView,
+  })
+  const seriesRows = useMemo(() => {
+    const term = (query ?? '').trim().toLowerCase()
+    return (series.data?.items ?? []).filter(item => {
+      if (term && !item.title.toLowerCase().includes(term)) return false
+      if (seriesFilter === 'watching') {
+        return (
+          item.watched_count < item.episode_count &&
+          (item.watched_count > 0 || item.last_position > 0)
+        )
+      }
+      if (seriesFilter === 'finished') {
+        return item.episode_count > 0 && item.watched_count >= item.episode_count
+      }
+      return true
+    })
+  }, [query, series.data, seriesFilter])
+
   return (
     <>
       <PageHeader
         kicker={t('nav.library')}
         title={t('library.title')}
-        note={t('library.subtitle', { count: total })}
+        note={
+          seriesView
+            ? t('library.seriesNote', { count: series.data?.total ?? 0 })
+            : t('library.subtitle', { count: total })
+        }
       />
 
       <div className={styles.toolbar}>
@@ -172,29 +203,109 @@ export function LibraryPage() {
         </div>
 
         <Tabs
-          label={t('library.title')}
-          value={filter}
-          onChange={next => setFilterParam(next === 'all' ? null : next)}
+          label={t('library.view')}
+          value={seriesView ? 'series' : 'videos'}
+          onChange={next => setViewParam(next === 'series' ? 'series' : null)}
           items={[
-            { id: 'all', label: t('library.filter.all') },
-            { id: 'continue', label: t('library.filter.continue') },
-            { id: 'favorites', label: t('library.filter.favorites') },
+            { id: 'videos', label: t('library.view.videos') },
+            { id: 'series', label: t('library.view.series') },
           ]}
         />
 
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-pressed={includeArchived}
-          onClick={() => setArchivedParam(includeArchived ? null : '1')}
-        >
-          <Icon name="folder" size={15} />
-          {t('library.filter.archived')}
-        </button>
+        {seriesView ? (
+          <Tabs
+            label={t('library.view.categories')}
+            value={seriesFilter}
+            onChange={next => setSeriesFilter(next as typeof seriesFilter)}
+            items={[
+              { id: 'all', label: t('library.filter.all') },
+              { id: 'watching', label: t('library.seriesWatching') },
+              { id: 'finished', label: t('library.seriesFinished') },
+            ]}
+          />
+        ) : (
+          <>
+            <Tabs
+              label={t('library.title')}
+              value={filter}
+              onChange={next => setFilterParam(next === 'all' ? null : next)}
+              items={[
+                { id: 'all', label: t('library.filter.all') },
+                { id: 'continue', label: t('library.filter.continue') },
+                { id: 'favorites', label: t('library.filter.favorites') },
+              ]}
+            />
+
+            <button
+              type="button"
+              className={styles.toggle}
+              aria-pressed={includeArchived}
+              onClick={() => setArchivedParam(includeArchived ? null : '1')}
+            >
+              <Icon name="folder" size={15} />
+              {t('library.filter.archived')}
+            </button>
+          </>
+        )}
       </div>
 
-      {/* Only when there is nothing to show: with rows on screen the failure is
-          reported inline below, not by replacing the library. */}
+      {seriesView ? (
+        <>
+          {series.error && !series.data ? (
+            <Empty
+              title={t('common.error')}
+              body={series.error instanceof Error ? series.error.message : String(series.error)}
+              action={
+                <Button variant="secondary" icon="refresh" onClick={() => series.reload()}>
+                  {t('common.retry')}
+                </Button>
+              }
+            />
+          ) : null}
+
+          {series.loading && !series.data ? (
+            <div className={styles.state}>
+              <Spinner large />
+              <p>{t('common.loading')}</p>
+            </div>
+          ) : null}
+
+          {!series.loading && seriesRows.length === 0 ? (
+            <Empty
+              title={
+                query
+                  ? t('library.empty.noResults', { query })
+                  : t('library.seriesEmpty')
+              }
+              body={
+                query ? t('library.empty.noResultsBody') : t('library.seriesEmptyBody')
+              }
+              action={
+                query ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setDraft('')
+                      setQuery(null)
+                    }}
+                  >
+                    {t('library.empty.clear')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : null}
+
+          {seriesRows.length > 0 ? (
+            <div className={cards.grid}>
+              {seriesRows.map(item => (
+                <SeriesCard key={item.id} series={item} />
+              ))}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <>
       {first.error && !first.data ? (
         <Empty
           title={t('common.error')}
@@ -267,6 +378,8 @@ export function LibraryPage() {
       ) : null}
 
       {moreError ? <Empty title={t('common.error')} body={moreError} /> : null}
+        </>
+      )}
     </>
   )
 }

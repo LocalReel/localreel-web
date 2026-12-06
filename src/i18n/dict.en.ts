@@ -88,6 +88,15 @@ export const en = {
 
   // --- library -----------------------------------------------------------
   'library.title': 'Library',
+  'library.view': 'Library view',
+  'library.view.videos': 'Videos',
+  'library.view.series': 'Series',
+  'library.view.categories': 'Series categories',
+  'library.seriesNote': '{count} shows on this server.',
+  'library.seriesWatching': 'Watching',
+  'library.seriesFinished': 'Finished',
+  'library.seriesEmpty': 'No shows yet',
+  'library.seriesEmptyBody': 'A folder with two or more episodes becomes a show; add a source and scan it in the console.',
   'library.subtitle': '{count} items on this server',
   'library.count.one': '1 item',
   'library.count.other': '{count} items',

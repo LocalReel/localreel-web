@@ -18,7 +18,10 @@ one static `dist/`; the product route table is documented in the LocalReel
 product repository (`docs/surfaces.md`).
 
 - **Home** (`/`) — continue watching, shows, recently added.
-- **Library** (`/library`) — every file, searchable and filterable.
+- **Library** (`/library`) — every file, searchable and filterable, plus a
+  **Series** view: a poster grid of shows with episode counts and built-in
+  *All / Watching / Finished* categories. A category plugin can append its
+  collections to the same chip row.
 - **Show** (`/show/:id`) — the episodes the scanner grouped under one folder,
   with a single "continue" action.
 - **Watch** (`/watch/:id`) — the player, with audio tracks, HLS repackaging,
@@ -149,7 +152,9 @@ LocalReel 的 Web 界面：React 18 + TypeScript + Vite，由 `localreel-core` �
 隔离的 Watch/HLS 浏览器回归。
 
 - **首页**（`/`）：接着看、作品、最近入库。
-- **媒体库**（`/library`）：按文件列出全部条目，可搜索、可筛选。
+- **媒体库**（`/library`）：按文件列出全部条目，可搜索、可筛选；新增**短剧**视图，
+  以海报网格列出剧集、集数与观看进度，内置「全部 / 在追 / 已看完」分类。分类插件
+  可以把它的集合追加到同一排分类标签里。
 - **作品**（`/show/:id`）：同一目录下被归并的剧集，附一个"继续播放"动作。
 - **播放**（`/watch/:id`）：音轨、HLS 重封装、进度条预览、续播，以及分享对话框。
 - **短视频**（`/reels`）：服务端排好序的竖向流。
