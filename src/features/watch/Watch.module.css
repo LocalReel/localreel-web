@@ -95,9 +95,11 @@
   inset: 0;
   z-index: 3;
   background: rgba(0, 0, 0, 0.8);
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: var(--space-3);
-  place-items: center;
   padding: var(--space-10);
   color: var(--fg-muted);
   text-align: center;
@@ -113,6 +115,13 @@
   max-width: 44ch;
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
+}
+
+.statusActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
 }
 
 /* ---- controls -------------------------------------------------------- */

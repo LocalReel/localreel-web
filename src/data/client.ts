@@ -32,9 +32,12 @@ import type {
   MetadataStatus,
   Playback,
   PluginDescriptor,
+  PluginSchedule,
+  PluginStorage,
   PackageVerification,
   SandboxStatus,
   StagedPackage,
+  VerificationAnchor,
   VerificationChain,
   RemapReport,
   Role,
@@ -527,16 +530,27 @@ export function deleteStagedPackage(id: string, version: string): Promise<void> 
   )
 }
 
+/** What a package declares about itself, as far as the console needs it. */
+export interface PluginManifestInfo {
+  id: string
+  version: string
+  name?: string
+  /** Legacy permission names; still honoured, mapped to capabilities. */
+  permissions?: string[]
+  /** Capabilities the manifest asks the host for, withheld until granted. */
+  capabilities?: Array<{ name: string; scope?: unknown }>
+}
+
 export function uploadPluginPackage(
   file: File,
   publisher?: string,
   signature?: string,
-): Promise<{ manifest: { id: string; version: string }; signature_verified?: boolean }> {
+): Promise<{ manifest: PluginManifestInfo; signature_verified?: boolean }> {
   const headers: Record<string, string> = {}
   if (publisher) headers['x-localreel-publisher'] = publisher
   if (signature) headers['x-localreel-signature'] = signature
   return request<{
-    manifest: { id: string; version: string }
+    manifest: PluginManifestInfo
     signature_verified?: boolean
   }>('/api/v1/plugins/packages/upload', { method: 'POST', headers, body: file })
 }
@@ -602,14 +616,66 @@ export function restartPlugin(id: string): Promise<void> {
   })
 }
 
-export function setPluginEnabled(
+/**
+ * Turn a plugin on or off.
+ *
+ * `persist` also writes the switch to `localreel.toml`, so the plugin stays off
+ * after a restart; without a config file the server reports `persisted: false`
+ * and the switch is runtime-only. The answer says which one happened.
+ */
+export async function setPluginEnabled(
   id: string,
   enabled: boolean,
   persist = false,
-): Promise<void> {
-  return request<void>(
+): Promise<{ persisted: boolean | null }> {
+  return request<{ persisted: boolean | null }>(
     `/api/v1/plugins/${encodeURIComponent(id)}/${enabled ? 'enable' : 'disable'}${query({ persist })}`,
     { method: 'POST' },
+  )
+}
+
+/** Every host-owned schedule, optionally for one plugin. */
+export async function fetchPluginSchedules(plugin?: string): Promise<PluginSchedule[]> {
+  const body = await request<{ schedules: PluginSchedule[] }>(
+    `/api/v1/plugin-schedules${query({ plugin })}`,
+  )
+  // The endpoint lists every schedule; filtering here keeps the browser to one
+  // request when the list page wants all of them anyway.
+  return plugin ? body.schedules.filter(entry => entry.plugin_id === plugin) : body.schedules
+}
+
+export function deletePluginSchedule(plugin: string, version: string): Promise<void> {
+  return request<void>(
+    `/api/v1/plugin-schedules/${encodeURIComponent(plugin)}/${encodeURIComponent(version)}`,
+    { method: 'DELETE' },
+  )
+}
+
+export function fetchPluginStorage(id: string): Promise<PluginStorage> {
+  return request<PluginStorage>(`/api/v1/plugins/${encodeURIComponent(id)}/blobs`)
+}
+
+export async function fetchVerificationAnchor(): Promise<VerificationAnchor | null> {
+  const body = await request<{ anchor: VerificationAnchor | null }>(
+    '/api/v1/plugins/verifications/anchor',
+  )
+  return body.anchor
+}
+
+/**
+ * Uninstall a plugin.
+ *
+ * The server stops it, removes its `[[plugins]]` entry and deletes the package
+ * it installed. `config_removed` is false when the plugin was started from
+ * environment variables only; `package_removed` is false when the package lives
+ * outside the install root, where the console must not delete an operator's file.
+ */
+export function uninstallPlugin(
+  id: string,
+): Promise<{ config_removed: boolean; package_removed: boolean }> {
+  return request<{ config_removed: boolean; package_removed: boolean }>(
+    `/api/v1/plugins/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
   )
 }
 
@@ -681,6 +747,31 @@ export async function fetchSessions(): Promise<SessionInfo[]> {
 export async function revokeSession(id: string): Promise<void> {
   await request<{ revoked: boolean }>(
     `/api/v1/admin/sessions/${encodeURIComponent(id)}/revoke`,
+    { method: 'POST' },
+  )
+}
+
+/** One paired native client. `id` is a hash, not the bearer token. */
+export interface DeviceInfo {
+  id: string
+  user_id: number
+  username: string
+  role: string
+  name: string
+  created_at: number
+  expires_at: number
+  last_used_at: number
+  user_agent?: string
+}
+
+export async function fetchDevices(): Promise<DeviceInfo[]> {
+  const body = await request<{ items: DeviceInfo[] }>('/api/v1/admin/devices')
+  return body.items
+}
+
+export async function revokeDevice(id: string): Promise<void> {
+  await request<{ revoked: boolean }>(
+    `/api/v1/admin/devices/${encodeURIComponent(id)}/revoke`,
     { method: 'POST' },
   )
 }

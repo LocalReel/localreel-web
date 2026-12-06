@@ -11,6 +11,11 @@ export interface PlaybackState {
   tracks: Track[]
   /** True when the current source is an HLS playlist. */
   hls: boolean
+  /**
+   * True when HLS was requested deliberately (the compatible preference or the
+   * player's own button), not chosen by the server for a file that needs it.
+   */
+  hlsForced: boolean
   error: { message: string; detail?: string; code?: string } | null
   /** Restart from the top: used by "try direct play" after a failure. */
   retry: () => void
@@ -28,8 +33,19 @@ const MAX_POLLS = 80
  * failed body when the file is gone, and `503 busy` under memory pressure. All
  * three are normal outcomes a player has to render, not exceptions.
  */
-export function usePlayback(mediaId: number, options: { audio?: number | null } = {}): PlaybackState {
+export interface PlaybackOptions {
+  audio?: number | null
+  /**
+   * `compatible` asks for an HLS package even when the file could be streamed
+   * directly. The single-file player exposes it as a per-device preference for
+   * browsers whose own video player gets in the way.
+   */
+  format?: 'auto' | 'compatible'
+}
+
+export function usePlayback(mediaId: number, options: PlaybackOptions = {}): PlaybackState {
   const audio = options.audio ?? null
+  const compatible = options.format === 'compatible'
   const [attempt, setAttempt] = useState(0)
   // Only a manual retry may override a failure the server remembered; a poll
   // must keep reporting it, or a broken file would restart work forever.
@@ -54,7 +70,7 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
     const resolve = async () => {
       try {
         const next = await preparePlayback(mediaId, {
-          format: forceHls ? 'hls' : undefined,
+          format: forceHls || compatible ? 'hls' : undefined,
           audio,
           retry: forceRetry || undefined,
         })
@@ -103,7 +119,7 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
       cancelled = true
       if (timer) window.clearTimeout(timer)
     }
-  }, [audio, attempt, forceHls, forceRetry, mediaId])
+  }, [audio, attempt, forceHls, compatible, forceRetry, mediaId])
 
   useEffect(() => {
     let stopped = false
@@ -131,8 +147,9 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
   }, [])
 
   const hls = Boolean(playback?.url && /\.m3u8(\?|$)/i.test(playback.url))
+  const hlsForced = forceHls || compatible
 
-  return { status, playback, tracks, hls, error, retry, switchToHls }
+  return { status, playback, tracks, hls, hlsForced, error, retry, switchToHls }
 }
 
 /** Poll interval exposed for tests of the calling surface. */

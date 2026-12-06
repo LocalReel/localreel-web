@@ -38,6 +38,15 @@ const NEXT_EPISODE_SECONDS = 5
 const MISSING_SKIP_SECONDS = 3
 const MAX_MISSING_SKIPS = 3
 
+/** Absolute form of a server-relative stream URL, for an external player. */
+function absoluteUrl(url: string): string {
+  try {
+    return new URL(url, window.location.href).href
+  } catch {
+    return url
+  }
+}
+
 /** Consecutive skips, module-level so it survives the remount per episode. */
 let missingSkips = 0
 
@@ -93,10 +102,11 @@ export function WatchPage({ id }: { id: string }) {
   const t = useT()
   const { settings } = useSettings()
   const accent = settings.accent
+  const [prefs] = useState(() => loadPlayerPreferences())
   const [audio, setAudio] = useState<number | null>(null)
   const [resumeAt, setResumeAt] = useState<number | null>(null)
-  const [muted, setMuted] = useState(() => loadPlayerPreferences().watchMuted)
-  const [rate, setRate] = useState(() => loadPlayerPreferences().watchRate)
+  const [muted, setMuted] = useState(prefs.watchMuted)
+  const [rate, setRate] = useState(prefs.watchRate)
   const [episodesOpen, setEpisodesOpen] = useState(false)
   // Seconds until the next episode starts by itself; null when nothing pending.
   const [nextIn, setNextIn] = useState<number | null>(null)
@@ -109,7 +119,10 @@ export function WatchPage({ id }: { id: string }) {
   const seeded = useRef(false)
   const frameRef = useRef<HTMLDivElement | null>(null)
 
-  const playback = usePlayback(mediaId, { audio })
+  const playback = usePlayback(mediaId, {
+    audio,
+    format: prefs.playbackMode === 'compatible' ? 'compatible' : 'auto',
+  })
   const saved = useSavedState(mediaId)
   const detail = useQuery(`detail:${mediaId}`, () => fetchMediaDetail(mediaId), { staleTime: 60_000 })
   const feed = useQuery('feed:200', () => fetchFeed(200), { staleTime: 30_000 })
@@ -155,8 +168,8 @@ export function WatchPage({ id }: { id: string }) {
   }, [nextId])
 
   const onEnded = useCallback(() => {
-    if (nextId) setNextIn(NEXT_EPISODE_SECONDS)
-  }, [nextId])
+    if (nextId && prefs.autoNext) setNextIn(NEXT_EPISODE_SECONDS)
+  }, [nextId, prefs.autoNext])
 
   useEffect(() => {
     if (nextIn == null) return
@@ -201,6 +214,8 @@ export function WatchPage({ id }: { id: string }) {
     playback: source,
     startAt: resumeAt,
     muted,
+    keepAwake: prefs.keepAwake,
+    preferHlsJs: playback.hlsForced,
     onProgress: (position, duration) => {
       if (position > 0) saved.save({ position, duration })
     },
@@ -216,6 +231,21 @@ export function WatchPage({ id }: { id: string }) {
   const ready = Boolean(source?.url) && playback.status !== 'failed'
   const failed = playback.status === 'failed' || video.state.failed
   const preparing = playback.status === 'preparing'
+  const externalUrl = source?.url ? absoluteUrl(source.url) : null
+
+  // A direct stream the browser refuses gets one retry as an HLS package. Only
+  // the element knows it failed, so this bridges that state to the hook; an
+  // HLS source that fails again is left alone (the button is still there), and
+  // the ref keeps a server that answers with a direct URL again from looping.
+  const autoSwitched = useRef(false)
+  const { status: playbackStatus, hls: playbackHls, switchToHls } = playback
+  useEffect(() => {
+    if (autoSwitched.current) return
+    if (!prefs.autoFallback || !video.state.failed) return
+    if (playbackStatus !== 'ready' || playbackHls) return
+    autoSwitched.current = true
+    switchToHls()
+  }, [prefs.autoFallback, video.state.failed, playbackStatus, playbackHls, switchToHls])
 
   // The auto-hide timer outlives the render that started it, so it must not read
   // `playing` from that render's closure: pausing within the 3.2 s window used to
@@ -325,6 +355,10 @@ export function WatchPage({ id }: { id: string }) {
             className={styles.video}
             poster={detail.data ? (thumbnailUrl(detail.data) ?? undefined) : undefined}
             playsInline
+            webkit-playsinline="true"
+            x5-playsinline="true"
+            x5-video-player-type="h5-page"
+            x5-video-player-fullscreen="false"
             autoPlay
             onClick={() => {
               video.toggle()
@@ -352,9 +386,27 @@ export function WatchPage({ id }: { id: string }) {
                     <pre>{playback.error.detail}</pre>
                   </details>
                 ) : null}
-                <Button variant="secondary" icon="refresh" onClick={playback.retry}>
-                  {t('player.retry')}
-                </Button>
+                <div className={styles.statusActions}>
+                  <Button variant="secondary" icon="refresh" onClick={playback.retry}>
+                    {t('player.retry')}
+                  </Button>
+                  {!playback.hls ? (
+                    <Button variant="ghost" icon="film" onClick={playback.switchToHls}>
+                      {t('player.compatible')}
+                    </Button>
+                  ) : null}
+                  {externalUrl ? (
+                    <Button
+                      variant="ghost"
+                      icon="external"
+                      onClick={() =>
+                        window.open(externalUrl, '_blank', 'noopener,noreferrer')
+                      }
+                    >
+                      {t('player.openExternal')}
+                    </Button>
+                  ) : null}
+                </div>
               </>
             ) : (
               <>

@@ -108,9 +108,17 @@ function Topbar({ match }: { match: RouteMatch }) {
         ) : null}
 
         <div className={styles.topActions}>
+          <Link
+            to="/settings"
+            className={styles.iconButton}
+            aria-label={t('nav.settings')}
+            title={t('nav.settings')}
+          >
+            <Icon name="settings" size={18} />
+          </Link>
           <button
             type="button"
-            className={styles.iconButton}
+            className={`${styles.iconButton} ${styles.languageButton}`}
             onClick={() => update({ lang: settings.lang === 'zh' ? 'en' : 'zh' })}
             aria-label={t('nav.language')}
             title={settings.lang === 'zh' ? 'English' : '中文'}
@@ -160,9 +168,12 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
       >
         {settings.lang === 'zh' ? 'English' : '中文'}
       </MenuItem>
+      <MenuItem icon="settings" onClick={() => navigate('/settings')}>
+        {t('nav.settings')}
+      </MenuItem>
       {user.role === 'admin' ? (
-        <MenuItem icon="settings" onClick={() => navigate('/admin/settings')}>
-          {t('settings.title')}
+        <MenuItem icon="console" onClick={() => navigate('/admin/settings')}>
+          {t('nav.admin')}
         </MenuItem>
       ) : null}
       <MenuItem icon="signout" onClick={() => void signOut()}>

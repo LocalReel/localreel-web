@@ -2,11 +2,14 @@ import { useState } from 'react'
 
 import { routeHref } from '../../app/match'
 import { Link } from '../../app/router'
+import { useSettings } from '../../app/settings'
 import {
   fetchAudit,
+  fetchPluginSchedules,
   fetchPlugins,
   fetchSandboxStatus,
   fetchVerifications,
+  fetchVerificationAnchor,
   restartPlugin,
   setPluginEnabled,
   verifyVerificationChain,
@@ -14,6 +17,7 @@ import {
 import { useQuery } from '../../data/hooks'
 import type { PluginDescriptor } from '../../data/types'
 import { useT } from '../../i18n'
+import { formatDateTime, formatSpan } from '../../lib/format'
 import { Badge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { Empty } from '../../ui/Empty'
@@ -39,25 +43,58 @@ import { InstallPluginDialog } from './InstallPluginDialog'
  */
 export function PluginsPage() {
   const t = useT()
+  const { settings } = useSettings()
+  const lang = settings.lang
   const plugins = useQuery('plugins', fetchPlugins, { staleTime: 15_000 })
   const sandbox = useQuery('plugins:sandbox', fetchSandboxStatus, { staleTime: 60_000 })
   const verifications = useQuery('plugins:verifications', () => fetchVerifications(10), {
     staleTime: 15_000,
   })
   const chain = useQuery('plugins:chain', verifyVerificationChain, { staleTime: 15_000 })
+  const anchor = useQuery('plugins:anchor', fetchVerificationAnchor, { staleTime: 30_000 })
   const audit = useQuery('plugins:package-audit', () => fetchAudit(undefined, 50), {
+    staleTime: 15_000,
+  })
+  const schedules = useQuery('plugins:schedules', () => fetchPluginSchedules(), {
     staleTime: 15_000,
   })
   const [installOpen, setInstallOpen] = useState(false)
   const [trustOpen, setTrustOpen] = useState(false)
+  const [persistNote, setPersistNote] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const action = useAction()
 
-  const toggle = (plugin: PluginDescriptor) => {
-    void action.run(
+  const copyAnchor = async () => {
+    const value = anchor.data
+    if (!value) return
+    try {
+      await navigator.clipboard.writeText(
+        JSON.stringify(
+          { chain_hash: value.chain_hash, signature: value.signature, public_key: value.public_key, at: value.at },
+          null,
+          2,
+        ),
+      )
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // A browser that refuses the clipboard still shows the hash on screen.
+    }
+  }
+
+  const toggle = async (plugin: PluginDescriptor) => {
+    const result = await action.run(
       `toggle:${plugin.id}`,
-      () => setPluginEnabled(plugin.id, !plugin.enabled),
+      () => setPluginEnabled(plugin.id, !plugin.enabled, true),
       () => plugins.reload(),
     )
+    if (result?.persisted === true) {
+      setPersistNote(
+        t(plugin.enabled ? 'plugins.action.persistedOff' : 'plugins.action.persistedOn'),
+      )
+    } else if (result?.persisted === false) {
+      setPersistNote(t('plugins.action.persistedUnavailable'))
+    }
   }
 
   const restart = (plugin: PluginDescriptor) => {
@@ -100,6 +137,11 @@ export function PluginsPage() {
       />
       <div className={styles.stack}>
         {action.error ? <Notice error={action.error} onDismiss={action.reset} /> : null}
+        {persistNote ? (
+          <p className={styles.hintLine} role="status">
+            {persistNote}
+          </p>
+        ) : null}
 
         <Panel
           title={t('plugins.installed')}
@@ -173,6 +215,15 @@ export function PluginsPage() {
                         : t('plugins.sandbox.none')}
                     </Badge>
                     {plugin.network ? <Badge tone="outline">{t('plugins.network')}</Badge> : null}
+                    {(schedules.data ?? [])
+                      .filter(entry => entry.plugin_id === plugin.id)
+                      .map(entry => (
+                        <Badge key={entry.id} tone={entry.last_error ? 'warning' : 'outline'}>
+                          {t('plugins.schedules.every', {
+                            span: formatSpan(entry.interval_secs),
+                          })}
+                        </Badge>
+                      ))}
                     {plugin.permissions.map(permission => (
                       <span key={permission} className={styles.chip}>
                         {permission}
@@ -276,6 +327,36 @@ export function PluginsPage() {
 
           {trustOpen ? (
             <div className={styles.trustBody}>
+              <SectionTitle title={t('plugins.verifications.anchorTitle')} />
+              {anchor.error ? (
+                <Notice error={anchor.error} onDismiss={() => anchor.reload()} />
+              ) : null}
+              {anchor.data ? (
+                <div className={styles.cardMeta}>
+                  <span>
+                    {t('plugins.verifications.anchorLine', {
+                      when: formatDateTime(anchor.data.at, lang),
+                    })}
+                  </span>
+                  <code title={anchor.data.chain_hash}>
+                    {anchor.data.chain_hash.slice(0, 16)}…
+                  </code>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon="copy"
+                    aria-label={t('common.copy')}
+                    onClick={() => void copyAnchor()}
+                  >
+                    {copied ? t('common.copied') : t('common.copy')}
+                  </Button>
+                </div>
+              ) : anchor.loading && anchor.data === undefined ? (
+                <LoadingRow>{t('common.loading')}</LoadingRow>
+              ) : anchor.error && anchor.data === undefined ? null : (
+                <p className={styles.muted}>{t('plugins.verifications.anchorNone')}</p>
+              )}
+
               <SectionTitle title={t('plugins.verifications.title')} />
               {verifications.loading && verifications.data === undefined ? (
                 <LoadingRow>{t('common.loading')}</LoadingRow>

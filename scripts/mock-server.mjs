@@ -137,7 +137,12 @@ export async function startMockServer({ playbackDelay = 0, hlsRoot = null } = {}
   const requests = []
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-    requests.push({ method: request.method, path: url.pathname, headers: request.headers })
+    requests.push({
+      method: request.method,
+      path: url.pathname,
+      query: url.search,
+      headers: request.headers,
+    })
     response.setHeader(
       'Content-Security-Policy',
       "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
@@ -216,6 +221,64 @@ export async function startMockServer({ playbackDelay = 0, hlsRoot = null } = {}
         })
         return
       }
+      if (url.pathname === '/api/v1/plugins/verifications/anchor') {
+        sendJson(response, 200, {
+          anchor: {
+            chain_hash: 'd'.repeat(64),
+            signature: 'e'.repeat(128),
+            public_key: 'f'.repeat(64),
+            at: 0,
+          },
+        })
+        return
+      }
+      if (url.pathname === '/api/v1/plugin-schedules') {
+        if (request.method === 'DELETE') {
+          sendJson(response, 200, { deleted: true })
+          return
+        }
+        sendJson(response, 200, {
+          schedules: [
+            {
+              id: 1,
+              plugin_id: 'demo-storage',
+              plugin_version: '0.1.0',
+              interval_secs: 3600,
+              payload: 'null',
+              next_run_at: Math.floor(Date.now() / 1000) + 3600,
+              last_run_at: Math.floor(Date.now() / 1000) - 3600,
+              last_error: null,
+              enabled: true,
+            },
+          ],
+        })
+        return
+      }
+      if (url.pathname.startsWith('/api/v1/plugin-schedules/')) {
+        sendJson(response, 200, { deleted: true })
+        return
+      }
+      if (/^\/api\/v1\/plugins\/[^/]+\/blobs$/.test(url.pathname)) {
+        sendJson(response, 200, {
+          blobs: [
+            { name: 'library.json', size: 2048, digest: 'a'.repeat(64), updated_at: 0 },
+          ],
+          usage: 2048,
+        })
+        return
+      }
+      if (/^\/api\/v1\/plugins\/[^/]+\/(enable|disable)$/.test(url.pathname)) {
+        sendJson(response, 200, { ok: true, persisted: true })
+        return
+      }
+      if (/^\/api\/v1\/plugins\/[^/]+$/.test(url.pathname) && request.method === 'DELETE') {
+        sendJson(response, 200, { ok: true, config_removed: true, package_removed: true })
+        return
+      }
+      if (/^\/api\/v1\/plugins\/[^/]+\/restart$/.test(url.pathname)) {
+        sendJson(response, 200, { ok: true })
+        return
+      }
       if (url.pathname === '/api/v1/plugins/packages') {
         sendJson(response, 200, { packages: stagedPackages })
         return
@@ -228,7 +291,14 @@ export async function startMockServer({ playbackDelay = 0, hlsRoot = null } = {}
       }
       if (url.pathname === '/api/v1/plugins/packages/upload') {
         sendJson(response, 200, {
-          manifest: { id: 'upload-demo', version: '0.1.0' },
+          // A real manifest declares what it wants; the install summary shows
+          // those requests before anything is granted.
+          manifest: {
+            id: 'upload-demo',
+            version: '0.1.0',
+            capabilities: [{ name: 'fs.read', scope: {} }],
+            permissions: ['fs.read'],
+          },
           signature_verified: false,
         })
         return
@@ -369,6 +439,29 @@ export async function startMockServer({ playbackDelay = 0, hlsRoot = null } = {}
         // retrying, which is what a smoke test wants.
         response.writeHead(204)
         response.end()
+        return
+      }
+      if (url.pathname === '/api/v1/admin/devices') {
+        sendJson(response, 200, {
+          items: [
+            {
+              id: 'mock-device',
+              user_id: 1,
+              username: 'owner',
+              role: 'admin',
+              name: 'Pixel · LocalReel Android',
+              created_at: 0,
+              expires_at: 4102444800,
+              last_used_at: 0,
+              user_agent: 'LocalReel Android',
+            },
+          ],
+          total: 1,
+        })
+        return
+      }
+      if (url.pathname.startsWith('/api/v1/admin/devices/')) {
+        sendJson(response, 200, { revoked: true })
         return
       }
       if (url.pathname === '/api/v1/admin/health') {

@@ -16,6 +16,7 @@ export type RouteName =
   | 'reels'
   | 'show'
   | 'watch'
+  | 'settings'
   | 'admin.overview'
   | 'admin.sources'
   | 'admin.accounts'
@@ -41,6 +42,7 @@ export const routes: RouteDefinition[] = [
   { name: 'reels', pattern: '/reels' },
   { name: 'show', pattern: '/show/:id' },
   { name: 'watch', pattern: '/watch/:id' },
+  { name: 'settings', pattern: '/settings' },
   { name: 'admin.overview', pattern: '/admin' },
   { name: 'admin.sources', pattern: '/admin/sources' },
   { name: 'admin.accounts', pattern: '/admin/accounts' },

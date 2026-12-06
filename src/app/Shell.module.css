@@ -184,6 +184,9 @@
   display: flex;
   flex: 1 1 auto;
   max-width: 32rem;
+  /* A flex item may not shrink below its content by default; the input can, so
+     the box has to allow it too or a 360 px phone pushes the actions off-screen. */
+  min-width: 0;
   align-items: center;
   gap: var(--space-2);
   height: 2.25rem;
@@ -360,6 +363,12 @@
 
   .mobileAccount {
     display: block;
+  }
+
+  /* The language switch moved into Settings; the gear needs the slot on a
+     narrow bar. */
+  .languageButton {
+    display: none;
   }
 
   .bottomNav {

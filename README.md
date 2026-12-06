@@ -10,6 +10,13 @@ application/test type checking, and isolated Watch/HLS browser regressions.
 
 ## What it is
 
+The same build serves two surfaces. **Consumer web** is Home, Library, Show,
+Watch, Reels and device settings. **Admin console** is `/admin` and its sub-pages
+plus the top-level plugin manager (`/plugins`); it is role-gated on the server
+and opens by default in the desktop shell. Both are embedded into the server as
+one static `dist/`; the product route table is documented in the LocalReel
+product repository (`docs/surfaces.md`).
+
 - **Home** (`/`) — continue watching, shows, recently added.
 - **Library** (`/library`) — every file, searchable and filterable.
 - **Show** (`/show/:id`) — the episodes the scanner grouped under one folder,
@@ -17,9 +24,18 @@ application/test type checking, and isolated Watch/HLS browser regressions.
 - **Watch** (`/watch/:id`) — the player, with audio tracks, HLS repackaging,
   progress-bar previews, resume, and the share dialog.
 - **Reels** (`/reels`) — a vertical, snap-scrolling feed ranked by the server.
-- **Plugins** (`/plugins`, `/plugins/:id`) — a top-level module, not a console
-  tab: installed packages with the icon their manifest declares, capabilities
-  per version, secrets, logs and the package audit.
+- **Settings** (`/settings`) — playback, appearance and the account for this
+  browser, in a mobile-first list; includes an HLS-compatible playback mode for
+  phone browsers that take over the native video player.
+- **Plugins** (`/plugins`, `/plugins/:id`) — a top-level **administrator**
+  module, not a console tab: installed packages with the icon their manifest
+  declares, capabilities per version (requested / granted / forbidden), secret
+  handles, host-owned schedules with revoke, logs, storage usage, the package
+  audit and the verification chain with its signed chain head. Enabling or
+  disabling persists to `localreel.toml`. **Uninstall** stops the plugin,
+  removes its config entry and deletes the package the server installed (a
+  package outside the install root is left on disk). Viewers never see this
+  module.
 - **Shared item** (`/s/:token`) — the one page rendered **outside** the sign-in
   gate, because the people opening a share link do not have an account here. It
   talks to one endpoint and plays one file.
@@ -137,8 +153,10 @@ LocalReel 的 Web 界面：React 18 + TypeScript + Vite，由 `localreel-core` �
 - **作品**（`/show/:id`）：同一目录下被归并的剧集，附一个"继续播放"动作。
 - **播放**（`/watch/:id`）：音轨、HLS 重封装、进度条预览、续播，以及分享对话框。
 - **短视频**（`/reels`）：服务端排好序的竖向流。
-- **插件**（`/plugins`、`/plugins/:id`）：左侧一级模块，不再是控制台的一个标签页；
-  列出已安装的包与清单声明的图标、按版本授权的能力、密钥、日志与包审计。
+- **插件**（`/plugins`、`/plugins/:id`）：一级**管理员**模块，不再是控制台的一个标签页；
+  列出已安装的包与清单声明的图标、按版本授权的能力（申请 / 已授予 / 禁止）、密钥句柄、
+  由宿主维护的定时任务（可撤销）、日志、插件存储用量、包审计，以及验证链与其签名链头。
+  启用/停用会写回 `localreel.toml`，重启后仍然生效。观看者看不到这个模块。
 - **分享页**（`/s/:token`）：唯一渲染在登录门**之外**的页面——打开分享链接的人
   在这台服务器上没有账户。它只问一个接口、只播一个文件。
 - **管理**（`/admin` 及九个子页）：运行状态、来源、账户与会话、任务、扫描、缓存、

@@ -1,28 +1,33 @@
 import { useState } from 'react'
 
 import { routeHref } from '../../app/match'
-import { Link } from '../../app/router'
+import { Link, navigate } from '../../app/router'
 import { useSettings } from '../../app/settings'
 import {
   fetchAudit,
   fetchPluginLogs,
+  fetchPluginSchedules,
+  fetchPluginStorage,
   fetchPlugins,
   restartPlugin,
   setPluginEnabled,
+  uninstallPlugin,
 } from '../../data/client'
 import { useQuery } from '../../data/hooks'
 import type { AuditEntry } from '../../data/types'
 import { useT } from '../../i18n'
-import { formatDateTime } from '../../lib/format'
+import { formatBytes, formatDateTime, formatSpan } from '../../lib/format'
 import { Badge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { DataTable, type Column } from '../../ui/DataTable'
 import { Empty } from '../../ui/Empty'
+import { useConfirm, useToast } from '../../ui/Feedback'
 import { Icon } from '../../ui/Icons'
 import { Panel } from '../../ui/Panel'
 import { LoadingRow } from '../../ui/Spinner'
 import { Tabs } from '../../ui/Tabs'
 import { CapabilitiesSection, SecretsSection } from './PluginAccess'
+import { SchedulesSection } from './PluginSchedules'
 import {
   FactList,
   Notice,
@@ -42,6 +47,7 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
   const lang = settings.lang
   const [tab, setTab] = useState('overview')
   const [logText, setLogText] = useState<string | null>(null)
+  const [persistNote, setPersistNote] = useState<string | null>(null)
 
   const plugins = useQuery('plugins', fetchPlugins, { staleTime: 15_000 })
   const audit = useQuery(
@@ -49,8 +55,22 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
     () => fetchAudit(pluginId, 50),
     { staleTime: 15_000, enabled: tab === 'audit' },
   )
+  // Storage and schedules are facts about the version now running, so they load
+  // with the overview rather than behind a tab of their own.
+  const storage = useQuery(
+    pluginId ? `plugins:storage:${pluginId}` : null,
+    () => fetchPluginStorage(pluginId ?? ''),
+    { staleTime: 30_000, enabled: tab === 'overview' },
+  )
+  const schedules = useQuery(
+    pluginId ? `plugins:schedules:${pluginId}` : null,
+    () => fetchPluginSchedules(pluginId),
+    { staleTime: 15_000, enabled: tab === 'overview' || tab === 'schedules' },
+  )
   const action = useAction()
   const log = useAction()
+  const confirm = useConfirm()
+  const toast = useToast()
 
   const plugin = plugins.data?.find(entry => entry.id === pluginId)
 
@@ -90,18 +110,56 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
     void action.run('restart', () => restartPlugin(plugin.id), () => plugins.reload())
   }
 
-  const toggle = () => {
-    void action.run(
+  const toggle = async () => {
+    // Persisting is the point: a switch that silently flips back after a
+    // restart is a trap. When this install has no config file to write, the
+    // server says so and the note under the header explains it.
+    const result = await action.run(
       'toggle',
-      () => setPluginEnabled(plugin.id, !plugin.enabled),
+      () => setPluginEnabled(plugin.id, !plugin.enabled, true),
       () => plugins.reload(),
     )
+    if (result?.persisted === true) {
+      setPersistNote(
+        t(plugin.enabled ? 'plugins.action.persistedOff' : 'plugins.action.persistedOn'),
+      )
+    } else if (result?.persisted === false) {
+      setPersistNote(t('plugins.action.persistedUnavailable'))
+    }
   }
 
   const loadLog = () => {
     void log.run('log', async () => {
       setLogText(await fetchPluginLogs(plugin.id))
     })
+  }
+
+  // Uninstalling stops the process, drops the config entry and deletes the
+  // package this server installed. The dialog says what will be removed, and the
+  // answer says whether the config file and the files actually changed.
+  const uninstall = async () => {
+    const ok = await confirm({
+      title: t('plugins.uninstall.prompt', { name: plugin.name || plugin.id }),
+      body: t('plugins.uninstall.body'),
+      confirmLabel: t('plugins.uninstall.action'),
+      cancelLabel: t('common.cancel'),
+      danger: true,
+    })
+    if (!ok) return
+    const result = await action.run(
+      'uninstall',
+      () => uninstallPlugin(plugin.id),
+      () => plugins.reload(),
+    )
+    if (!result) return
+    // Say what actually happened, then go back to the index: this page's id no
+    // longer exists.
+    toast.push(
+      result.config_removed
+        ? t('plugins.uninstall.done')
+        : t('plugins.uninstall.runtimeOnly'),
+    )
+    navigate(routeHref('plugins'))
   }
 
   const auditColumns: Array<Column<AuditEntry>> = [
@@ -183,10 +241,25 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
           >
             {plugin.enabled ? t('plugins.action.disable') : t('plugins.action.enable')}
           </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            icon="trash"
+            loading={action.pending === 'uninstall'}
+            disabled={action.pending != null}
+            onClick={() => void uninstall()}
+          >
+            {t('plugins.uninstall.action')}
+          </Button>
         </div>
       </header>
 
       {action.error ? <Notice error={action.error} onDismiss={action.reset} /> : null}
+      {persistNote ? (
+        <p className={styles.hintLine} role="status">
+          {persistNote}
+        </p>
+      ) : null}
 
       <div className={styles.sectionTabs}>
         <Tabs
@@ -194,6 +267,7 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
             { id: 'overview', label: t('plugins.detail.overview') },
             { id: 'capabilities', label: t('plugins.detail.capabilities') },
             { id: 'secrets', label: t('plugins.detail.secrets') },
+            { id: 'schedules', label: t('plugins.detail.schedules') },
             { id: 'logs', label: t('plugins.detail.logs') },
             { id: 'audit', label: t('plugins.detail.audit') },
           ]}
@@ -232,6 +306,39 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
                 label: t('plugins.package'),
                 value: plugin.package,
                 mono: true,
+              },
+              {
+                key: 'storage',
+                label: t('plugins.storage'),
+                value: storage.data ? (
+                  <span>
+                    {formatBytes(storage.data.usage)}
+                    <span className={styles.muted}>
+                      {' · '}
+                      {t('plugins.storage.blobs', { count: storage.data.blobs.length })}
+                    </span>
+                  </span>
+                ) : (
+                  <span className={styles.hintLine}>{t('common.none')}</span>
+                ),
+              },
+              {
+                key: 'schedule',
+                label: t('plugins.schedules.title'),
+                value:
+                  schedules.data && schedules.data.length > 0 ? (
+                    <span className={styles.chips}>
+                      {schedules.data.map(entry => (
+                        <span key={entry.id} className={styles.chip}>
+                          {t('plugins.schedules.every', {
+                            span: formatSpan(entry.interval_secs),
+                          })}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className={styles.hintLine}>{t('plugins.schedules.none')}</span>
+                  ),
               },
               {
                 key: 'network',
@@ -275,6 +382,7 @@ export function PluginDetailPage({ pluginId }: { pluginId?: string }) {
 
       {tab === 'capabilities' ? <CapabilitiesSection pluginId={plugin.id} /> : null}
       {tab === 'secrets' ? <SecretsSection pluginId={plugin.id} /> : null}
+      {tab === 'schedules' ? <SchedulesSection pluginId={plugin.id} /> : null}
 
       {tab === 'logs' ? (
         <Panel

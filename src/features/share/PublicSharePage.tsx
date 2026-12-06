@@ -113,6 +113,10 @@ export function PublicSharePage({ token }: { token: string }) {
                 className={styles.video}
                 src={state.share.stream}
                 controls
+                playsInline
+                webkit-playsinline="true"
+                x5-playsinline="true"
+                x5-video-player-type="h5"
                 preload="metadata"
                 controlsList={state.share.allow_download ? undefined : 'nodownload'}
                 onError={() => setMediaFailed(true)}

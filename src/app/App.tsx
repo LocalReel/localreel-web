@@ -5,6 +5,7 @@ import { PluginsPage } from '../features/plugins/PluginsPage'
 import { HomePage } from '../features/home/HomePage'
 import { LibraryPage } from '../features/library/LibraryPage'
 import { NotFound } from '../features/notfound/NotFound'
+import { PreferencesPage } from '../features/preferences/PreferencesPage'
 import { ReelsPage } from '../features/reels/ReelsPage'
 import { ShowPage } from '../features/show/ShowPage'
 import { WatchPage } from '../features/watch/WatchPage'
@@ -57,6 +58,8 @@ function render(name: string, params: Record<string, string>) {
       return <LibraryPage />
     case 'show':
       return <ShowPage id={params.id} />
+    case 'settings':
+      return <PreferencesPage />
     case 'admin.overview':
     case 'admin.sources':
     case 'admin.accounts':

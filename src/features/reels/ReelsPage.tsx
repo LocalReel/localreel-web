@@ -44,7 +44,8 @@ export function ReelsPage() {
   const feed = useQuery('feed:200', () => fetchFeed(200), { staleTime: 30_000 })
   const scroller = useRef<HTMLDivElement | null>(null)
   const [active, setActive] = useState(0)
-  const [muted, setMutedState] = useState(() => loadPlayerPreferences().feedMuted)
+  const [prefs] = useState(() => loadPlayerPreferences())
+  const [muted, setMutedState] = useState(prefs.feedMuted)
   // Choosing a mute state is a decision the feed should remember.
   const setMuted = useCallback((next: boolean) => {
     savePlayerPreferences({ feedMuted: next })
@@ -153,6 +154,8 @@ export function ReelsPage() {
               index={index}
               active={index === active}
               muted={muted}
+              compatible={prefs.playbackMode === 'compatible'}
+              keepAwake={prefs.keepAwake}
               onMute={setMuted}
               onEnded={() => {
                 if (!advance(index)) setEnded(true)
@@ -185,6 +188,8 @@ function ReelCard({
   index: _index,
   active,
   muted,
+  compatible,
+  keepAwake,
   onMute,
   onEnded,
   onEndedReset,
@@ -194,6 +199,8 @@ function ReelCard({
   index: number
   active: boolean
   muted: boolean
+  compatible: boolean
+  keepAwake: boolean
   onMute: (muted: boolean) => void
   onEnded: () => void
   onEndedReset: () => void
@@ -201,7 +208,9 @@ function ReelCard({
 }) {
   const t = useT()
   const saved = useSavedState(item.id)
-  const playback = usePlayback(item.id)
+  const playback = usePlayback(item.id, {
+    format: compatible ? 'compatible' : 'auto',
+  })
   const [speed, setSpeed] = useState(false)
   const [burst, setBurst] = useState(0)
   const [scrubbing, setScrubbing] = useState(false)
@@ -214,6 +223,8 @@ function ReelCard({
     playback: ready ? playback.playback : null,
     startAt,
     muted,
+    keepAwake,
+    preferHlsJs: playback.hlsForced,
     onProgress: (position, duration) => saved.save({ position, duration }),
     onFlush: (position, duration) => saved.flush(position, duration),
     onEnded,
@@ -355,6 +366,10 @@ function ReelCard({
           ref={video.attachVideo}
           className={`${styles.video} ${fit === 'cover' ? styles.cover : styles.contain}`}
           playsInline
+          webkit-playsinline="true"
+          x5-playsinline="true"
+          x5-video-player-type="h5-page"
+          x5-video-player-fullscreen="false"
           muted={muted}
           autoPlay={active}
         />
@@ -388,6 +403,11 @@ function ReelCard({
                 <button type="button" className={styles.back} onClick={playback.retry}>
                   {t('player.retry')}
                 </button>
+                {!playback.hls ? (
+                  <button type="button" className={styles.back} onClick={playback.switchToHls}>
+                    {t('player.compatible')}
+                  </button>
+                ) : null}
                 {playback.error?.message && playback.error.message !== 'busy' ? (
                   <p>{playbackErrorText(playback.playback, t)}</p>
                 ) : null}

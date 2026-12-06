@@ -118,6 +118,9 @@ try {
     'OS isolated',
     'Trust and activity',
     'All installed packages are verified.',
+    // A schedule a plugin asked the host for is visible on the card: it is the
+    // one part of a plugin's behaviour an operator must be able to audit.
+    'Every 1h 00m',
   ]
   const deadline = Date.now() + 20000
   let text = ''
@@ -252,6 +255,10 @@ try {
     // The mock reports the package unsigned, so the summary must say so and the
     // install action must stay closed: that is the gate the old form enforced.
     await waitForText('Unsigned')
+    // Installing is informed consent: the dialog names what the package asks
+    // for before any of it can be granted.
+    await waitForText('This package asks for')
+    await waitForText('fs.read')
   } finally {
     await unlink(uploadPath).catch(() => {})
   }
@@ -267,6 +274,80 @@ try {
   await waitForText('package.install')
   await waitForText('Chain valid')
   await waitForText('Signed by host')
+
+  // The plugin's own page is where its storage and its schedules live; the list
+  // page is the index and must not grow a second surface for them.
+  await waitForText('Manage')
+  const openedDetail = await evaluate(`(() => {
+    const link = [...document.querySelectorAll('a')].find(item =>
+      item.textContent.trim().startsWith('Manage'),
+    )
+    if (!link) return false
+    link.click()
+    return true
+  })()`)
+  if (!openedDetail) throw new Error('the plugin card had no Manage link')
+  // Fact labels are uppercased by the stylesheet, so match what the page shows.
+  await waitForText('PLUGIN STORAGE')
+  await waitForText('2.00 KB')
+  await waitForText('2.00 KB')
+
+  if (!(await clickButton('Schedules'))) {
+    throw new Error('the plugin page has no Schedules tab')
+  }
+  await waitForText('1h 00m')
+  await waitForText('Revoke')
+
+  // Revoking is the one write a schedule has, and it goes through the console's
+  // own confirmation, not window.confirm.
+  if (!(await clickButton('Revoke'))) {
+    throw new Error('the schedule row had no Revoke button')
+  }
+  await waitForText('runs every')
+  if (!(await clickDialogButton('Revoke', 'runs every'))) {
+    throw new Error('the revoke confirmation did not offer a Revoke button')
+  }
+  const revokedDeadline = Date.now() + 8000
+  let revoked = false
+  while (Date.now() < revokedDeadline) {
+    revoked = mock.requests.some(
+      entry =>
+        entry.method === 'DELETE' &&
+        entry.path === '/api/v1/plugin-schedules/demo-storage/0.1.0',
+    )
+    if (revoked) break
+    await sleep(200)
+  }
+  if (!revoked) throw new Error('revoking the schedule did not reach the server')
+
+  // Disabling persists to the config file. The page has to say so: a switch
+  // that silently returns on the next restart is the trap this avoids.
+  if (!(await clickButton('Disable'))) {
+    throw new Error('the plugin page had no Disable button')
+  }
+  await waitForText('Disabled in localreel.toml')
+
+  // Uninstalling is the one admin action that removes files. It must go through
+  // the console's confirmation, reach the server as a DELETE on the plugin, and
+  // come back to the list with a receipt.
+  if (!(await clickButton('Uninstall'))) {
+    throw new Error('the plugin page had no Uninstall button')
+  }
+  await waitForText('Demo storage”?')
+  if (!(await clickDialogButton('Uninstall', 'Demo storage'))) {
+    throw new Error('the uninstall confirmation did not offer an Uninstall button')
+  }
+  const uninstalledDeadline = Date.now() + 8000
+  let uninstalled = false
+  while (Date.now() < uninstalledDeadline) {
+    uninstalled = mock.requests.some(
+      entry => entry.method === 'DELETE' && entry.path === '/api/v1/plugins/demo-storage',
+    )
+    if (uninstalled) break
+    await sleep(200)
+  }
+  if (!uninstalled) throw new Error('uninstalling did not reach the server')
+  await waitForText('Plugin uninstalled.')
 
   // Layout gate: a field that carries a hint is taller than the button beside it,
   // so the action used to sit one line below the control it belongs to. A text
@@ -344,6 +425,7 @@ try {
     '/api/v1/plugins/verifications/verify',
     '/api/v1/plugins/packages',
     '/api/v1/plugins/audit',
+    '/api/v1/plugin-schedules',
   ]
   const missingRequests = requested.filter(
     path => !mock.requests.some(entry => entry.method === 'GET' && entry.path === path),
@@ -355,12 +437,24 @@ try {
     { method: 'POST', path: '/api/v1/plugins/packages/install' },
     { method: 'DELETE', path: '/api/v1/plugins/packages/demo-storage/0.2.0' },
     { method: 'POST', path: '/api/v1/plugins/packages/upload' },
+    { method: 'DELETE', path: '/api/v1/plugins/demo-storage' },
   ]
   const missingMutations = mutations.filter(
     expected => !mock.requests.some(entry => entry.method === expected.method && entry.path === expected.path),
   )
   if (missingMutations.length > 0) {
     throw new Error(`admin page did not send ${JSON.stringify(missingMutations)}`)
+  }
+  // The switch must carry `persist=true`; without it the server only changes the
+  // running process and the plugin comes back after a restart.
+  const persisted = mock.requests.find(
+    entry =>
+      entry.method === 'POST' &&
+      entry.path === '/api/v1/plugins/demo-storage/disable' &&
+      entry.query?.includes('persist=true'),
+  )
+  if (!persisted) {
+    throw new Error('the disable switch did not ask the server to persist the change')
   }
   const upload = mock.requests.find(
     entry => entry.method === 'POST' && entry.path === '/api/v1/plugins/packages/upload',

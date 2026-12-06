@@ -21,6 +21,14 @@ export interface UseVideoOptions {
   onEnded?: () => void
   muted?: boolean
   autoPlay?: boolean
+  /** Hold a screen wake lock while the element is actually playing. */
+  keepAwake?: boolean
+  /**
+   * Prefer hls.js (MediaSource) over the browser's built-in HLS player even
+   * when the browser advertises one. In-app browsers that hijack a raw `<video>`
+   * have no URL to take when the picture arrives through MSE.
+   */
+  preferHlsJs?: boolean
   /** Throttle for `onProgress`; the server stores at most one write per 5s. */
   saveEveryMs?: number
 }
@@ -44,6 +52,8 @@ export function useVideoElement(options: UseVideoOptions) {
     onEnded,
     muted = false,
     autoPlay = true,
+    keepAwake = false,
+    preferHlsJs = false,
     saveEveryMs = DEFAULT_SAVE_EVERY,
   } = options
 
@@ -95,7 +105,8 @@ export function useVideoElement(options: UseVideoOptions) {
       }
     }
 
-    if (element.canPlayType('application/vnd.apple.mpegurl')) {
+    const nativeHls = Boolean(element.canPlayType('application/vnd.apple.mpegurl'))
+    if (nativeHls && !preferHlsJs) {
       element.src = url
       return () => {
         element.removeAttribute('src')
@@ -110,7 +121,10 @@ export function useVideoElement(options: UseVideoOptions) {
         if (disposed) return
         const Hls = module.default
         if (!Hls.isSupported()) {
-          setState(current => ({ ...current, failed: true }))
+          // Apple platforms have no MediaSource; their native player is the
+          // only way to watch HLS, and it does not need the workaround.
+          if (nativeHls) element.src = url
+          else setState(current => ({ ...current, failed: true }))
           return
         }
         instance = new Hls({ enableWorker: true })
@@ -121,7 +135,9 @@ export function useVideoElement(options: UseVideoOptions) {
         instance.attachMedia(element)
       })
       .catch(() => {
-        if (!disposed) setState(current => ({ ...current, failed: true }))
+        if (disposed) return
+        if (nativeHls) element.src = url
+        else setState(current => ({ ...current, failed: true }))
       })
 
     return () => {
@@ -130,7 +146,7 @@ export function useVideoElement(options: UseVideoOptions) {
       element.removeAttribute('src')
       element.load()
     }
-  }, [element, isHls, url])
+  }, [element, isHls, preferHlsJs, url])
 
   // Resume exactly once per source, as soon as metadata allows a seek.
   const applyResume = useCallback(() => {
@@ -216,6 +232,39 @@ export function useVideoElement(options: UseVideoOptions) {
     const element = videoRef.current
     if (element) element.muted = muted
   }, [element, muted])
+
+  // Phones dim the screen while a long video plays. The lock is scoped to the
+  // element's playing state, so pausing releases it; a backgrounded tab drops
+  // its lock, and coming back re-acquires one.
+  useEffect(() => {
+    if (!keepAwake || !state.playing) return
+    if (typeof navigator === 'undefined' || !navigator.wakeLock) return
+    let sentinel: WakeLockSentinel | null = null
+    let disposed = false
+    const acquire = async () => {
+      try {
+        if (sentinel && !sentinel.released) return
+        const next = await navigator.wakeLock.request('screen')
+        if (disposed) {
+          void next.release().catch(() => {})
+          return
+        }
+        sentinel = next
+      } catch {
+        // Permission denied or battery saver: dimming is a fine outcome.
+      }
+    }
+    void acquire()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void acquire()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      disposed = true
+      document.removeEventListener('visibilitychange', onVisible)
+      void sentinel?.release().catch(() => {})
+    }
+  }, [keepAwake, state.playing])
 
   const play = useCallback(() => {
     void videoRef.current?.play().catch(() => {

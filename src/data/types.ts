@@ -399,6 +399,42 @@ export interface VerificationChain {
   anchor_valid: boolean | null
 }
 
+/** The signed head of the verification chain, for publishing to an external log. */
+export interface VerificationAnchor {
+  chain_hash: string
+  signature: string
+  public_key: string
+  at: number
+}
+
+/**
+ * A periodic callback a plugin asked the host for. The host owns the timer and
+ * enforces the interval scope, so this is the only place a schedule exists.
+ */
+export interface PluginSchedule {
+  id: number
+  plugin_id: string
+  plugin_version: string
+  interval_secs: number
+  payload: string
+  next_run_at: number
+  last_run_at: number | null
+  last_error: string | null
+  enabled: boolean
+}
+
+export interface PluginBlob {
+  name: string
+  size: number
+  digest: string
+  updated_at: number
+}
+
+export interface PluginStorage {
+  blobs: PluginBlob[]
+  usage: number
+}
+
 export interface StagedPackage {
   id: string
   version: string

@@ -41,6 +41,7 @@ export const en = {
   'nav.admin': 'Console',
   'nav.search': 'Search',
   'nav.account': 'Account',
+  'nav.settings': 'Settings',
   'nav.signOut': 'Sign out',
   'nav.language': 'Language',
   'nav.skip': 'Skip to content',
@@ -145,6 +146,8 @@ export const en = {
   'player.queued': 'Waiting for a transcode slot',
   'player.failed': 'This file cannot be played right now.',
   'player.retry': 'Try again',
+  'player.compatible': 'Try compatible mode',
+  'player.openExternal': 'Open in another player',
   'player.resumeAt': 'Resuming at {time}',
   'player.fullscreen': 'Fullscreen',
   'player.speed': '{rate}× speed',
@@ -431,6 +434,9 @@ export const en = {
   'plugins.verifications.emptyBody': 'Records appear after a signed package starts.',
   'plugins.verifications.signatureOk': 'Signature verified',
   'plugins.verifications.signatureBad': 'No signature',
+  'plugins.verifications.anchorTitle': 'Chain head',
+  'plugins.verifications.anchorLine': 'Signed {when} by the host key.',
+  'plugins.verifications.anchorNone': 'No anchor yet: nothing has been signed on this install.',
   'plugins.staged.title': 'Staged packages',
   'plugins.installed': 'Installed',
   'plugins.staged.note': 'Verified packages copied under the data directory; install updates the config and needs a restart.',
@@ -460,6 +466,10 @@ export const en = {
     'The signature was verified against a trusted publisher. Install adds it to the configuration.',
   'plugins.install.unsignedHint':
     'This package carries no verified signature. Install is disabled until it is signed, or until you supply the publisher and signature below.',
+  'plugins.install.requests': 'This package asks for',
+  'plugins.install.requestsNone': 'No capabilities or permissions declared.',
+  'plugins.install.requestsHint':
+    'The host withholds all of these until you grant them on the plugin’s page; nothing is granted at install time.',
   'plugins.install.advanced': 'Unsigned package? Supply the publisher and signature',
   'plugins.install.advancedHint':
     'These are sent as request headers next to the file, not read from it. Leave them empty for a package that is already signed.',
@@ -520,6 +530,7 @@ export const en = {
   'plugins.detail.overview': 'Overview',
   'plugins.detail.capabilities': 'Capabilities',
   'plugins.detail.secrets': 'Secrets',
+  'plugins.detail.schedules': 'Schedules',
   'plugins.detail.logs': 'Logs',
   'plugins.detail.audit': 'Audit',
   'plugins.capabilities.requested': 'Requested by the plugin',
@@ -555,6 +566,75 @@ export const en = {
   'plugins.secrets.deleted': 'Deleted',
   'plugins.secrets.confirmDelete': 'Delete the secret “{handle}”?',
   'plugins.secrets.placeholder': 'Paste the token or password',
+  'plugins.storage': 'Plugin storage',
+  'plugins.storage.blobs': '{count} blobs',
+  'plugins.schedules.title': 'Schedules',
+  'plugins.schedules.body':
+    'Host-owned timers. A plugin may ask the host for a periodic callback; it cannot run its own timer or exceed the interval it was granted. If it is not listed here, it will not run.',
+  'plugins.schedules.interval': 'Interval',
+  'plugins.schedules.next': 'Next run',
+  'plugins.schedules.last': 'Last run',
+  'plugins.schedules.enabled': 'Enabled',
+  'plugins.schedules.paused': 'Paused',
+  'plugins.schedules.error': 'Last run failed',
+  'plugins.schedules.empty': 'No schedules',
+  'plugins.schedules.emptyBody': 'A schedule appears once a plugin asks the host for one.',
+  'plugins.schedules.revoke': 'Revoke',
+  'plugins.schedules.revokePrompt': 'Revoke the {plugin} schedule that runs every {span}?',
+  'plugins.schedules.revokeBody':
+    'The plugin will not be woken again until it asks for a schedule.',
+  'plugins.schedules.every': 'Every {span}',
+  'plugins.schedules.none': 'None',
+  'plugins.action.persistedOn': 'Enabled in localreel.toml; it stays on after a restart.',
+  'plugins.action.persistedOff':
+    'Disabled in localreel.toml; it will not start after a restart.',
+  'plugins.action.persistedUnavailable':
+    'This run only: there is no config file to write on this machine (for example an environment-only setup), so a restart restores it.',
+  'plugins.uninstall.action': 'Uninstall',
+  'plugins.uninstall.prompt': 'Uninstall “{name}”?',
+  'plugins.uninstall.body':
+    'It stops now, its entry leaves localreel.toml, and the package this server installed is deleted. Secrets, grants, schedules and the audit trail stay.',
+  'plugins.uninstall.done': 'Plugin uninstalled.',
+  'plugins.uninstall.runtimeOnly':
+    'Plugin stopped, but it was configured outside localreel.toml (for example by environment variables), so remove that entry by hand.',
+
+  // --- preferences (this device) -----------------------------------------
+  'preferences.kicker': 'On this device',
+  'preferences.title': 'Settings',
+  'preferences.note':
+    'Playback and appearance live in this browser. The account and the server stay where they are.',
+  'preferences.playback': 'Playback',
+  'preferences.playback.mode': 'Playback mode',
+  'preferences.playback.mode.body':
+    'Compatible mode packages the file as HLS before playing. It starts slower, but it survives phone browsers that take the video over.',
+  'preferences.playback.mode.auto': 'Automatic',
+  'preferences.playback.mode.compatible': 'Compatible',
+  'preferences.playback.mode.hint':
+    'If a phone browser says the video failed to play, try compatible mode first.',
+  'preferences.playback.fallback': 'Fall back to compatible',
+  'preferences.playback.fallback.body':
+    'When the browser refuses a direct stream, ask the server for an HLS copy instead of giving up.',
+  'preferences.playback.autoNext': 'Play the next episode',
+  'preferences.playback.autoNext.body':
+    'Count down to the next file when one ends, the way a binge should.',
+  'preferences.playback.muted': 'Start muted',
+  'preferences.playback.muted.body':
+    'Open the single-file player without sound; unmute whenever you like.',
+  'preferences.playback.keepAwake': 'Keep the screen on',
+  'preferences.playback.keepAwake.body':
+    'Stop the phone from dimming or locking while a video is playing.',
+  'preferences.appearance': 'Appearance',
+  'preferences.appearance.note':
+    'These choices are stored in this browser and never change the server default.',
+  'preferences.theme.dark': 'Dark',
+  'preferences.theme.light': 'Light',
+  'preferences.account': 'Account',
+  'preferences.account.console': 'Open the console',
+  'preferences.about': 'About',
+  'preferences.about.server': 'This server',
+  'preferences.about.local': 'Local first',
+  'preferences.about.localValue': 'Nothing leaves this machine',
+  'preferences.footer': 'LocalReel · playback and appearance belong to this device.',
 
   // --- admin: settings ---------------------------------------------------
   'settings.title': 'Settings',
@@ -612,6 +692,12 @@ export const en = {
   'accounts.sessions.lastSeen': 'Seen {when}',
   'accounts.sessions.unknownAgent': 'Unknown browser',
   'accounts.sessions.revoke': 'Sign out',
+  'accounts.devices.title': 'Paired devices',
+  'accounts.devices.body':
+    'Phones and tablets signed in with a device token. Signing one out asks that app to sign in again; the password does not change.',
+  'accounts.devices.empty': 'No device is paired.',
+  'accounts.devices.lastUsed': 'Used {when}',
+  'accounts.devices.revoke': 'Sign out',
   'admin.tab.audit': 'Audit',
   'audit.title': 'Administrator actions',
   'audit.body': 'Append-only. Recorded actions are never edited or removed.',

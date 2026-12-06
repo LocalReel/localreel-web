@@ -44,6 +44,8 @@ export function InstallPluginDialog({
     id: string
     version: string
     signed: boolean
+    /** Names the manifest asks for; the host withholds them until granted. */
+    requests: string[]
   } | null>(null)
   const [publisher, setPublisher] = useState('')
   const [signature, setSignature] = useState('')
@@ -82,7 +84,21 @@ export function InstallPluginDialog({
             publisher.trim() || undefined,
             signature.trim() || undefined,
           )
-          setPicked({ ...result.manifest, signed: result.signature_verified === true })
+          setPicked({
+            ...result.manifest,
+            signed: result.signature_verified === true,
+            // A package that requests nothing still lists the legacy
+            // permissions it declares, so the operator sees both.
+            requests: [
+              ...(result.manifest.capabilities ?? []).map(request => request.name),
+              ...(result.manifest.permissions ?? []).filter(
+                permission =>
+                  !(result.manifest.capabilities ?? []).some(
+                    request => request.name === permission,
+                  ),
+              ),
+            ],
+          })
           setNotice(
             t('plugins.staged.uploaded', {
               id: result.manifest.id,
@@ -193,6 +209,19 @@ export function InstallPluginDialog({
                 ? t('plugins.install.signedHint')
                 : t('plugins.install.unsignedHint')}
             </p>
+            <div className={styles.cardMeta}>
+              <span className={styles.hintLine}>{t('plugins.install.requests')}</span>
+              {picked.requests.length === 0 ? (
+                <span className={styles.hintLine}>{t('plugins.install.requestsNone')}</span>
+              ) : (
+                picked.requests.map(request => (
+                  <span key={request} className={styles.chip}>
+                    {request}
+                  </span>
+                ))
+              )}
+            </div>
+            <p className={styles.hintLine}>{t('plugins.install.requestsHint')}</p>
           </div>
         ) : null}
 
