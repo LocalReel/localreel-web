@@ -178,7 +178,12 @@ export function SourcesPage() {
       key: 'kind',
       header: t('sources.table.kind'),
       width: '7rem',
-      render: source => <span className={styles.mono}>{source.kind}</span>,
+      render: source =>
+        source.kind === 'local' || source.kind === 'hls' ? (
+          <span>{t(source.kind === 'local' ? 'sources.kind.local' : 'sources.kind.hls')}</span>
+        ) : (
+          <span className={styles.mono}>{source.kind}</span>
+        ),
     },
     {
       key: 'media',
@@ -267,8 +272,8 @@ export function SourcesPage() {
               onChange={event => setKind(event.target.value)}
               options={[
                 { value: '', label: t('sources.add.kind.auto') },
-                { value: 'local', label: 'local' },
-                { value: 'hls', label: 'hls' },
+                { value: 'local', label: t('sources.add.kind.local') },
+                { value: 'hls', label: t('sources.add.kind.hls') },
               ]}
             />
           </div>
@@ -288,6 +293,7 @@ export function SourcesPage() {
             under a control makes that field taller and pushes the button down
             with it. */}
         <p className={styles.hintLine}>{t('sources.add.hint')}</p>
+        <p className={styles.hintLine}>{t('sources.add.kindHint')}</p>
         {add.error ? (
           <div className={styles.formError}>
             <Notice error={add.error} onDismiss={add.reset} />

@@ -93,7 +93,7 @@ export function ReelsPage() {
 
   if (feed.loading && !feed.data) {
     return (
-      <div className={styles.empty}>
+      <div className={styles.empty} data-theme="dark" data-accent={accent}>
         <Spinner large />
         <p>{t('common.loading')}</p>
       </div>
@@ -102,7 +102,7 @@ export function ReelsPage() {
 
   if (feed.error && !feed.data) {
     return (
-      <div className={styles.empty}>
+      <div className={styles.empty} data-theme="dark" data-accent={accent}>
         <p className={styles.emptyTitle}>{t('reels.error')}</p>
         <p>{feed.error instanceof Error ? feed.error.message : String(feed.error)}</p>
         <button type="button" className={styles.back} onClick={() => feed.reload()}>
@@ -114,7 +114,7 @@ export function ReelsPage() {
 
   if (items.length === 0) {
     return (
-      <div className={styles.empty}>
+      <div className={styles.empty} data-theme="dark" data-accent={accent}>
         <p className={styles.emptyTitle}>{t('reels.empty.title')}</p>
         <p>{t('reels.empty.body')}</p>
         <Link to="/library" className={styles.back}>

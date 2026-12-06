@@ -133,7 +133,7 @@ async function serveFile(request, response, path, contentType) {
   createReadStream(path).pipe(response)
 }
 
-export async function startMockServer({ playbackDelay = 0, hlsRoot = null } = {}) {
+export async function startMockServer({ playbackDelay = 0, hlsRoot = null, emptyFeed = false } = {}) {
   const requests = []
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')
@@ -339,6 +339,10 @@ export async function startMockServer({ playbackDelay = 0, hlsRoot = null } = {}
         return
       }
       if (url.pathname === '/api/v1/feed') {
+        if (emptyFeed) {
+          sendJson(response, 200, { items: [] })
+          return
+        }
         sendJson(response, 200, {
           items: [
             {

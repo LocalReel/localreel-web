@@ -354,6 +354,10 @@ try {
   // assertion cannot see that, so measure the boxes.
   await send('Page.navigate', { url: `${base}/admin/sources` })
   await waitForText('Add a media folder')
+  // The kind selector has to say what the values mean, not print `local`.
+  await waitForText('Local folder')
+  await waitForText('HLS stream')
+  await waitForText('Auto-detect reads the path')
   const geometry = await evaluate(`(() => {
     // The shell's search box is a form too; take the one with a submit button.
     const form = [...document.querySelectorAll('form')].find(
