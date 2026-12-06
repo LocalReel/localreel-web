@@ -1,7 +1,7 @@
 {
   "name": "localreel-web",
   "private": true,
-  "version": "0.5.19",
+  "version": "0.5.20",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -21,7 +21,8 @@
     "test:hls": "node scripts/browser-resume-mock.mjs --hls",
     "test:player": "node scripts/browser-player-menu.mjs",
     "test:reels-empty": "node scripts/browser-reels-empty.mjs",
-    "test:reels-shape": "node scripts/browser-reels-shape.mjs"
+    "test:reels-shape": "node scripts/browser-reels-shape.mjs",
+    "test:watch-rail": "node scripts/browser-watch-rail.mjs"
   },
   "dependencies": {
     "hls.js": "^1.5.20",

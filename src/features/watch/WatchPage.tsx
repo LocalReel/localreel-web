@@ -33,6 +33,7 @@ import { useProgressIndex } from '../library/useProgress'
 import { useVideoElement } from '../player/useVideoElement'
 import { ShareDialog } from '../share/ShareDialog'
 import styles from './Watch.module.css'
+import { WatchRail, type RailTab } from './WatchRail'
 
 const NEXT_EPISODE_SECONDS = 5
 const MISSING_SKIP_SECONDS = 3
@@ -109,6 +110,24 @@ export function WatchPage({ id }: { id: string }) {
   const [volume, setVolume] = useState(prefs.watchVolume)
   const [rate, setRate] = useState(prefs.watchRate)
   const [episodesOpen, setEpisodesOpen] = useState(false)
+  // The series rail is a desktop affordance. Its open state persists per
+  // browser; narrow windows keep the existing bottom sheet for the list.
+  const [railOpen, setRailOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem('localreel.watchRail') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const [railTab, setRailTab] = useState<RailTab>('episodes')
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('localreel.watchRail', railOpen ? '1' : '0')
+    } catch {
+      // Private mode or a locked-down storage: the rail still works for this page.
+    }
+  }, [railOpen])
   // Seconds until the next episode starts by itself; null when nothing pending.
   const [nextIn, setNextIn] = useState<number | null>(null)
   const [skippedMissing, setSkippedMissing] = useState(false)
@@ -350,6 +369,16 @@ export function WatchPage({ id }: { id: string }) {
         {/* Narrow windows float these over the picture; a wide one puts them in
             the side column, where they line up with the title. */}
         <div className={styles.topActions}>
+          <button
+            type="button"
+            className={styles.railToggle}
+            aria-pressed={railOpen}
+            aria-label={t(railOpen ? 'rail.close' : 'rail.open')}
+            title={t(railOpen ? 'rail.close' : 'rail.open')}
+            onClick={() => setRailOpen(open => !open)}
+          >
+            <Icon name="list" size={18} />
+          </button>
           <PlayerActions
             saved={saved}
             onShare={() => setShareOpen(true)}
@@ -358,6 +387,8 @@ export function WatchPage({ id }: { id: string }) {
         </div>
       </header>
 
+      <div className={railOpen ? `${styles.watchBody} ${styles.watchBodyRail}` : styles.watchBody}>
+        <div className={styles.mainColumn}>
       <div
         ref={frameRef}
         className={styles.frame}
@@ -717,34 +748,6 @@ export function WatchPage({ id }: { id: string }) {
         {detail.data?.metadata?.overview ? (
           <p className={styles.overview}>{detail.data.metadata.overview}</p>
         ) : null}
-        {episodes.length > 1 ? (
-          <div className={styles.sideEpisodes}>
-            <p className={styles.sideTitle}>{t('player.episodes')}</p>
-            <div className={styles.tileGrid}>
-              {episodes.map((episode, index) => {
-                const seen = progressIndex.get(episode.id)
-                const number = episode.episode ?? index + 1
-                const classes = [styles.tile]
-                if (seen?.finished) classes.push(styles.tileWatched)
-                if (episode.id === mediaId) classes.push(styles.tileCurrent)
-                return (
-                  <button
-                    key={episode.id}
-                    type="button"
-                    className={classes.join(' ')}
-                    aria-current={episode.id === mediaId ? 'true' : undefined}
-                    aria-label={t('library.episode', { number })}
-                    onClick={() => {
-                      if (episode.id !== mediaId) navigate(`/watch/${episode.id}`)
-                    }}
-                  >
-                    {number}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        ) : null}
 
         <div className={styles.metaActions}>
           {nextId ? (
@@ -763,6 +766,26 @@ export function WatchPage({ id }: { id: string }) {
           </Link>
         </div>
       </section>
+        </div>
+
+        {railOpen ? (
+          <aside className={styles.rail} aria-label={t('rail.title')}>
+            <WatchRail
+              series={series.data?.series ?? null}
+              episodes={episodes}
+              currentId={mediaId}
+              detail={detail.data ?? null}
+              progress={progressIndex}
+              tab={railTab}
+              onTab={setRailTab}
+              onClose={() => setRailOpen(false)}
+              onSelectEpisode={id => {
+                if (id !== mediaId) navigate(`/watch/${id}`)
+              }}
+            />
+          </aside>
+        ) : null}
+      </div>
 
       <Dialog
         open={episodesOpen}

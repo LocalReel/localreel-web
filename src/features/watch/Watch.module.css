@@ -6,6 +6,67 @@
   color: var(--fg);
 }
 
+/* The watch page is a player column plus the series rail. Below 68rem the rail
+   is hidden and the existing bottom sheet keeps the episode list reachable. */
+.watchBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.mainColumn {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 100dvh;
+}
+
+.rail {
+  display: none;
+}
+
+.railToggle {
+  display: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-pill);
+  background: rgba(20, 20, 22, 0.6);
+  color: var(--fg-muted);
+  backdrop-filter: blur(8px);
+}
+
+.railToggle:hover,
+.railToggle[aria-pressed='true'] {
+  color: var(--fg);
+}
+
+@media (min-width: 68rem) {
+  .railToggle {
+    display: grid;
+  }
+
+  .watchBodyRail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(21.25rem, 27vw, 25rem);
+    align-items: start;
+  }
+
+  .watchBodyRail .rail {
+    display: block;
+    position: sticky;
+    top: 0;
+    /* The top bar is fixed over the page; start the rail below it. */
+    padding-top: 3.75rem;
+    height: 100dvh;
+    overflow: hidden;
+    border-left: var(--line-hair) solid rgba(255, 255, 255, 0.08);
+    background: #0b0b0d;
+  }
+}
+
 /* The player is always dark, like the reels feed, so it pins the dark palette
    (the element carries `data-theme="dark"`). Without that its text and its
    `secondary` buttons took the app theme's colours: in the light theme the
