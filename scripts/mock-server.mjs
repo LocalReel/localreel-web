@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 const here = fileURLToPath(new URL('.', import.meta.url))
 const distRoot = resolve(here, '..', 'dist')
 const fixture = resolve(here, 'fixtures', 'sample.webm')
+const posterFixture = resolve(here, 'fixtures', 'sample.jpg')
 
 const media = {
   id: 1,
@@ -371,7 +372,7 @@ export async function startMockServer({
               playback: 'direct',
               next_id: 2,
               created_at: 0,
-              thumbnail_path: null,
+              thumbnail_path: 'sample.jpg',
             },
           ],
           total: 1,
@@ -499,6 +500,13 @@ export async function startMockServer({
       }
       if (url.pathname.startsWith('/api/')) {
         sendJson(response, 404, { error: { code: 'not_found', message: `${url.pathname} not found` } })
+        return
+      }
+
+      // A real poster for the Reels backdrop; without one the layout checks
+      // would only ever see the black fallback.
+      if (url.pathname === '/thumbnails/sample.jpg') {
+        await serveFile(request, response, posterFixture, 'image/jpeg')
         return
       }
 

@@ -131,6 +131,17 @@ try {
     throw new Error(`landscape title is ${windowed.titleSize}px, telephone-sized`)
   }
 
+  // The portrait gutters are the clip's blurred poster, not black.
+  const backdrop = await evaluate(`(() => {
+    const element = [...document.querySelectorAll('section div')].find(node =>
+      getComputedStyle(node).backgroundImage.includes('/thumbnails/'),
+    )
+    return element ? getComputedStyle(element).filter : null
+  })()`)
+  if (!backdrop || !backdrop.includes('blur(')) {
+    throw new Error(`the reel backdrop is missing its blur: ${backdrop}`)
+  }
+
   // A 1920x1080 window exercises the same frame-width scaling fullscreen uses.
   await send('Emulation.setDeviceMetricsOverride', {
     width: 1920,
