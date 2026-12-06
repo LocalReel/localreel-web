@@ -14,12 +14,17 @@ import { resumeTarget } from '../../lib/resume'
 import { Icon } from '../../ui/Icons'
 import { Spinner } from '../../ui/Spinner'
 import { usePlayback } from '../player/usePlayback'
+import { loadPlayerPreferences, savePlayerPreferences } from '../player/preferences'
 import { useSavedState } from '../player/useSavedState'
 import { useVideoElement } from '../player/useVideoElement'
 import styles from './Reels.module.css'
 
 const EMPTY_ITEMS: FeedItem[] = []
 const PRELOAD_DISTANCE = 1
+const SPEED_STEPS = [2, 3]
+/** How far a held press must travel to change gear. */
+const SPEED_DRAG_PX = 48
+
 const LONG_PRESS_MS = 480
 const DOUBLE_TAP_MS = 300
 const TAP_SLOP_PX = 12
@@ -39,7 +44,12 @@ export function ReelsPage() {
   const feed = useQuery('feed:200', () => fetchFeed(200), { staleTime: 30_000 })
   const scroller = useRef<HTMLDivElement | null>(null)
   const [active, setActive] = useState(0)
-  const [muted, setMuted] = useState(true)
+  const [muted, setMutedState] = useState(() => loadPlayerPreferences().feedMuted)
+  // Choosing a mute state is a decision the feed should remember.
+  const setMuted = useCallback((next: boolean) => {
+    savePlayerPreferences({ feedMuted: next })
+    setMutedState(next)
+  }, [])
   const [ended, setEnded] = useState(false)
   const items = feed.data?.items ?? EMPTY_ITEMS
 
@@ -125,7 +135,7 @@ export function ReelsPage() {
         <button
           type="button"
           className={styles.back}
-          onClick={() => setMuted(value => !value)}
+          onClick={() => setMuted(!muted)}
           aria-pressed={muted}
           aria-label={t(muted ? 'player.unmute' : 'player.mute')}
         >
@@ -222,6 +232,13 @@ function ReelCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
 
+  const [rate, setRate] = useState(1)
+  const applyRate = (next: number) => {
+    video.setRate(next)
+    setRate(next)
+    setSpeed(next > 1)
+  }
+
   const press = useRef<{ x: number; y: number; long: boolean } | null>(null)
   const longTimer = useRef<number | null>(null)
   const tapTimer = useRef<number | null>(null)
@@ -249,14 +266,23 @@ function ReelCard({
       longTimer.current = window.setTimeout(() => {
         if (!press.current) return
         press.current.long = true
-        video.setRate(2)
-        setSpeed(true)
+        applyRate(SPEED_STEPS[0])
       }, LONG_PRESS_MS)
     }
   }
 
+  // While the hold is live, dragging right speeds up and dragging left slows
+  // down: the same row of gears Douyin and Hongguo put under the thumb, without
+  // a menu for something that lasts two seconds.
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!press.current || press.current.long) return
+    if (!press.current) return
+    if (press.current.long) {
+      const dx = event.clientX - press.current.x
+      const step = dx > SPEED_DRAG_PX ? 1 : dx < -SPEED_DRAG_PX ? -1 : 0
+      const next = SPEED_STEPS[Math.min(SPEED_STEPS.length - 1, Math.max(0, 1 + step))]
+      applyRate(next)
+      return
+    }
     if (
       Math.abs(event.clientX - press.current.x) > TAP_SLOP_PX ||
       Math.abs(event.clientY - press.current.y) > TAP_SLOP_PX
@@ -271,8 +297,7 @@ function ReelCard({
     press.current = null
     if (!started) return
     if (started.long) {
-      video.setRate(1)
-      setSpeed(false)
+      applyRate(1)
       return
     }
     if (
@@ -337,10 +362,9 @@ function ReelCard({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={() => {
-            clearLong()
-            press.current = null
-            video.setRate(1)
-            setSpeed(false)
+          clearLong()
+          press.current = null
+          applyRate(1)
           }}
           onContextMenu={event => event.preventDefault()}
         />
@@ -366,7 +390,11 @@ function ReelCard({
           </div>
         ) : null}
 
-        {speed ? <span className={styles.badge}>{t('player.speed')}</span> : null}
+        {speed ? (
+        <span className={styles.badge}>
+          {t('player.speed', { rate })}
+        </span>
+      ) : null}
 
         {isLandscape(item.width, item.height) ? (
           <button

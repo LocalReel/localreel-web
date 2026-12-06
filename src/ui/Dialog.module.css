@@ -86,3 +86,25 @@
     transform: translateY(8px) scale(0.99);
   }
 }
+
+/* The sheet shape: anchored to the bottom edge, as wide as a reading column,
+   with the top corners rounded and a drag-handle-sized gap above it. */
+.backdropBottom {
+  align-items: end;
+  padding: 0;
+}
+
+.sheet {
+  width: min(100%, 40rem);
+  max-height: min(78dvh, 46rem);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  animation: sheet-rise var(--dur-base) var(--ease);
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(16px);
+  }
+}

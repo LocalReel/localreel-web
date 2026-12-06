@@ -11,7 +11,7 @@ export interface PlaybackState {
   tracks: Track[]
   /** True when the current source is an HLS playlist. */
   hls: boolean
-  error: { message: string; detail?: string } | null
+  error: { message: string; detail?: string; code?: string } | null
   /** Restart from the top: used by "try direct play" after a failure. */
   retry: () => void
   /** Ask the server to repackage as HLS. */
@@ -38,7 +38,9 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
   const [status, setStatus] = useState<PlaybackStatus>('preparing')
   const [playback, setPlayback] = useState<Playback | null>(null)
   const [tracks, setTracks] = useState<Track[]>([])
-  const [error, setError] = useState<{ message: string; detail?: string } | null>(null)
+  const [error, setError] = useState<{ message: string; detail?: string; code?: string } | null>(
+    null,
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -61,7 +63,7 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
         if (next.mode === 'failed') {
           setStatus('failed')
           setPlayback(next)
-          setError({ message: next.message ?? '', detail: next.detail })
+          setError({ message: next.message ?? '', detail: next.detail, code: next.code })
           return
         }
 
@@ -71,7 +73,7 @@ export function usePlayback(mediaId: number, options: { audio?: number | null } 
           polls += 1
           if (polls > MAX_POLLS) {
             setStatus('failed')
-            setError({ message: next.message ?? 'preparing' })
+            setError({ message: next.message ?? 'preparing', code: next.code })
             return
           }
           timer = window.setTimeout(() => void resolve(), POLL_MS)

@@ -44,6 +44,37 @@ const stagedPackages = [
   },
 ]
 
+const series = {
+  id: 'demo-series',
+  key: 'demo-series',
+  title: 'Demo series',
+  episode_count: 3,
+  watched_count: 0,
+  last_media_id: 1,
+  last_position: 0,
+  last_duration: 1450,
+}
+
+const seriesEpisodes = [
+  { ...media, id: 1, episode: 1, series_id: 'demo-series', series_title: 'Demo series' },
+  {
+    ...media,
+    id: 2,
+    title: 'Episode two',
+    episode: 2,
+    series_id: 'demo-series',
+    series_title: 'Demo series',
+  },
+  {
+    ...media,
+    id: 3,
+    title: 'Episode three',
+    episode: 3,
+    series_id: 'demo-series',
+    series_title: 'Demo series',
+  },
+]
+
 const state = {
   media_id: 1,
   liked: false,
@@ -255,7 +286,7 @@ export async function startMockServer({ playbackDelay = 0, hlsRoot = null } = {}
               favorite: state.favorite,
               liked: state.liked,
               playback: 'direct',
-              next_id: null,
+              next_id: 2,
               created_at: 0,
               thumbnail_path: null,
             },
@@ -278,7 +309,17 @@ export async function startMockServer({ playbackDelay = 0, hlsRoot = null } = {}
         return
       }
       if (/^\/api\/v1\/media\/[12]$/.test(url.pathname)) {
-        sendJson(response, 200, { ...media, id: Number(url.pathname.split('/').at(-1)) })
+        // The player reads `series_id` from here to fill its episode sheet, so
+        // the fixture answers as a member of the demo series.
+        const mediaId = Number(url.pathname.split('/').at(-1))
+        sendJson(response, 200, {
+          ...media,
+          id: mediaId,
+          series_id: series.id,
+          series_key: series.key,
+          series_title: series.title,
+          episode: mediaId,
+        })
         return
       }
       if (url.pathname === '/api/v1/media/2/state') {
@@ -314,7 +355,13 @@ export async function startMockServer({ playbackDelay = 0, hlsRoot = null } = {}
         return
       }
       if (url.pathname === '/api/v1/series') {
-        sendJson(response, 200, { items: [], total: 0 })
+        sendJson(response, 200, { items: [series], total: 1 })
+        return
+      }
+      // The player asks for the series behind the current item to fill its
+      // episode sheet; without this the panel has nothing to list.
+      if (url.pathname.startsWith('/api/v1/series/')) {
+        sendJson(response, 200, { series, episodes: seriesEpisodes })
         return
       }
       if (url.pathname === '/api/v1/events') {

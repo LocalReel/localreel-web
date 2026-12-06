@@ -37,6 +37,11 @@ export interface DialogProps {
   /** Set false for destructive confirmations that must be answered. */
   dismissible?: boolean
   wide?: boolean
+  /**
+   * Where the panel sits. `bottom` is the sheet shape: a panel that rises from
+   * the edge and can hold a long list without covering the whole page.
+   */
+  placement?: 'center' | 'bottom'
   labelledBy?: string
   /** Accessible name for the close button; translated by the caller. */
   closeLabel?: string
@@ -56,6 +61,7 @@ export function Dialog({
   onClose,
   dismissible = true,
   wide = false,
+  placement = 'center',
   closeLabel = 'Close',
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -115,14 +121,22 @@ export function Dialog({
 
   return createPortal(
     <div
-      className={styles.backdrop}
+      className={
+        placement === 'bottom' ? `${styles.backdrop} ${styles.backdropBottom}` : styles.backdrop
+      }
       onMouseDown={event => {
         if (event.target === event.currentTarget) close()
       }}
     >
       <div
         ref={panelRef}
-        className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
+        className={[
+          styles.dialog,
+          wide ? styles.wide : '',
+          placement === 'bottom' ? styles.sheet : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

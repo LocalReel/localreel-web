@@ -320,3 +320,97 @@
   word-break: break-word;
   max-height: 12rem;
 }
+
+/* ---- next-episode countdown ------------------------------------------- */
+
+.nextOverlay {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(var(--space-16) + var(--space-8));
+  z-index: 30;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  max-width: min(24rem, calc(100% - var(--space-8)));
+  padding: var(--space-4) var(--space-5);
+  border: var(--line-hair) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: rgba(6, 6, 7, 0.92);
+  box-shadow: var(--shadow-2);
+  animation: rise var(--dur-base) var(--ease);
+}
+
+.nextNote {
+  color: var(--warning);
+  font-size: var(--text-sm);
+}
+
+.nextTitle {
+  color: var(--fg);
+  font-size: var(--text-md);
+}
+
+.nextActions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* ---- episode sheet ----------------------------------------------------- */
+
+.episodeList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.episode {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-hair) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--fg);
+  text-align: left;
+}
+
+.episode:hover {
+  border-color: var(--line-strong);
+}
+
+.episodeCurrent {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.episodeIndex {
+  flex: 0 0 auto;
+  min-width: 1.5rem;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+}
+
+.episodeCurrent .episodeIndex {
+  color: var(--accent);
+}
+
+.episodeTitle {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+
+.episodeMark {
+  flex: 0 0 auto;
+  color: var(--fg-muted);
+  font-size: var(--text-2xs);
+}

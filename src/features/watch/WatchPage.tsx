@@ -1,25 +1,45 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { navigate, Link } from '../../app/router'
-import { fetchFeed, fetchMediaDetail, fetchPreviewVtt, thumbnailUrl } from '../../data/client'
+import {
+  fetchFeed,
+  fetchMediaDetail,
+  fetchPreviewVtt,
+  fetchSeriesDetail,
+  thumbnailUrl,
+} from '../../data/client'
 import { useQuery } from '../../data/hooks'
 import type { Playback } from '../../data/types'
 import { useSettings } from '../../app/settings'
 import { useT } from '../../i18n'
 import { playbackErrorText } from '../../i18n/api-error'
-import { formatDuration } from '../../lib/format'
+import { formatDuration, watchedPercent } from '../../lib/format'
 import { parsePreviewVtt, cueAt, cueStyle, ratioOf } from '../../lib/preview'
 import { episodeHeading } from '../../lib/text'
 import { resumeTarget } from '../../lib/resume'
 import { Button } from '../../ui/Button'
+import { Dialog } from '../../ui/Dialog'
 import { Menu, MenuItem, MenuLabel, MenuHint } from '../../ui/Menu'
 import { Icon } from '../../ui/Icons'
 import { Spinner } from '../../ui/Spinner'
 import { usePlayback } from '../player/usePlayback'
+import {
+  loadPlayerPreferences,
+  PLAYBACK_RATES,
+  savePlayerPreferences,
+} from '../player/preferences'
 import { useSavedState } from '../player/useSavedState'
+import { useProgressIndex } from '../library/useProgress'
 import { useVideoElement } from '../player/useVideoElement'
 import { ShareDialog } from '../share/ShareDialog'
 import styles from './Watch.module.css'
+
+const NEXT_EPISODE_SECONDS = 5
+const MISSING_SKIP_SECONDS = 3
+const MAX_MISSING_SKIPS = 3
+
+/** Consecutive skips, module-level so it survives the remount per episode. */
+let missingSkips = 0
 
 export function WatchPage({ id }: { id: string }) {
   const mediaId = Number(id)
@@ -28,7 +48,12 @@ export function WatchPage({ id }: { id: string }) {
   const accent = settings.accent
   const [audio, setAudio] = useState<number | null>(null)
   const [resumeAt, setResumeAt] = useState<number | null>(null)
-  const [muted, setMuted] = useState(false)
+  const [muted, setMuted] = useState(() => loadPlayerPreferences().watchMuted)
+  const [rate, setRate] = useState(() => loadPlayerPreferences().watchRate)
+  const [episodesOpen, setEpisodesOpen] = useState(false)
+  // Seconds until the next episode starts by itself; null when nothing pending.
+  const [nextIn, setNextIn] = useState<number | null>(null)
+  const [skippedMissing, setSkippedMissing] = useState(false)
   const [controlsVisible, setControlsVisible] = useState(true)
   const [shareOpen, setShareOpen] = useState(false)
   const [hoverRatio, setHoverRatio] = useState<number | null>(null)
@@ -65,9 +90,55 @@ export function WatchPage({ id }: { id: string }) {
   )
   const nextId = feedItem?.next_id ?? null
 
+  // The episode list belongs to the series, not to the item, so it is fetched
+  // from the same endpoint the show page uses and only when there is a series.
+  const seriesId = detail.data?.series_id ?? null
+  const series = useQuery(
+    `series:${seriesId}`,
+    () => fetchSeriesDetail(seriesId as string),
+    { enabled: seriesId != null, staleTime: 60_000 },
+  )
+  const episodes = series.data?.episodes ?? []
+  const episodeIndex = episodes.findIndex(entry => entry.id === mediaId)
+  const progressIndex = useProgressIndex()
+
   const goNext = useCallback(() => {
+    setNextIn(null)
     if (nextId) navigate(`/watch/${nextId}`)
   }, [nextId])
+
+  const onEnded = useCallback(() => {
+    if (nextId) setNextIn(NEXT_EPISODE_SECONDS)
+  }, [nextId])
+
+  useEffect(() => {
+    if (nextIn == null) return
+    if (nextIn <= 0) {
+      goNext()
+      return
+    }
+    const timer = window.setTimeout(
+      () => setNextIn(value => (value == null ? null : value - 1)),
+      1000,
+    )
+    return () => window.clearTimeout(timer)
+  }, [goNext, nextIn])
+
+  // A file that is gone from disk should not stop a binge: skip it once, say
+  // so, and stop after a few in a row so a whole broken folder does not scroll
+  // past unnoticed.
+  useEffect(() => {
+    if (playback.error?.code !== 'media_missing' || !nextId) return
+    if (missingSkips >= MAX_MISSING_SKIPS) return
+    missingSkips += 1
+    setSkippedMissing(true)
+    setNextIn(MISSING_SKIP_SECONDS)
+  }, [playback.error?.code, nextId])
+
+  useEffect(() => {
+    if (playback.status === 'ready') missingSkips = 0
+  }, [playback.status])
+
 
   // Keep the last playable source while a new one prepares (an audio switch, a
   // retry, an HLS repackage). Dropping it unmounted the <video>, which blanked
@@ -87,8 +158,13 @@ export function WatchPage({ id }: { id: string }) {
       if (position > 0) saved.save({ position, duration })
     },
     onFlush: (position, duration) => saved.flush(position, duration),
-    onEnded: goNext,
+    onEnded,
   })
+
+  // Speed is a preference, applied whenever a new source becomes playable.
+  useEffect(() => {
+    if (playback.status === 'ready') video.setRate(rate)
+  }, [playback.status, rate, video])
 
   const ready = Boolean(source?.url) && playback.status !== 'failed'
   const failed = playback.status === 'failed' || video.state.failed
@@ -269,6 +345,29 @@ export function WatchPage({ id }: { id: string }) {
           </div>
         ) : null}
 
+        {nextIn != null ? (
+          <div className={styles.nextOverlay} role="status">
+            {skippedMissing ? (
+              <p className={styles.nextNote}>{t('player.skippedMissing')}</p>
+            ) : null}
+            <p className={styles.nextTitle}>{t('player.nextIn', { seconds: nextIn })}</p>
+            <div className={styles.nextActions}>
+              <Button variant="primary" icon="play" onClick={goNext}>
+                {t('player.playNextNow')}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setNextIn(null)
+                  setSkippedMissing(false)
+                }}
+              >
+                {t('player.cancelNext')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {ready ? (
           <div
             className={controlsVisible ? styles.controls : `${styles.controls} ${styles.controlsHidden}`}
@@ -345,6 +444,38 @@ export function WatchPage({ id }: { id: string }) {
               </span>
               <span className={styles.grow} />
 
+              {episodes.length > 1 ? (
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={() => setEpisodesOpen(true)}
+                >
+                  {t('player.episodes')} {episodeIndex + 1}/{episodes.length}
+                </button>
+              ) : null}
+
+              <Menu
+                label={t('player.rate')}
+                icon="clock"
+                className={styles.controlButton}
+                align="right"
+              >
+                <MenuLabel>{t('player.rate')}</MenuLabel>
+                {PLAYBACK_RATES.map(value => (
+                  <MenuItem
+                    key={value}
+                    checked={Math.abs(rate - value) < 0.01}
+                    onClick={() => {
+                      setRate(value)
+                      savePlayerPreferences({ watchRate: value })
+                      video.setRate(value)
+                    }}
+                  >
+                    {value}×
+                  </MenuItem>
+                ))}
+              </Menu>
+
               <Menu
                 label={t('player.audio')}
                 icon="list"
@@ -390,7 +521,12 @@ export function WatchPage({ id }: { id: string }) {
               <button
                 type="button"
                 className={styles.controlButton}
-                onClick={() => setMuted(value => !value)}
+                onClick={() => {
+                  setMuted(value => {
+                    savePlayerPreferences({ watchMuted: !value })
+                    return !value
+                  })
+                }}
                 aria-label={t(muted ? 'player.unmute' : 'player.mute')}
               >
                 <Icon name={muted ? 'mute' : 'volume'} size={18} />
@@ -452,6 +588,51 @@ export function WatchPage({ id }: { id: string }) {
           </Link>
         </div>
       </section>
+
+      <Dialog
+        open={episodesOpen}
+        title={t('player.episodes')}
+        description={
+          series.data ? t('player.episodesOf', { title: series.data.series.title }) : undefined
+        }
+        onClose={() => setEpisodesOpen(false)}
+        placement="bottom"
+        closeLabel={t('common.close')}
+      >
+        <ol className={styles.episodeList}>
+          {episodes.map((episode, index) => {
+            const current = episode.id === mediaId
+            const watched = progressIndex.get(episode.id)
+            return (
+              <li key={episode.id}>
+                <button
+                  type="button"
+                  className={current ? `${styles.episode} ${styles.episodeCurrent}` : styles.episode}
+                  aria-current={current ? 'true' : undefined}
+                  onClick={() => {
+                    setEpisodesOpen(false)
+                    if (!current) navigate(`/watch/${episode.id}`)
+                  }}
+                >
+                  <span className={styles.episodeIndex}>{index + 1}</span>
+                  <span className={styles.episodeTitle}>
+                    {episode.series_title
+                      ? t('library.episode', { number: index + 1 })
+                      : (episode.title ?? `#${episode.id}`)}
+                  </span>
+                  {watched?.finished ? (
+                    <span className={styles.episodeMark}>{t('player.episodeWatched')}</span>
+                  ) : watched && watched.position > 0 ? (
+                    <span className={styles.episodeMark}>
+                      {watchedPercent(watched.position, watched.duration)}%
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </Dialog>
 
       <ShareDialog
         mediaId={mediaId}
