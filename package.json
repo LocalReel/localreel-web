@@ -1,7 +1,7 @@
 {
   "name": "localreel-web",
   "private": true,
-  "version": "0.5.13",
+  "version": "0.5.14",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "typecheck:test": "tsc -p tsconfig.test.json",
     "lint": "eslint . --max-warnings 0",
-    "test": "node --experimental-strip-types --test src/app/match.test.ts src/data/cache.test.ts src/i18n/i18n.test.ts src/lib/feed.test.ts src/lib/format.test.ts src/lib/preview.test.ts src/lib/resume.test.ts src/lib/text.test.ts",
+    "test": "node --experimental-strip-types --test src/app/match.test.ts src/data/cache.test.ts src/features/player/preferences.test.ts src/i18n/i18n.test.ts src/lib/feed.test.ts src/lib/format.test.ts src/lib/preview.test.ts src/lib/resume.test.ts src/lib/text.test.ts",
     "test:browser": "node scripts/browser-resume-mock.mjs",
     "test:watch": "node scripts/browser-resume-mock.mjs --watch",
     "test:admin": "node scripts/browser-admin-mock.mjs",
