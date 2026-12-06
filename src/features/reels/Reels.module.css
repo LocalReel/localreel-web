@@ -46,6 +46,7 @@
  */
 .frame {
   position: relative;
+  z-index: 2;
   width: min(100%, var(--reel-w));
   aspect-ratio: var(--reel-aspect, 9 / 16);
   max-height: calc(100dvh - var(--space-4) * 2);
@@ -68,13 +69,36 @@
   box-shadow: none;
 }
 
+/*
+ * Douyin fills a portrait clip's gutters with the picture itself: a heavily
+ * blurred, dimmed copy. Ours was brightness(0.35) over a dark frame, which read
+ * as plain black; the blur is now lighter and a vignette keeps the centred card
+ * readable without turning the sides into a void.
+ */
 .backdrop {
   position: absolute;
-  inset: -40px;
+  inset: -60px;
+  z-index: 0;
   background-position: center;
   background-size: cover;
-  filter: blur(30px) brightness(0.35) saturate(1.1);
-  transform: scale(1.1);
+  filter: blur(48px) brightness(0.62) saturate(1.25);
+  transform: scale(1.2);
+}
+
+/* Above the blurred fill, below the card: darker at the edges, so the card and
+   the controls keep their contrast. */
+.slide::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(5, 5, 6, 0.08) 18%,
+    rgba(5, 5, 6, 0.55) 68%,
+    rgba(5, 5, 6, 0.8) 100%
+  );
+  content: '';
+  pointer-events: none;
 }
 
 .video {
