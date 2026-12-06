@@ -51,7 +51,9 @@ async function waitForJson(url, timeoutMs = 30000) {
     try {
       const response = await fetch(url)
       if (response.ok) return await response.json()
-    } catch {}
+    } catch {
+      // Chrome is not listening yet; the deadline handles the retry.
+    }
     await sleep(200)
   }
   throw new Error(`timed out waiting for ${url}`)
