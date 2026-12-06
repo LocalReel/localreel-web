@@ -316,8 +316,8 @@ try {
 
     const narrow = await evaluate(measure)
     if (!narrow) throw new Error('no video to measure on the Reels page')
-    if (narrow.w > 481) {
-      throw new Error(`a reel is ${narrow.w}px wide; the column is capped at 480`)
+    if (narrow.w > 470) {
+      throw new Error(`a portrait reel is ${narrow.w}px wide; the phone card caps at 460`)
     }
 
     await send('Emulation.setDeviceMetricsOverride', {
@@ -330,8 +330,9 @@ try {
     const wide = await evaluate(measure)
     await send('Emulation.clearDeviceMetricsOverride')
     if (!wide) throw new Error('the video disappeared when the window grew')
-    if (Math.abs(wide.w - narrow.w) > 1) {
-      throw new Error(`the reel resized with the window: ${narrow.w}px → ${wide.w}px`)
+    // A portrait clip may grow to the phone cap, but never into a desktop stage.
+    if (wide.w > 470) {
+      throw new Error(`a portrait reel grew to ${wide.w}px on a 1600px window`)
     }
 
     // The feed is dark whatever the app theme is; a light theme's near-black
