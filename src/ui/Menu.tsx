@@ -9,6 +9,12 @@ export interface MenuProps {
   children: ReactNode
   /** Align the panel to the left edge instead of the right. */
   align?: 'left' | 'right'
+  /**
+   * Open above the trigger instead of below it. A menu at the bottom of a
+   * fixed-height surface (the player's control bar) has nowhere to grow
+   * downwards, so it would otherwise open over — and below — the page.
+   */
+  side?: 'top' | 'bottom'
   className?: string
   /** Replace the default icon button content with a custom trigger. */
   trigger?: ReactNode
@@ -20,7 +26,15 @@ export interface MenuProps {
  * Closes on outside press and on Escape, and puts focus on the first item so
  * the keyboard order matches the visual order.
  */
-export function Menu({ label, icon = 'more', children, align = 'right', className, trigger }: MenuProps) {
+export function Menu({
+  label,
+  icon = 'more',
+  children,
+  align = 'right',
+  side = 'bottom',
+  className,
+  trigger,
+}: MenuProps) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -85,7 +99,13 @@ export function Menu({ label, icon = 'more', children, align = 'right', classNam
       {open ? (
         <div
           ref={panelRef}
-          className={align === 'left' ? `${styles.menu} ${styles.menuLeft}` : styles.menu}
+          className={[
+            styles.menu,
+            align === 'left' ? styles.menuLeft : '',
+            side === 'top' ? styles.menuTop : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
           role="menu"
           onClick={event => {
             // A menu item that navigates should close the menu.

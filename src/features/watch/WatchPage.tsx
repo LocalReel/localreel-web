@@ -106,6 +106,7 @@ export function WatchPage({ id }: { id: string }) {
   const [audio, setAudio] = useState<number | null>(null)
   const [resumeAt, setResumeAt] = useState<number | null>(null)
   const [muted, setMuted] = useState(prefs.watchMuted)
+  const [volume, setVolume] = useState(prefs.watchVolume)
   const [rate, setRate] = useState(prefs.watchRate)
   const [episodesOpen, setEpisodesOpen] = useState(false)
   // Seconds until the next episode starts by itself; null when nothing pending.
@@ -221,6 +222,7 @@ export function WatchPage({ id }: { id: string }) {
     playback: source,
     startAt: resumeAt,
     muted,
+    volume,
     keepAwake: prefs.keepAwake,
     preferHlsJs: playback.hlsForced,
     onProgress: (position, duration) => {
@@ -579,6 +581,7 @@ export function WatchPage({ id }: { id: string }) {
                 icon="clock"
                 className={styles.controlButton}
                 align="right"
+                side="top"
               >
                 <MenuLabel>{t('player.rate')}</MenuLabel>
                 {PLAYBACK_RATES.map(value => (
@@ -638,19 +641,39 @@ export function WatchPage({ id }: { id: string }) {
                 {t('player.subtitles')}
               </button>
 
-              <button
-                type="button"
-                className={styles.controlButton}
-                onClick={() => {
-                  setMuted(value => {
-                    savePlayerPreferences({ watchMuted: !value })
-                    return !value
-                  })
-                }}
-                aria-label={t(muted ? 'player.unmute' : 'player.mute')}
-              >
-                <Icon name={muted ? 'mute' : 'volume'} size={18} />
-              </button>
+              <div className={styles.volumeGroup}>
+                <button
+                  type="button"
+                  className={styles.controlButton}
+                  onClick={() => {
+                    setMuted(value => {
+                      savePlayerPreferences({ watchMuted: !value })
+                      return !value
+                    })
+                  }}
+                  aria-label={t(muted ? 'player.unmute' : 'player.mute')}
+                >
+                  <Icon name={muted || volume === 0 ? 'mute' : 'volume'} size={18} />
+                </button>
+                <input
+                  type="range"
+                  className={styles.volumeSlider}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={muted ? 0 : volume}
+                  aria-label={t('player.volume')}
+                  onChange={event => {
+                    const next = Number(event.currentTarget.value)
+                    setVolume(next)
+                    if (next > 0 && muted) setMuted(false)
+                    savePlayerPreferences({
+                      watchVolume: next,
+                      ...(next > 0 && muted ? { watchMuted: false } : {}),
+                    })
+                  }}
+                />
+              </div>
               <button
                 type="button"
                 className={styles.controlButton}

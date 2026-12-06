@@ -128,6 +128,7 @@ export const en = {
   'player.play': 'Play',
   'player.pause': 'Pause',
   'player.mute': 'Mute',
+  'player.volume': 'Volume',
   'player.unmute': 'Unmute',
   'player.next': 'Next episode',
   'player.previous': 'Previous episode',

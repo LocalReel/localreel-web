@@ -16,12 +16,20 @@ test('a valid store survives normalisation', () => {
     feedMuted: false,
     watchMuted: true,
     watchRate: 1.5,
+    watchVolume: 0.4,
     playbackMode: 'compatible',
     autoFallback: false,
     autoNext: false,
     keepAwake: false,
   }
   assert.deepEqual(normalizePlayerPreferences(stored), stored)
+})
+
+test('the volume stays inside 0–1', () => {
+  assert.equal(normalizePlayerPreferences({ watchVolume: 2 }).watchVolume, 1)
+  assert.equal(normalizePlayerPreferences({ watchVolume: -1 }).watchVolume, 0)
+  assert.equal(normalizePlayerPreferences({ watchVolume: 'loud' }).watchVolume, 1)
+  assert.equal(normalizePlayerPreferences({ watchVolume: 0.35 }).watchVolume, 0.35)
 })
 
 test('unknown playback modes and non-boolean switches fall back', () => {

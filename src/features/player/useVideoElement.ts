@@ -20,6 +20,8 @@ export interface UseVideoOptions {
   onFlush?: (position: number, duration: number) => void
   onEnded?: () => void
   muted?: boolean
+  /** Output level, 0–1. Independent of `muted`, which remembers the level. */
+  volume?: number
   autoPlay?: boolean
   /** Hold a screen wake lock while the element is actually playing. */
   keepAwake?: boolean
@@ -51,6 +53,8 @@ export function useVideoElement(options: UseVideoOptions) {
     onFlush,
     onEnded,
     muted = false,
+    /** Output level, 0–1. Independent of `muted`, which remembers the level. */
+    volume = 1,
     autoPlay = true,
     keepAwake = false,
     preferHlsJs = false,
@@ -232,6 +236,14 @@ export function useVideoElement(options: UseVideoOptions) {
     const element = videoRef.current
     if (element) element.muted = muted
   }, [element, muted])
+
+  // `muted` and `volume` are separate: muting keeps the level so unmuting
+  // restores it instead of snapping back to full volume.
+  useEffect(() => {
+    const element = videoRef.current
+    if (!element) return
+    element.volume = Math.min(1, Math.max(0, volume))
+  }, [element, volume])
 
   // Phones dim the screen while a long video plays. The lock is scoped to the
   // element's playing state, so pausing releases it; a backgrounded tab drops

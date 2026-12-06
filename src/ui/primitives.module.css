@@ -414,6 +414,12 @@
   right: auto;
 }
 
+/* A menu opened against the bottom edge of a fixed surface grows upwards. */
+.menuTop {
+  top: auto;
+  bottom: calc(100% + var(--space-2));
+}
+
 .menuItem {
   display: flex;
   width: 100%;

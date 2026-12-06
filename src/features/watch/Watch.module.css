@@ -250,6 +250,31 @@
   background: rgba(255, 255, 255, 0.1);
 }
 
+/* Mute and level share one group: the icon toggles, the slider sets the level. */
+.volumeGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.volumeSlider {
+  width: 4.5rem;
+  height: 1.25rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.volumeSlider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  .volumeSlider {
+    width: 3.25rem;
+  }
+}
+
 .controlButton:disabled {
   opacity: 0.4;
 }

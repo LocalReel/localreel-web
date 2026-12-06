@@ -125,6 +125,7 @@ export const zh: Record<TranslationKey, string> = {
   'player.play': '播放',
   'player.pause': '暂停',
   'player.mute': '静音',
+  'player.volume': '音量',
   'player.unmute': '取消静音',
   'player.next': '下一集',
   'player.previous': '上一集',

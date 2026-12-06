@@ -30,6 +30,8 @@ export interface PlayerPreferences {
   watchMuted: boolean
   /** Playback rate for the single-file player. */
   watchRate: number
+  /** Output level, 0–1; the mute toggle is separate so it can be restored. */
+  watchVolume: number
   /** How a file should be prepared for the browser. */
   playbackMode: PlaybackMode
   /** When a direct stream fails, retry it once through HLS. */
@@ -44,6 +46,7 @@ export const DEFAULT_PLAYER_PREFERENCES: PlayerPreferences = {
   feedMuted: true,
   watchMuted: false,
   watchRate: 1,
+  watchVolume: 1,
   playbackMode: 'auto',
   autoFallback: true,
   autoNext: true,
@@ -61,12 +64,17 @@ export function normalizePlayerPreferences(value: unknown): PlayerPreferences {
     typeof stored.watchRate === 'number'
       ? stored.watchRate
       : DEFAULT_PLAYER_PREFERENCES.watchRate
+  const volume =
+    typeof stored.watchVolume === 'number' && Number.isFinite(stored.watchVolume)
+      ? stored.watchVolume
+      : DEFAULT_PLAYER_PREFERENCES.watchVolume
   return {
     feedMuted: booleanOr(stored.feedMuted, DEFAULT_PLAYER_PREFERENCES.feedMuted),
     watchMuted: booleanOr(stored.watchMuted, DEFAULT_PLAYER_PREFERENCES.watchMuted),
     watchRate: PLAYBACK_RATES.includes(rate)
       ? rate
       : DEFAULT_PLAYER_PREFERENCES.watchRate,
+    watchVolume: Math.min(1, Math.max(0, volume)),
     playbackMode: stored.playbackMode === 'compatible' ? 'compatible' : 'auto',
     autoFallback: booleanOr(stored.autoFallback, DEFAULT_PLAYER_PREFERENCES.autoFallback),
     autoNext: booleanOr(stored.autoNext, DEFAULT_PLAYER_PREFERENCES.autoNext),
