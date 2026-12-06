@@ -41,6 +41,53 @@ const MAX_MISSING_SKIPS = 3
 /** Consecutive skips, module-level so it survives the remount per episode. */
 let missingSkips = 0
 
+/** Share, like and favourite: the same three buttons in both layouts. */
+function PlayerActions({
+  saved,
+  onShare,
+  className,
+}: {
+  saved: ReturnType<typeof useSavedState>
+  onShare: () => void
+  className?: string
+}) {
+  const t = useT()
+  const button = className ? `${styles.circleButton} ${className}` : styles.circleButton
+  return (
+    <>
+      <button
+        type="button"
+        className={button}
+        aria-label={t('share.action')}
+        title={t('share.action')}
+        onClick={onShare}
+      >
+        <Icon name="external" size={17} />
+      </button>
+      <button
+        type="button"
+        className={button}
+        aria-pressed={saved.state?.liked ?? false}
+        aria-label={t(saved.state?.liked ? 'player.liked' : 'player.like')}
+        title={t(saved.state?.liked ? 'player.liked' : 'player.like')}
+        onClick={saved.toggleLike}
+      >
+        <Icon name="heart" size={18} />
+      </button>
+      <button
+        type="button"
+        className={button}
+        aria-pressed={saved.state?.favorite ?? false}
+        aria-label={t(saved.state?.favorite ? 'player.favorited' : 'player.favorite')}
+        title={t(saved.state?.favorite ? 'player.favorited' : 'player.favorite')}
+        onClick={saved.toggleFavorite}
+      >
+        <Icon name="bookmark" size={18} />
+      </button>
+    </>
+  )
+}
+
 export function WatchPage({ id }: { id: string }) {
   const mediaId = Number(id)
   const t = useT()
@@ -255,36 +302,14 @@ export function WatchPage({ id }: { id: string }) {
           {t('reels.backToLibrary')}
         </Link>
         <div className={styles.topSpacer} />
+        {/* Narrow windows float these over the picture; a wide one puts them in
+            the side column, where they line up with the title. */}
         <div className={styles.topActions}>
-          <button
-            type="button"
+          <PlayerActions
+            saved={saved}
+            onShare={() => setShareOpen(true)}
             className={styles.circleButton}
-            aria-label={t('share.action')}
-            title={t('share.action')}
-            onClick={() => setShareOpen(true)}
-          >
-            <Icon name="external" size={17} />
-          </button>
-          <button
-            type="button"
-            className={styles.circleButton}
-            aria-pressed={saved.state?.liked ?? false}
-            aria-label={t(saved.state?.liked ? 'player.liked' : 'player.like')}
-            title={t(saved.state?.liked ? 'player.liked' : 'player.like')}
-            onClick={saved.toggleLike}
-          >
-            <Icon name="heart" size={18} />
-          </button>
-          <button
-            type="button"
-            className={styles.circleButton}
-            aria-pressed={saved.state?.favorite ?? false}
-            aria-label={t(saved.state?.favorite ? 'player.favorited' : 'player.favorite')}
-            title={t(saved.state?.favorite ? 'player.favorited' : 'player.favorite')}
-            onClick={saved.toggleFavorite}
-          >
-            <Icon name="bookmark" size={18} />
-          </button>
+          />
         </div>
       </header>
 
@@ -556,6 +581,9 @@ export function WatchPage({ id }: { id: string }) {
       </div>
 
       <section className={styles.meta}>
+        <div className={styles.sideActions}>
+          <PlayerActions saved={saved} onShare={() => setShareOpen(true)} />
+        </div>
         <h1 className={styles.title}>{heading}</h1>
         <p className={styles.sub}>
           {[

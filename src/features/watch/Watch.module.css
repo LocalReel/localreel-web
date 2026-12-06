@@ -502,3 +502,22 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+
+/* Side-column actions: the same buttons as the floating bar, on the page grid. */
+.sideActions {
+  display: none;
+}
+
+@media (min-width: 72rem) {
+  /* The floating bar's copy is for narrow windows only. */
+  .topActions {
+    display: none;
+  }
+
+  .sideActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+  }
+}
