@@ -4,8 +4,7 @@ import { Link } from '../../app/router'
 import { routeHref } from '../../app/match'
 import { navigate } from '../../app/router'
 import { useT } from '../../i18n'
-import { formatDuration } from '../../lib/format'
-import { episodeHeading, mediaHeading } from '../../lib/text'
+import { episodeHeading } from '../../lib/text'
 import { Button } from '../../ui/Button'
 import { Empty } from '../../ui/Empty'
 import { Icon } from '../../ui/Icons'
@@ -112,42 +111,43 @@ export function ShowPage({ id }: { id: string }) {
       </header>
 
       <section aria-label={t('show.episodes')}>
-        <div className={styles.list}>
+        <div className={styles.showGridHead}>
+          <h2 className={styles.showGridTitle}>{t('show.episodes')}</h2>
+          <span className={styles.showGridNote}>
+            {t('show.watchedCount', {
+              watched: series.watched_count,
+              total: series.episode_count,
+            })}
+          </span>
+        </div>
+        <div className={styles.episodeGrid}>
           {episodes.map(episode => {
             const state = progress.get(episode.id)
             const ratio = playedRatio(state)
+            const number =
+              episode.episode ?? episodes.findIndex(entry => entry.id === episode.id) + 1
             const heading = episodeHeading(episode, t)
-            const cleaned = episode.title ? mediaHeading(episode, t) : ''
-            // Untitled episodes fall back to the file stem, which for most
-            // releases is just the number again ("01"); show the localized
-            // episode label instead of repeating the rail number.
-            const meaningful = cleaned && !/^\d+$/.test(cleaned) ? cleaned : ''
-            const title =
-              meaningful || (episode.episode != null ? t('library.episode', { number: episode.episode }) : heading)
+            const classes = [styles.tile]
+            if (state?.finished) classes.push(styles.tileWatched)
+            if (episode.missing_at) classes.push(styles.tileMissing)
+            if (nextEpisode?.id === episode.id) classes.push(styles.tileCurrent)
             return (
               <Link
                 key={episode.id}
                 to={routeHref('watch', { id: episode.id })}
-                className={styles.row}
+                className={classes.join(' ')}
+                aria-label={heading}
+                title={heading}
               >
-                <span className={styles.number}>
-                  {episode.episode != null ? String(episode.episode).padStart(2, '0') : '—'}
-                </span>
-                <span className={styles.rowText}>
-                  <span className={styles.rowTitle}>{title}</span>
-                  <span className={styles.rowSub}>
-                    {formatDuration(episode.duration)}
-                    {episode.missing_at ? ` · ${t('show.missing')}` : ''}
+                <span className={styles.tileNumber}>{number}</span>
+                {ratio != null && ratio > 0 && !state?.finished ? (
+                  <span className={styles.tileBar} aria-hidden="true">
+                    <span
+                      className={styles.tileFill}
+                      style={{ width: `${Math.round(ratio * 100)}%` }}
+                    />
                   </span>
-                  {ratio != null ? (
-                    <span className={styles.miniBar} aria-hidden="true">
-                      <span className={styles.miniFill} style={{ width: `${Math.round(ratio * 100)}%` }} />
-                    </span>
-                  ) : null}
-                </span>
-                <span className={styles.rowPlay} aria-hidden="true">
-                  <Icon name="play" size={14} />
-                </span>
+                ) : null}
               </Link>
             )
           })}

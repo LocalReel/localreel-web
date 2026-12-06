@@ -414,3 +414,91 @@
   color: var(--fg-muted);
   font-size: var(--text-2xs);
 }
+
+/* ---- wide layout: picture and a side column ---------------------------- */
+/*
+ * Hongguo puts the episode list beside the picture rather than under it, and on
+ * a desktop window that is the difference between scrolling to pick an episode
+ * and clicking one. Narrow windows keep the stacked player and the sheet.
+ */
+@media (min-width: 72rem) {
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .frame {
+    grid-column: 1;
+  }
+
+  .meta {
+    grid-column: 2;
+    align-content: start;
+    max-width: none;
+    overflow-y: auto;
+    padding: var(--space-16) var(--space-5) var(--space-8);
+    border-left: var(--line-hair) solid var(--line);
+  }
+}
+
+.sideEpisodes {
+  display: none;
+}
+
+@media (min-width: 72rem) {
+  .sideEpisodes {
+    display: block;
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: var(--line-hair) solid var(--line);
+  }
+}
+
+.sideTitle {
+  margin-bottom: var(--space-3);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.tileGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  gap: var(--space-2);
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: var(--line-hair) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tile:hover {
+  border-color: var(--line-strong);
+  color: var(--fg);
+}
+
+.tileWatched {
+  border-color: transparent;
+  background: var(--bg-active);
+  color: var(--fg-faint);
+}
+
+.tileCurrent {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tileNumber {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

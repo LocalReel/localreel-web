@@ -1,14 +1,14 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
-  gap: var(--space-5) var(--card-gap);
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-4) var(--space-3);
 }
 
 .rail {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(11.5rem, 15rem);
-  gap: var(--card-gap);
+  grid-auto-columns: minmax(9rem, 12rem);
+  gap: var(--space-3);
   overflow-x: auto;
   padding-bottom: var(--space-2);
   scroll-snap-type: x proximity;
@@ -26,7 +26,9 @@
 
 .poster {
   position: relative;
-  aspect-ratio: 16 / 10;
+  /* Portrait: a season of 3-minute episodes is shelved like a drama, not like a
+     landscape video thumbnail. */
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
@@ -96,8 +98,9 @@
   right: 0;
   bottom: 0;
   left: 0;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.18);
+  height: 4px;
+  background: rgba(6, 6, 7, 0.55);
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
 }
 
 .playedFill {
@@ -141,18 +144,18 @@
    columns and a 768px screen gets three, instead of one billboard per row. */
 @media (max-width: 48rem) {
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-    gap: var(--space-4) var(--space-3);
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--space-3) var(--space-2);
   }
 
   .rail {
-    grid-auto-columns: minmax(10rem, 14rem);
+    grid-auto-columns: minmax(8.5rem, 11rem);
   }
 }
 
 @media (max-width: 40rem) {
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
   }
 
   .title {

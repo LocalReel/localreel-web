@@ -571,6 +571,35 @@ export function WatchPage({ id }: { id: string }) {
         {detail.data?.metadata?.overview ? (
           <p className={styles.overview}>{detail.data.metadata.overview}</p>
         ) : null}
+        {episodes.length > 1 ? (
+          <div className={styles.sideEpisodes}>
+            <p className={styles.sideTitle}>{t('player.episodes')}</p>
+            <div className={styles.tileGrid}>
+              {episodes.map((episode, index) => {
+                const seen = progressIndex.get(episode.id)
+                const number = episode.episode ?? index + 1
+                const classes = [styles.tile]
+                if (seen?.finished) classes.push(styles.tileWatched)
+                if (episode.id === mediaId) classes.push(styles.tileCurrent)
+                return (
+                  <button
+                    key={episode.id}
+                    type="button"
+                    className={classes.join(' ')}
+                    aria-current={episode.id === mediaId ? 'true' : undefined}
+                    aria-label={t('library.episode', { number })}
+                    onClick={() => {
+                      if (episode.id !== mediaId) navigate(`/watch/${episode.id}`)
+                    }}
+                  >
+                    {number}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
+
         <div className={styles.metaActions}>
           {nextId ? (
             <Button variant="primary" iconAfter="chevron-right" onClick={goNext}>

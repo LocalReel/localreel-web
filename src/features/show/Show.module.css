@@ -13,7 +13,7 @@
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
   gap: var(--space-6);
   align-items: start;
   margin-bottom: var(--space-8);
@@ -21,7 +21,8 @@
 
 .poster {
   position: relative;
-  aspect-ratio: 16 / 10;
+  /* The same portrait the shelf uses: a season is a poster, not a thumbnail. */
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
@@ -180,4 +181,95 @@
   .poster {
     max-width: 16rem;
   }
+}
+
+/* ---- episode tiles ----------------------------------------------------- */
+/*
+ * A season is a wall of numbers, not a list of rows: one tap targets an episode
+ * directly, and forty of them fit on a screen instead of needing a scroll. The
+ * rows this replaces repeated the title and a play button on every line.
+ */
+.episodeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
+  gap: var(--space-2);
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: var(--line-hair) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.tile:hover {
+  border-color: var(--line-strong);
+  color: var(--fg);
+}
+
+.tileNumber {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+/* Watched: quieter than the rest, because it is what you skip. */
+.tileWatched {
+  border-color: transparent;
+  background: var(--bg-active);
+  color: var(--fg-faint);
+}
+
+/* The episode you are on: the one thing on this wall that should stand out. */
+.tileCurrent {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tileMissing {
+  color: var(--danger);
+}
+
+.tileBar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.tileFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.showGridHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.showGridTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 500;
+}
+
+.showGridNote {
+  color: var(--fg-faint);
+  font-size: var(--text-xs);
 }
