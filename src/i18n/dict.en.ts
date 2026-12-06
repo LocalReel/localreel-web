@@ -171,6 +171,7 @@ export const en = {
   'reels.hint.swipe': 'Swipe up for the next chapter',
   'reels.openPlayer': 'Open full player',
   'reels.fullscreen': 'Watch fullscreen',
+  'reels.exitFullscreen': 'Exit fullscreen',
   'reels.nextFailed': 'Could not load the next episode.',
   'reels.backToLibrary': 'Library',
 

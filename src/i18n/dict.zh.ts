@@ -168,6 +168,7 @@ export const zh: Record<TranslationKey, string> = {
   'reels.hint.swipe': '上滑看下一集',
   'reels.openPlayer': '打开完整播放器',
   'reels.fullscreen': '全屏观看',
+  'reels.exitFullscreen': '退出全屏',
   'reels.nextFailed': '无法加载下一集。',
   'reels.backToLibrary': '媒体库',
 

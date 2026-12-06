@@ -133,7 +133,16 @@ async function serveFile(request, response, path, contentType) {
   createReadStream(path).pipe(response)
 }
 
-export async function startMockServer({ playbackDelay = 0, hlsRoot = null, emptyFeed = false } = {}) {
+export async function startMockServer({
+  playbackDelay = 0,
+  hlsRoot = null,
+  emptyFeed = false,
+  landscape = false,
+} = {}) {
+  if (landscape) {
+    media.width = 1920
+    media.height = 1080
+  }
   const requests = []
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')

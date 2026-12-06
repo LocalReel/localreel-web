@@ -348,20 +348,35 @@ function ReelCard({
       : '9 / 16'
   const poster = thumbnailUrlOf(item.thumbnail_path)
   const heading = item.series_title ?? episodeHeading(item, t)
+  const viewport = useViewport()
+  const fullscreen = useFullscreen(slideRef)
+  // Douyin's desktop player sizes the picture from its own aspect and the
+  // window, not from a phone column: a portrait clip stays a phone card, a
+  // landscape clip becomes a wide stage, and fullscreen allows the whole
+  // display. The overlay type and rail scale with the frame width below.
+  const mediaRatio =
+    item.width && item.height && item.width > 0 && item.height > 0
+      ? item.width / item.height
+      : 9 / 16
+  const frame = frameSize(mediaRatio, viewport, fullscreen)
 
   return (
     <section
       className={styles.slide}
       aria-label={heading}
       ref={slideRef}
-      // The card takes the picture's shape: portrait fills a phone column, a
-      // wide file becomes a wide card instead of a thin strip inside a tall one.
-      style={{ '--reel-aspect': aspect } as React.CSSProperties}
+      data-fullscreen={fullscreen || undefined}
+      style={
+        {
+          '--reel-aspect': aspect,
+          '--frame-w': `${frame.width}px`,
+        } as React.CSSProperties
+      }
     >
       {poster ? (
         <div className={styles.backdrop} style={{ backgroundImage: `url("${poster}")` }} aria-hidden="true" />
       ) : null}
-      <div className={styles.frame}>
+      <div className={styles.frame} style={{ width: frame.width, height: frame.height }}>
         <video
           ref={video.attachVideo}
           className={`${styles.video} ${fit === 'cover' ? styles.cover : styles.contain}`}
@@ -550,7 +565,61 @@ function ReelCard({
             </button>
           </div>
         ) : null}
+
+        {fullscreen ? (
+          <button
+            type="button"
+            className={styles.fullscreenExit}
+            onClick={() => {
+              void document.exitFullscreen?.().catch(() => {})
+            }}
+          >
+            {t('reels.exitFullscreen')}
+          </button>
+        ) : null}
       </div>
     </section>
   )
+}
+
+/** Window size for sizing the card from the media's own aspect. */
+function useViewport(): { width: number; height: number } {
+  const [size, setSize] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }))
+  useEffect(() => {
+    const onResize = () => setSize({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return size
+}
+
+function useFullscreen(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [fullscreen, setFullscreen] = useState(false)
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === ref.current)
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [ref])
+  return fullscreen
+}
+
+/**
+ * The picture's box. A portrait clip keeps a phone width; a landscape clip is
+ * as wide as the window allows at its own ratio; fullscreen gives it the whole
+ * display and letterboxes the rest.
+ */
+function frameSize(
+  aspect: number,
+  viewport: { width: number; height: number },
+  fullscreen: boolean,
+): { width: number; height: number } {
+  const margin = fullscreen ? 0 : 48
+  const maxHeight = Math.max(200, viewport.height - margin)
+  const maxWidth = fullscreen ? viewport.width : Math.min(viewport.width * 0.94, 1500)
+  let width = Math.min(maxWidth, maxHeight * aspect)
+  if (!fullscreen && aspect < 1) width = Math.min(width, 460)
+  return { width: Math.round(width), height: Math.round(width / aspect) }
 }
