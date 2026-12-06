@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 
 import { navigate, Link } from '../../app/router'
 import {
@@ -210,6 +210,13 @@ export function WatchPage({ id }: { id: string }) {
   }, [playback.playback, playback.status])
   const source = playback.status === 'ready' ? playback.playback : lastReady
 
+  // A media error the element reports after it started (a dropped connection, a
+  // codec the decoder refuses mid-file) is not visible to the playback poller.
+  // It is caught twice: the hook watches the element, and this flag watches the
+  // element React owns, so the error panel cannot be lost to a handler that was
+  // re-attached a moment earlier.
+  const [runtimeFailed, setRuntimeFailed] = useState(false)
+
   const video = useVideoElement({
     playback: source,
     startAt: resumeAt,
@@ -228,8 +235,14 @@ export function WatchPage({ id }: { id: string }) {
     if (playback.status === 'ready') video.setRate(rate)
   }, [playback.status, rate, video])
 
+  // Playing again after an error clears the flag, so a retry that works does not
+  // leave the panel on top of the picture.
+  useEffect(() => {
+    if (video.state.playing) setRuntimeFailed(false)
+  }, [video.state.playing])
+
   const ready = Boolean(source?.url) && playback.status !== 'failed'
-  const failed = playback.status === 'failed' || video.state.failed
+  const failed = playback.status === 'failed' || video.state.failed || runtimeFailed
   const preparing = playback.status === 'preparing'
   const externalUrl = source?.url ? absoluteUrl(source.url) : null
 
@@ -365,6 +378,11 @@ export function WatchPage({ id }: { id: string }) {
               showControls()
             }}
             onDoubleClick={video.requestFullscreen}
+            onError={(event: SyntheticEvent<HTMLVideoElement>) => {
+              // Detaching a source (navigation, episode switch) also fires
+              // `error`; only a failure on a real source is the user's problem.
+              if (event.currentTarget.getAttribute('src')) setRuntimeFailed(true)
+            }}
           />
         ) : null}
 
@@ -417,6 +435,31 @@ export function WatchPage({ id }: { id: string }) {
                     : t('player.preparing')}
                 </p>
                 {audio != null ? <p className={styles.sub}>{t('player.audioHint')}</p> : null}
+                {/* The one-shot compatible fallback replaces the error with a
+                    spinner while it repackages. Keep a way out on screen: a
+                    failed element must always leave the user an action. */}
+                {autoSwitched.current ? (
+                  <div className={styles.statusActions}>
+                    <Button variant="ghost" icon="refresh" onClick={playback.retry}>
+                      {t('player.retry')}
+                    </Button>
+                    {externalUrl ? (
+                      <Button
+                        variant="ghost"
+                        icon="external"
+                        onClick={() =>
+                          window.open(
+                            externalUrl,
+                            '_blank',
+                            'noopener,noreferrer',
+                          )
+                        }
+                      >
+                        {t('player.openExternal')}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
               </>
             )}
           </div>
