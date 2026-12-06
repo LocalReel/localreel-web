@@ -1,7 +1,7 @@
 {
   "name": "localreel-web",
   "private": true,
-  "version": "0.5.15",
+  "version": "0.5.16",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -19,7 +19,8 @@
     "test:watch": "node scripts/browser-resume-mock.mjs --watch",
     "test:admin": "node scripts/browser-admin-mock.mjs",
     "test:hls": "node scripts/browser-resume-mock.mjs --hls",
-    "test:player": "node scripts/browser-player-menu.mjs"
+    "test:player": "node scripts/browser-player-menu.mjs",
+    "test:reels-empty": "node scripts/browser-reels-empty.mjs"
   },
   "dependencies": {
     "hls.js": "^1.5.20",
