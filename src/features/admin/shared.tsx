@@ -5,9 +5,8 @@ import type { AdminHealth, PluginState } from '../../data/types'
 import { useT, type TranslationKey } from '../../i18n'
 import { apiErrorText } from '../../i18n/api-error'
 import type { BadgeTone } from '../../ui/Badge'
-import type { ButtonSize, ButtonVariant } from '../../ui/Button'
+import { buttonClass } from '../../ui/Button'
 import { Icon } from '../../ui/Icons'
-import buttonStyles from '../../ui/Button.module.css'
 import styles from './Admin.module.css'
 
 /**
@@ -20,12 +19,7 @@ import styles from './Admin.module.css'
  */
 
 /** The classes of a `Button`, for an anchor that must look like one. */
-export function buttonClass(
-  variant: ButtonVariant = 'secondary',
-  size: ButtonSize = 'md',
-): string {
-  return [buttonStyles.base, buttonStyles[variant], buttonStyles[size]].join(' ')
-}
+export { buttonClass }
 
 export interface ActionRunner {
   /** Identifier of the write in flight, so a row can show its own spinner. */
