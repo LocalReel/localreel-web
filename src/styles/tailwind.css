@@ -1,0 +1,59 @@
+/*
+ * Tailwind v4, deliberately without Preflight.
+ *
+ * Every page is still styled by hand-written CSS Modules, and Preflight's
+ * element-level reset would reflow all of them at once (headings lose their
+ * scale, buttons lose their padding, margins collapse). So this file brings in
+ * the theme and the utilities only, and the reset stays in `base.css`, which
+ * now sits in the same `@layer base` Preflight would have used.
+ *
+ * Declaring the layer order once, here, is what lets a utility beat a bare
+ * element selector: unlayered rules always win over layered ones, so `base.css`
+ * must be layered for `bg-primary` to reach a plain `<button>`.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
+
+/*
+ * shadcn/ui reads these names. Each one is an alias onto a LocalReel token, so a
+ * component never carries a colour of its own and switching `data-theme` or
+ * `data-accent` moves all of them at once.
+ *
+ * `accent` here is shadcn's meaning — the hover surface — not the brand accent,
+ * which is `primary`.
+ */
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--bg-raised);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--bg-raised);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-ink);
+  --color-secondary: var(--bg-active);
+  --color-secondary-foreground: var(--fg);
+  --color-muted: var(--bg-hover);
+  --color-muted-foreground: var(--fg-muted);
+  --color-accent: var(--bg-hover);
+  --color-accent-foreground: var(--fg);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--fg-inverse);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--accent);
+  --color-liked: var(--liked);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+}
+
+/*
+ * The remaining scales (`--text-*`, `--leading-*`, `--radius-*`, `--font-*`)
+ * deliberately keep their tokens.css names. Tailwind defines the same custom
+ * properties in `@layer theme`, while tokens.css declares them unlayered, and an
+ * unlayered declaration outranks a layered one — so the house scale is what
+ * `text-sm`, `rounded-md` and `font-sans` resolve to, with no second copy.
+ */

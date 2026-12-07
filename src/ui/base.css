@@ -1,5 +1,12 @@
-/* Global reset and element defaults. Everything here is token-driven. */
-
+/*
+ * Global reset and element defaults. Everything here is token-driven.
+ *
+ * It lives in `@layer base` so a Tailwind utility can override an element
+ * default. Unlayered rules win over every layer, so leaving these bare would
+ * make `base.css` beat `bg-primary` on a plain `<button>` — see
+ * `src/styles/tailwind.css`.
+ */
+@layer base {
 *,
 *::before,
 *::after {
@@ -228,4 +235,5 @@ input[type='file']::file-selector-button:hover {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
 }
