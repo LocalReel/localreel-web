@@ -86,6 +86,7 @@
   --brand-word: 1.6rem;
   --brand-mark: 1.1rem;
   --brand-mobile: 1.25rem;
+  --brand-display: clamp(2.5rem, 7vw, 3.25rem);
 
   --row-h: 2.75rem;
   --card-gap: var(--space-4);

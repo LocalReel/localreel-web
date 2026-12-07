@@ -4,7 +4,6 @@ import { Icon } from '../../ui/Icons'
 import { Button } from '../../ui/Button'
 import { Spinner } from '../../ui/Spinner'
 import { useT } from '../../i18n'
-import styles from './Share.module.css'
 
 export interface PublicShare {
   title: string
@@ -74,24 +73,24 @@ export function PublicSharePage({ token }: { token: string }) {
   }, [token, attempt])
 
   return (
-    <main className={styles.page}>
-      <div className={styles.frame}>
-        <header className={styles.head}>
-          <span className={styles.kicker}>{t('home.kicker')}</span>
-          <span className={styles.brand}>LocalReel</span>
+    <main className="grid min-h-dvh place-items-center bg-[color:var(--bg)] p-6 text-[color:var(--fg)] max-[40rem]:p-3">
+      <div className="grid w-[min(64rem,100%)] gap-4">
+        <header className="flex items-baseline gap-3">
+          <span className="text-2xs font-semibold tracking-[0.14em] text-[color:var(--accent)] uppercase">{t('home.kicker')}</span>
+          <span className="font-[family-name:var(--font-display)] text-lg tracking-[-0.02em]">LocalReel</span>
         </header>
 
         {state.phase === 'loading' ? (
-          <div className={styles.center}>
+          <div className="grid min-h-48 place-items-center">
             <Spinner />
           </div>
         ) : state.phase === 'gone' ? (
-          <div className={styles.notice}>
+          <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-4 text-sm text-[color:var(--fg-muted)]">
             <Icon name="alert" size={18} />
             <p>{t('share.gone')}</p>
           </div>
         ) : state.phase === 'error' ? (
-          <div className={styles.notice}>
+          <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-4 text-sm text-[color:var(--fg-muted)]">
             <Icon name="alert" size={18} />
             <p>{t('share.error')}</p>
             <Button variant="secondary" icon="refresh" onClick={reload}>
@@ -101,7 +100,7 @@ export function PublicSharePage({ token }: { token: string }) {
         ) : (
           <>
             {mediaFailed ? (
-              <div className={styles.notice}>
+              <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-4 text-sm text-[color:var(--fg-muted)]">
                 <Icon name="alert" size={18} />
                 <p>{t('share.playbackFailed')}</p>
                 <Button variant="secondary" icon="refresh" onClick={reload}>
@@ -110,7 +109,7 @@ export function PublicSharePage({ token }: { token: string }) {
               </div>
             ) : (
               <video
-                className={styles.video}
+                className="w-full max-h-[72dvh] rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--media-void)]"
                 src={state.share.stream}
                 controls
                 playsInline
@@ -122,13 +121,13 @@ export function PublicSharePage({ token }: { token: string }) {
                 onError={() => setMediaFailed(true)}
               />
             )}
-            <div className={styles.meta}>
-              <h1 className={styles.title}>
+            <div className="grid gap-1">
+              <h1 className="font-[family-name:var(--font-display)] text-xl leading-[var(--leading-tight)] font-medium max-[40rem]:text-lg">
                 {state.share.series_title && state.share.episode
                   ? `${state.share.series_title} · ${t('library.episode', { number: state.share.episode })}`
                   : state.share.title}
               </h1>
-              <p className={styles.sub}>
+              <p className="font-[family-name:var(--font-mono)] text-xs text-[color:var(--fg-muted)]">
                 {state.share.width && state.share.height
                   ? `${state.share.width}×${state.share.height}`
                   : null}
@@ -137,7 +136,7 @@ export function PublicSharePage({ token }: { token: string }) {
                   : null}
               </p>
               {state.share.download ? (
-                <a className={styles.download} href={state.share.download}>
+                <a className="mt-2 inline-flex items-center gap-1 justify-self-start rounded-[var(--radius-pill)] border border-[color:var(--line-strong)] px-[0.7rem] py-[0.3rem] text-xs text-[color:var(--fg-muted)] hover:border-[color:var(--fg-faint)] hover:text-[color:var(--fg)]" href={state.share.download}>
                   <Icon name="download" size={14} />
                   {t('share.download')}
                 </a>
@@ -146,7 +145,7 @@ export function PublicSharePage({ token }: { token: string }) {
           </>
         )}
 
-        <footer className={styles.foot}>{t('share.footer')}</footer>
+        <footer className="text-2xs text-[color:var(--fg-faint)]">{t('share.footer')}</footer>
       </div>
     </main>
   )

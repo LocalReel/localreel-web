@@ -15,7 +15,6 @@ import { Button } from '../../ui/Button'
 import { TextField } from '../../ui/Field'
 import { Icon } from '../../ui/Icons'
 import { Spinner } from '../../ui/Spinner'
-import styles from './Auth.module.css'
 import { AuthContext, type SessionUser } from './context'
 
 type Phase = 'loading' | 'setup' | 'login' | 'ready'
@@ -105,21 +104,21 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <main className={styles.screen}>
-      <div className={styles.shell}>
-        <div className={styles.brand}>
-          <p className={styles.kicker}>{t('auth.kicker')}</p>
-          <h1 className={styles.wordmark}>LocalReel</h1>
-          <p className={styles.lede}>
+    <main className="grid min-h-dvh place-items-center p-6 [background:radial-gradient(120%_80%_at_50%_-10%,color-mix(in_oklab,var(--accent)_9%,transparent),transparent_60%),var(--bg)]">
+      <div className="grid w-[min(26rem,100%)] gap-8">
+        <div className="grid gap-1">
+          <p className="text-xs tracking-[var(--tracking-kicker)] text-[color:var(--accent)] uppercase">{t('auth.kicker')}</p>
+          <h1 className="font-[family-name:var(--font-display)] text-[length:var(--brand-display)] leading-none font-medium tracking-[-0.03em]">LocalReel</h1>
+          <p className="max-w-[34ch] text-sm leading-[var(--leading-relaxed)] text-[color:var(--fg-muted)]">
             {t(phase === 'setup' ? 'auth.setup.subtitle' : 'auth.login.subtitle')}
           </p>
         </div>
 
-        <section className={styles.card} aria-live="polite">
+        <section className="grid gap-4 rounded-[var(--radius-lg)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-6 shadow-[var(--shadow-2)]" aria-live="polite">
           {phase === 'loading' ? (
-            <div className={styles.foot}>
+            <div className="flex items-center justify-between gap-3">
               <Spinner />
-              <span className={styles.hint}>{t('auth.loading')}</span>
+              <span className="text-xs text-[color:var(--fg-faint)]">{t('auth.loading')}</span>
             </div>
           ) : (
             <AccountForm
@@ -133,10 +132,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
             />
           )}
 
-          <div className={styles.foot}>
+          <div className="mt-1 flex items-center justify-between gap-3">
             <button
               type="button"
-              className={styles.hint}
+              className="flex items-center gap-1 text-xs text-[color:var(--fg-faint)]"
               onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}
             >
               <Icon name="globe" size={13} /> {lang === 'zh' ? 'English' : '中文'}
@@ -192,14 +191,14 @@ function AccountForm({
   return (
     <>
       <header>
-        <h2 className={styles.title}>
+        <h2 className="text-lg font-semibold">
           {t(mode === 'setup' ? 'auth.setup.title' : 'auth.login.title')}
         </h2>
       </header>
 
-      {problem ? <p className={styles.problem}>{problem}</p> : null}
+      {problem ? <p className="rounded-[var(--radius-sm)] bg-[color:var(--danger-soft)] px-4 py-3 text-sm text-[color:var(--danger)]">{problem}</p> : null}
 
-      <form className={styles.form} onSubmit={event => void submit(event)}>
+      <form className="mt-2 grid gap-4" onSubmit={event => void submit(event)}>
         <TextField
           label={t('auth.field.username')}
           autoComplete="username"
@@ -225,7 +224,7 @@ function AccountForm({
           />
         ) : null}
 
-        <Button type="submit" variant="primary" size="lg" loading={busy} className={styles.submit}>
+        <Button type="submit" variant="primary" size="lg" loading={busy} block>
           {busy
             ? t('auth.action.working')
             : t(mode === 'setup' ? 'auth.action.setup' : 'auth.action.signIn')}
