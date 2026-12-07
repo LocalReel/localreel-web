@@ -83,6 +83,10 @@
   --z-toast: 110;
   --z-skip-link: 120;
 
+  --brand-word: 1.6rem;
+  --brand-mark: 1.1rem;
+  --brand-mobile: 1.25rem;
+
   --row-h: 2.75rem;
   --card-gap: var(--space-4);
 

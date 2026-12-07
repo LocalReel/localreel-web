@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
 import { adminTabs, primaryNav, type NavItem } from './nav'
 import { navigate, Link } from './router'
@@ -13,6 +13,20 @@ import styles from './Shell.module.css'
 /** The chrome every non-immersive page shares. */
 export function Shell({ match, children }: { match: RouteMatch; children: ReactNode }) {
   const t = useT()
+
+  // The desktop shell hides the OS title bar, so the app has to draw one and
+  // say where a window may be dragged from. Detected here rather than injected,
+  // because the same bundle is served to both: `data-shell` is what the
+  // stylesheet keys on, and it is the only thing the desktop build adds.
+  useEffect(() => {
+    if (!/Electron/i.test(navigator.userAgent)) return
+    const root = document.documentElement
+    root.dataset.shell = 'desktop'
+    return () => {
+      delete root.dataset.shell
+    }
+  }, [])
+
   return (
     <div className={styles.app}>
       <a className="skip-link" href="#main">

@@ -203,7 +203,7 @@ input[type='file']::file-selector-button:hover {
   position: absolute;
   left: var(--space-4);
   top: var(--space-2);
-  z-index: 100;
+  z-index: var(--z-skip-link);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--accent);

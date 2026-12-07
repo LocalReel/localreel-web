@@ -45,7 +45,7 @@ export function HomePage() {
   if (broken) {
     return (
       <>
-        <PageHeader kicker={t('home.kicker')} title={t('home.title')} />
+        <PageHeader title={t('home.title')} />
         <Empty
           title={t('common.error')}
           body={
@@ -73,7 +73,7 @@ export function HomePage() {
   if (emptyLibrary) {
     return (
       <>
-        <PageHeader kicker={t('home.kicker')} title={t('home.title')} note={t('home.empty.body')} />
+        <PageHeader title={t('home.title')} note={t('home.empty.body')} />
         <Empty
           title={t('home.empty.title')}
           body={t('home.empty.body')}
@@ -92,7 +92,6 @@ export function HomePage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        kicker={t('home.kicker')}
         title={t('home.title')}
         note={t('home.subtitle')}
         actions={
