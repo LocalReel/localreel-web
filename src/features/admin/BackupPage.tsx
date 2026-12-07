@@ -192,7 +192,7 @@ export function BackupPage() {
               </p>
               {report.warnings.length > 0 ? (
                 <div className={styles.warnings}>
-                  <p className={styles.choiceLabel}>{t('backup.warnings')}</p>
+                  <p className="text-sm font-medium text-[color:var(--fg-muted)]">{t('backup.warnings')}</p>
                   <ul>
                     {report.warnings.map(warning => (
                       <li key={warning} className={styles.warning}>

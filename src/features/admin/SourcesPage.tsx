@@ -182,7 +182,7 @@ export function SourcesPage() {
         source.kind === 'local' || source.kind === 'hls' ? (
           <span>{t(source.kind === 'local' ? 'sources.kind.local' : 'sources.kind.hls')}</span>
         ) : (
-          <span className={styles.mono}>{source.kind}</span>
+          <span className="font-[family-name:var(--font-mono)] text-xs [overflow-wrap:anywhere]">{source.kind}</span>
         ),
     },
     {

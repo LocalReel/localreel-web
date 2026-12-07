@@ -57,66 +57,14 @@
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
 }
 
-.tile {
-  display: grid;
-  align-content: start;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-4);
-  border: var(--line-hair) solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-}
 
-.tileLabel {
-  color: var(--fg-faint);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 
-.tileValue {
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: var(--leading-tight);
-  overflow-wrap: anywhere;
-}
 
-.tile[data-tone='success'] .tileValue {
-  color: var(--success);
-}
 
-.tile[data-tone='warning'] .tileValue {
-  color: var(--warning);
-}
 
-.tile[data-tone='danger'] .tileValue {
-  color: var(--danger);
-}
 
-.tileNote {
-  color: var(--fg-muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-  overflow-wrap: anywhere;
-}
 
-.tileAlert {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1);
-  color: var(--warning);
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-}
 
-.tileAlert svg {
-  flex: 0 0 auto;
-  margin-top: 0.1rem;
-}
 
 /* ---- read-only facts -------------------------------------------------- */
 
@@ -148,37 +96,10 @@
   overflow-wrap: anywhere;
 }
 
-.facts {
-  display: grid;
-  gap: var(--space-3);
-}
 
-.fact {
-  display: grid;
-  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: var(--line-hair) solid var(--line);
-}
 
-.fact:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
 
-.factLabel {
-  color: var(--fg-faint);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 
-.factValue {
-  min-width: 0;
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
 
 /* ---- inline forms ----------------------------------------------------- */
 
@@ -262,80 +183,18 @@
 
 /* ---- notes and errors ------------------------------------------------- */
 
-.notice {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: var(--line-hair) solid color-mix(in oklab, var(--danger) 35%, transparent);
-  border-radius: var(--radius-sm);
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
 
 /* Keep the notice off the next block without adding a trailing gap of its own
    when it closes a panel. */
-.notice:not(:last-child) {
-  margin-bottom: var(--space-4);
-}
 
-.stack > .notice,
-.formError > .notice {
-  margin-bottom: 0;
-}
 
-.noticeRow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
 
-.noticeRow svg {
-  flex: 0 0 auto;
-  margin-top: 0.1rem;
-}
 
-.noticeRow p {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 
-.noticeClose {
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-left: auto;
-  border-radius: var(--radius-xs);
-  color: inherit;
-}
 
-.noticeClose:hover {
-  background: var(--bg-hover);
-}
 
-.diagnostics {
-  font-size: var(--text-xs);
-}
 
-.diagnostics summary {
-  color: inherit;
-  cursor: pointer;
-}
 
-.diagnostics pre {
-  margin-top: var(--space-2);
-  max-height: 14rem;
-  padding: var(--space-2) var(--space-3);
-  overflow: auto;
-  border-radius: var(--radius-xs);
-  background: var(--bg-sunken);
-  color: var(--fg-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 
 .ok {
   padding: var(--space-2) var(--space-3);
@@ -358,11 +217,6 @@
   line-height: var(--leading-normal);
 }
 
-.mono {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  overflow-wrap: anywhere;
-}
 
 /* ---- tables ----------------------------------------------------------- */
 
@@ -666,59 +520,13 @@
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
 }
 
-.choiceGroup {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
 
-.choiceLabel {
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
 
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
 
-.choice {
-  min-height: 2.25rem;
-  padding: 0 var(--space-3);
-  border: var(--line-hair) solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-raised);
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
-  transition:
-    border-color var(--dur-fast) var(--ease),
-    background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
-}
 
-.choice:hover {
-  border-color: var(--fg-faint);
-  color: var(--fg);
-}
 
-.choice[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 500;
-}
 
-.choiceHint {
-  color: var(--fg-faint);
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-}
 
-.choiceGroup + .choiceGroup {
-  margin-top: 0;
-}
 
 /* ---- file inputs (styled as buttons, labelled by their wrapper) -------- */
 
@@ -797,15 +605,6 @@
 
   .tiles {
     grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  }
-
-  .tileValue {
-    font-size: var(--text-xl);
-  }
-
-  .fact {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
   }
 
   .uriCell {
