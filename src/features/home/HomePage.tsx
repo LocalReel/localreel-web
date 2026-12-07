@@ -13,7 +13,6 @@ import { PageHeader, SectionTitle } from '../../ui/PageHeader'
 import { CardBadge, CardMeta, PlayedBar, PosterFrame } from '../../components/cards'
 import { CardGrid, CardRail, MediaCard, SeriesCard } from '../library/Cards'
 import { useProgressIndex } from '../library/useProgress'
-import styles from './Home.module.css'
 
 /**
  * Landing surface: keep watching, then shows, then what is new.
@@ -90,7 +89,7 @@ export function HomePage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className="block">
       <PageHeader
         title={t('home.title')}
         note={t('home.subtitle')}
@@ -119,7 +118,7 @@ export function HomePage() {
           <SectionTitle
             title={<span id="shows-heading">{t('home.shows')}</span>}
             action={
-              <Link to="/library" className={styles.railSub}>
+              <Link to="/library" className="overflow-hidden text-xs leading-[var(--leading-normal)] text-[color:var(--fg-faint)] text-ellipsis whitespace-nowrap">
                 {t('home.viewAll')}
               </Link>
             }
@@ -143,10 +142,10 @@ export function HomePage() {
         </section>
       ) : null}
 
-      <section className={styles.promo} aria-label={t('home.reelsCta')}>
-        <div className={styles.promoText}>
-          <p className={styles.promoTitle}>{t('home.reelsCta')}</p>
-          <p className={styles.promoNote}>{t('home.reelsHint')}</p>
+      <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[color:var(--line)] p-6 [background:radial-gradient(120%_140%_at_100%_0%,color-mix(in_oklab,var(--accent)_12%,transparent),transparent_55%),var(--bg-raised)]" aria-label={t('home.reelsCta')}>
+        <div className="grid gap-1">
+          <p className="font-[family-name:var(--font-display)] text-xl leading-[var(--leading-normal)] font-medium">{t('home.reelsCta')}</p>
+          <p className="text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('home.reelsHint')}</p>
         </div>
         <Link to="/reels">
           <Button variant="primary" icon="play">

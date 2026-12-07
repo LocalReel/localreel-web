@@ -14,7 +14,6 @@ import { Spinner } from '../../ui/Spinner'
 import { MediaCard, SeriesCard } from './Cards'
 import { CardGrid } from './Cards'
 import { useProgressIndex } from './useProgress'
-import styles from './Library.module.css'
 
 const PAGE_SIZE = 60
 
@@ -185,8 +184,8 @@ export function LibraryPage() {
         }
       />
 
-      <div className={styles.toolbar}>
-        <div className={styles.search}>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div className="flex h-[2.375rem] flex-1 basis-72 items-center gap-2 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] px-3 text-[color:var(--fg-faint)] focus-within:border-[color:var(--accent-quiet)]">
           <Icon name="search" size={16} />
           <input
             id="library-search"
@@ -195,12 +194,13 @@ export function LibraryPage() {
             value={draft}
             placeholder={t('library.search')}
             aria-label={t('library.search')}
+            className="min-w-0 flex-1 border-0 bg-transparent text-sm leading-[var(--leading-normal)] text-[color:var(--fg)] outline-none placeholder:text-[color:var(--fg-faint)]"
             onChange={event => setDraft(event.target.value)}
           />
           {draft ? (
             <button
               type="button"
-              className={styles.clear}
+              className="grid size-6 place-items-center rounded-[var(--radius-xs)] text-[color:var(--fg-faint)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--fg)]"
               aria-label={t('common.close')}
               onClick={() => setDraft('')}
             >
@@ -261,7 +261,7 @@ export function LibraryPage() {
 
             <button
               type="button"
-              className={styles.toggle}
+              className="inline-flex min-h-[2.375rem] items-center gap-2 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] px-3 text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)] aria-pressed:border-[color:var(--accent-quiet)] aria-pressed:text-[color:var(--accent)]"
               aria-pressed={includeArchived}
               onClick={() => setArchivedParam(includeArchived ? null : '1')}
             >
@@ -287,7 +287,7 @@ export function LibraryPage() {
           ) : null}
 
           {series.loading && !series.data ? (
-            <div className={styles.state}>
+            <div className="grid place-items-center gap-2 py-16 text-center text-[color:var(--fg-muted)]">
               <Spinner large />
               <p>{t('common.loading')}</p>
             </div>
@@ -342,7 +342,7 @@ export function LibraryPage() {
       ) : null}
 
       {first.error && first.data ? (
-        <div className={styles.more}>
+        <div className="mt-8 flex justify-center">
           <Button variant="secondary" icon="refresh" onClick={() => first.reload()}>
             {t('library.refreshFailed')}
           </Button>
@@ -350,7 +350,7 @@ export function LibraryPage() {
       ) : null}
 
       {first.loading && !first.data ? (
-        <div className={styles.state}>
+        <div className="grid place-items-center gap-2 py-16 text-center text-[color:var(--fg-muted)]">
           <Spinner large />
           <p>{t('common.loading')}</p>
         </div>
@@ -393,7 +393,7 @@ export function LibraryPage() {
       ) : null}
 
       {hasMore && items.length > 0 ? (
-        <div className={styles.more}>
+        <div className="mt-8 flex justify-center">
           <Button variant="secondary" loading={loadingMore} onClick={() => void loadMore()}>
             {loadingMore ? t('library.loadingMore') : t('library.loadMore')}
           </Button>
