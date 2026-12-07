@@ -1,10 +1,9 @@
-import { StrictMode } from 'react'
+import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import App from './app/App'
 import { ErrorBoundary } from './app/ErrorBoundary'
 import { SettingsProvider } from './app/settings'
-import SpikePage from './dev/SpikePage'
 import { AuthGate } from './features/auth/AuthGate'
 import { PublicSharePage } from './features/share/PublicSharePage'
 import { adoptCspNonce } from './lib/csp'
@@ -30,14 +29,28 @@ if (!root) throw new Error('#root is missing from index.html')
 // through the authentication gate: one page, one endpoint, nothing to sign in.
 const shareToken = window.location.pathname.match(/^\/s\/([^/]+)\/?$/)?.[1]
 
-// The component-stack probe. Temporary: it exists to prove the framework under
-// the nonce policy and goes away with `src/dev/SpikePage.tsx`.
-const spike = window.location.pathname === '/__ui'
+// The component catalogue, at `/__ui`.
+//
+// Development only, and not only by convention: `import.meta.env.DEV` is a
+// literal `false` in a production build, so the branch is dead code and the
+// page is never emitted into the bundle the server embeds. The check is on the
+// import, not on the render, which is what makes that true.
+//
+// `VITE_CATALOGUE=1` builds a bundle that still has it, which is how the CSP
+// acceptance run exercises every component under the real policy — a dev server
+// has no CSP, so it cannot answer that question.
+const showCatalogue =
+  (import.meta.env.DEV || import.meta.env.VITE_CATALOGUE === '1') &&
+  window.location.pathname === '/__ui'
+
+const DevCatalogue = showCatalogue ? lazy(() => import('./dev/SpikePage')) : null
 
 createRoot(root).render(
   <StrictMode>
-    {spike ? (
-      <SpikePage />
+    {DevCatalogue ? (
+      <Suspense fallback={null}>
+        <DevCatalogue />
+      </Suspense>
     ) : (
       <SettingsProvider>
         <ToastProvider>
