@@ -364,9 +364,11 @@ export function WatchPage({ id }: { id: string }) {
   }
 
   return (
-    <div className={styles.stage} data-theme="dark" data-accent={accent}>
+    <main className={styles.stage} data-theme="dark" data-accent={accent}>
       <header className={styles.top}>
-        <Link to="/library" className={styles.backButton} aria-label={t('player.back')}>
+        {/* The visible text names the link; a second, different `aria-label`
+            made the accessible name disagree with what is on screen. */}
+        <Link to="/library" className={styles.backButton}>
           <Icon name="chevron-left" size={16} />
           {t('reels.backToLibrary')}
         </Link>
@@ -837,6 +839,6 @@ export function WatchPage({ id }: { id: string }) {
         open={shareOpen}
         onClose={() => setShareOpen(false)}
       />
-    </div>
+    </main>
   )
 }

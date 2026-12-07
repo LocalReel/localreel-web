@@ -127,7 +127,7 @@ export function ReelsPage() {
   return (
     // The feed is always dark; pin the palette so the controls are not painted
     // with a light theme's near-black `--fg` on top of black picture.
-    <div data-theme="dark" data-accent={accent}>
+    <main data-theme="dark" data-accent={accent}>
       <div className={styles.top}>
         <Link to="/library" className={styles.back}>
           <Icon name="chevron-left" size={15} />
@@ -170,7 +170,7 @@ export function ReelsPage() {
           )
         })}
       </div>
-    </div>
+    </main>
   )
 }
 

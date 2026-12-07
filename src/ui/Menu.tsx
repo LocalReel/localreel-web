@@ -53,7 +53,11 @@ export function Menu({
     <DropdownMenuPrimitive.Root>
       <DropdownMenuPrimitive.Trigger
         className={className}
-        aria-label={label}
+        // An icon-only trigger has no text of its own, so it needs the label.
+        // A custom trigger usually does have text, and a label that disagrees
+        // with that text is a WCAG 2.5.3 mismatch: voice control says what it
+        // sees, so the visible words must be part of the accessible name.
+        {...(trigger ? {} : { 'aria-label': label })}
         title={label}
         type="button"
       >

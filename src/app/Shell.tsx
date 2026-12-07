@@ -57,13 +57,20 @@ function Sidebar({ match }: { match: RouteMatch }) {
 
   return (
     <aside className={styles.rail} aria-label={t('nav.primary')}>
-      <Link to="/" className={styles.brand} aria-label="LocalReel">
+      {/* No `aria-label`: a link whose name is its own text is the one case
+          where letting the content speak is both simpler and correct. A
+          hand-written label here said "LocalReel" while the link visibly read
+          "Screening room LocalReel", which is a WCAG 2.5.3 mismatch — someone
+          using voice control says what they see, and it did not match. */}
+      <Link to="/" className={styles.brand}>
         <span className={styles.brandKicker}>{t('home.kicker')}</span>
         <span className={styles.brandWord}>LocalReel</span>
-        {/* Shown instead of the wordmark when the rail collapses to icons. */}
+        {/* Shown instead of the wordmark when the rail collapses to icons. The
+            hidden word keeps the name meaningful in that state too. */}
         <span className={styles.brandMark} aria-hidden="true">
           LR
         </span>
+        <span className="sr-only">LocalReel</span>
       </Link>
 
       <nav className={styles.nav}>
@@ -160,10 +167,10 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
       align="right"
       trigger={
         compact ? (
-          <span className={styles.avatar}>{initial}</span>
+          <span className={styles.avatar} aria-hidden="true">{initial}</span>
         ) : (
           <>
-            <span className={styles.avatar}>{initial}</span>
+            <span className={styles.avatar} aria-hidden="true">{initial}</span>
             <span className={styles.accountText}>
               <span className={styles.accountName}>{user.username}</span>
               <span className={styles.accountRole}>
