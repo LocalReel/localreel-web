@@ -28,6 +28,17 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '@/components/ui/toast'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { ToastProvider as AppToastProvider, useToast } from '@/ui/Feedback'
+
+/** The app's own toast context, exercised the way a page exercises it. */
+function AppToastProbe() {
+  const toast = useToast()
+  return (
+    <Button data-spike="app-toast" variant="outline" onClick={() => toast.push('From useToast', 'success')}>
+      <Sparkles /> App toast
+    </Button>
+  )
+}
 
 /**
  * The CSP spike surface, served at `/__ui` from a production build.
@@ -72,6 +83,9 @@ export default function SpikePage() {
               <Button data-spike="toast" onClick={() => setToastOpen(true)}>
                 <Sparkles /> Toast
               </Button>
+              <AppToastProvider>
+                <AppToastProbe />
+              </AppToastProvider>
             </div>
           </header>
 

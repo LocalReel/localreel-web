@@ -9,11 +9,17 @@ import {
   type ReactNode,
 } from 'react'
 
+import {
+  Toast,
+  ToastClose,
+  ToastProvider as RadixToastProvider,
+  ToastViewport,
+} from '@/components/ui/toast'
+
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { Icon } from './Icons'
 import { useT } from '../i18n'
-import styles from './primitives.module.css'
 
 // --- toasts ----------------------------------------------------------------
 
@@ -31,6 +37,17 @@ interface ToastValue {
 
 const ToastContext = createContext<ToastValue | null>(null)
 
+/** How long a toast stays up. Radix pauses the timer while it is hovered. */
+const TOAST_DURATION_MS = 4200
+
+/**
+ * Toasts, on Radix.
+ *
+ * The public API is unchanged (`push(message, tone)`), but the announcement,
+ * the pause-on-hover, the swipe-to-dismiss and the live region are Radix's
+ * rather than ours. That matters under the CSP: Radix's toast inserts no
+ * stylesheet, which is exactly why it replaced Sonner (see `lib/csp.ts`).
+ */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<ToastEntry[]>([])
   const nextId = useRef(1)
@@ -38,27 +55,39 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((message: ReactNode, tone: ToastTone = 'info') => {
     const id = nextId.current++
     setEntries(current => [...current, { id, message, tone }])
-    window.setTimeout(() => {
-      setEntries(current => current.filter(entry => entry.id !== id))
-    }, 4200)
+  }, [])
+
+  const dismiss = useCallback((id: number) => {
+    setEntries(current => current.filter(entry => entry.id !== id))
   }, [])
 
   const value = useMemo(() => ({ push }), [push])
 
   return (
     <ToastContext.Provider value={value}>
-      {children}
-      <div className={styles.toastLayer} role="status" aria-live="polite">
+      <RadixToastProvider swipeDirection="right">
+        {children}
         {entries.map(entry => (
-          <div key={entry.id} className={styles.toast} data-tone={entry.tone}>
-            <Icon
-              name={entry.tone === 'danger' ? 'alert' : entry.tone === 'success' ? 'check' : 'info'}
-              size={16}
-            />
-            <span>{entry.message}</span>
-          </div>
+          <Toast
+            key={entry.id}
+            duration={TOAST_DURATION_MS}
+            variant={entry.tone === 'danger' ? 'destructive' : 'default'}
+            onOpenChange={open => {
+              if (!open) dismiss(entry.id)
+            }}
+          >
+            <span className="flex items-start gap-2">
+              <Icon
+                name={entry.tone === 'danger' ? 'alert' : entry.tone === 'success' ? 'check' : 'info'}
+                size={16}
+              />
+              <span>{entry.message}</span>
+            </span>
+            <ToastClose />
+          </Toast>
         ))}
-      </div>
+        <ToastViewport />
+      </RadixToastProvider>
     </ToastContext.Provider>
   )
 }
