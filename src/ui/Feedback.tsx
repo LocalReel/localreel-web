@@ -16,10 +16,12 @@ import {
   ToastViewport,
 } from '@/components/ui/toast'
 
+import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
+
+import { cn } from '@/lib/utils'
+
 import { Button } from './Button'
-import { Dialog } from './Dialog'
 import { Icon } from './Icons'
-import { useT } from '../i18n'
 
 // --- toasts ----------------------------------------------------------------
 
@@ -121,9 +123,14 @@ const ConfirmContext = createContext<((options: ConfirmOptions) => Promise<boole
  * Requests queue. A second `confirm()` while one dialog is open used to replace
  * the first request, leaving that caller's promise pending forever — a button
  * that never finished loading. The queue answers them one at a time instead.
+ *
+ * It is an `alertdialog`, not a `dialog`: the role tells a screen reader to
+ * announce the question immediately, and it is the role that says "this needs an
+ * answer" rather than "here is some content". Escape still cancels — refusing to
+ * leave a confirmation is a trap, not a safeguard — but an outside click cannot
+ * dismiss it, so the promise never settles by accident.
  */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
-  const t = useT()
   const [queue, setQueue] = useState<ConfirmRequest[]>([])
   const request = queue[0] ?? null
 
@@ -160,35 +167,68 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      <Dialog
-        open={request != null}
-        title={request?.title ?? ''}
-        description={request?.body}
-        onClose={() => settle(false)}
-        dismissible
-        closeLabel={t('common.close')}
-        footer={
-          <>
-            {/* A destructive question puts the caret on "cancel" so a stray
-                Enter does nothing; an ordinary one lands on the action the
-                caller is asking about. */}
-            <Button
-              variant="ghost"
-              onClick={() => settle(false)}
-              {...(request?.danger ? { 'data-dialog-autofocus': '' } : {})}
-            >
-              {request?.cancelLabel}
-            </Button>
-            <Button
-              variant={request?.danger ? 'danger' : 'primary'}
-              onClick={() => settle(true)}
-              {...(request?.danger ? {} : { 'data-dialog-autofocus': '' })}
-            >
-              {request?.confirmLabel}
-            </Button>
-          </>
-        }
-      />
+      <AlertDialogPrimitive.Root open={request != null}>
+        <AlertDialogPrimitive.Portal>
+          <AlertDialogPrimitive.Overlay
+            className={cn(
+              'fixed inset-0 z-[60] bg-[color:var(--scrim)] backdrop-blur-[6px]',
+              'data-[state=open]:animate-in data-[state=open]:fade-in-0',
+              'data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
+              'duration-[var(--dur-base)] ease-[var(--ease)]',
+            )}
+          />
+          <AlertDialogPrimitive.Content
+            className={cn(
+              'fixed top-1/2 left-1/2 z-[60] flex w-[min(calc(100vw-2rem),34rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4',
+              'rounded-[var(--radius-lg)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-5 shadow-[var(--shadow-3)]',
+              'duration-[var(--dur-base)] ease-[var(--ease)]',
+              'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+              'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+            )}
+            onEscapeKeyDown={event => {
+              event.preventDefault()
+              settle(false)
+            }}
+            onOpenAutoFocus={event => {
+              // A destructive question puts the caret on "cancel" so a stray
+              // Enter does nothing; an ordinary one lands on the action the
+              // caller is asking about.
+              if (request?.danger) return
+              const target = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+                '[data-confirm-action]',
+              )
+              if (!target) return
+              event.preventDefault()
+              target.focus()
+            }}
+          >
+            <AlertDialogPrimitive.Title className="text-lg font-semibold">
+              {request?.title ?? ''}
+            </AlertDialogPrimitive.Title>
+            {request?.body ? (
+              <AlertDialogPrimitive.Description className="text-sm leading-[var(--leading-relaxed)] text-[color:var(--fg-muted)]">
+                {request.body}
+              </AlertDialogPrimitive.Description>
+            ) : null}
+            <div className="flex justify-end gap-2">
+              <AlertDialogPrimitive.Cancel asChild>
+                <Button variant="ghost" onClick={() => settle(false)}>
+                  {request?.cancelLabel}
+                </Button>
+              </AlertDialogPrimitive.Cancel>
+              <AlertDialogPrimitive.Action asChild>
+                <Button
+                  variant={request?.danger ? 'danger' : 'primary'}
+                  data-confirm-action=""
+                  onClick={() => settle(true)}
+                >
+                  {request?.confirmLabel}
+                </Button>
+              </AlertDialogPrimitive.Action>
+            </div>
+          </AlertDialogPrimitive.Content>
+        </AlertDialogPrimitive.Portal>
+      </AlertDialogPrimitive.Root>
     </ConfirmContext.Provider>
   )
 }

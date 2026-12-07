@@ -172,7 +172,9 @@ try {
   const clickDialogButton = (label, withinText) =>
     evaluate(
       `(() => {
-        const panels = [...document.querySelectorAll('[role="dialog"]')]
+        // Confirmations are alertdialog, forms and pickers are dialog; a screen
+        // reader treats them differently, so the query must name both.
+        const panels = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')]
         const needle = ${JSON.stringify(withinText ?? null)}
         const panel = needle
           ? panels.find(item => item.innerText.includes(needle))
