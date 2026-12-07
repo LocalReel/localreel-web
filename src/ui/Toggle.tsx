@@ -1,11 +1,11 @@
-import styles from './Toggle.module.css'
+import * as SwitchPrimitive from '@radix-ui/react-switch'
 
 /**
  * A switch for a setting that takes effect immediately.
  *
- * A real button with `role="switch"` instead of a styled checkbox: the settings
- * rows carry their label as text, so the control only needs its accessible name
- * and pressed state, and keyboard behaviour comes for free.
+ * Radix owns the semantics: a real button with `role="switch"` and
+ * `aria-checked`, plus `data-state` for styling. The geometry is the same one
+ * the hand-written control had, expressed with the tokens instead of a module.
  */
 export function Toggle({
   checked,
@@ -17,15 +17,13 @@ export function Toggle({
   label: string
 }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
+    <SwitchPrimitive.Root
+      checked={checked}
+      onCheckedChange={onChange}
       aria-label={label}
-      className={styles.toggle}
-      onClick={() => onChange(!checked)}
+      className="relative inline-flex h-[1.625rem] w-[2.75rem] flex-none items-center rounded-[var(--radius-pill)] bg-[color:var(--bg-active)] shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors duration-[var(--dur-fast)] ease-[var(--ease)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] data-[state=checked]:bg-[color:var(--accent)] data-[state=checked]:shadow-none"
     >
-      <span className={styles.knob} aria-hidden="true" />
-    </button>
+      <SwitchPrimitive.Thumb className="block size-5 translate-x-[3px] rounded-full bg-[color:var(--fg-muted)] transition-transform duration-[var(--dur-fast)] ease-[var(--ease)] data-[state=checked]:translate-x-[1.125rem] data-[state=checked]:bg-[color:var(--accent-ink)]" />
+    </SwitchPrimitive.Root>
   )
 }
