@@ -12,7 +12,7 @@ import { PageHeader } from '../../ui/PageHeader'
 import { Tabs } from '../../ui/Tabs'
 import { Spinner } from '../../ui/Spinner'
 import { MediaCard, SeriesCard } from './Cards'
-import cards from './Cards.module.css'
+import { CardGrid } from './Cards'
 import { useProgressIndex } from './useProgress'
 import styles from './Library.module.css'
 
@@ -320,11 +320,11 @@ export function LibraryPage() {
           ) : null}
 
           {seriesRows.length > 0 ? (
-            <div className={cards.grid}>
+            <CardGrid>
               {seriesRows.map(item => (
                 <SeriesCard key={item.id} series={item} />
               ))}
-            </div>
+            </CardGrid>
           ) : null}
         </>
       ) : (
@@ -385,11 +385,11 @@ export function LibraryPage() {
       ) : null}
 
       {items.length > 0 ? (
-        <div className={cards.grid}>
+        <CardGrid>
           {items.map(media => (
             <MediaCard key={media.id} media={media} progress={progress.get(media.id)} />
           ))}
-        </div>
+        </CardGrid>
       ) : null}
 
       {hasMore && items.length > 0 ? (
