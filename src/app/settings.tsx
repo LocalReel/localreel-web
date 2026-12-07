@@ -86,6 +86,29 @@ export function applySettings(settings: UiSettings): void {
   root.dataset.density = settings.density
   root.dataset.motion = settings.motion
   root.lang = settings.lang === 'zh' ? 'zh-CN' : 'en'
+  describeToShell()
+}
+
+/**
+ * Tell the desktop window what it is wearing.
+ *
+ * The Electron frame and its window buttons are painted by the OS, from colours
+ * the shell was given — they cannot read a CSS variable. So the page, which is
+ * the only thing that knows which theme is active, hands them over. Read from
+ * the computed style rather than from the token names: what matters is the
+ * colour actually in use, including anything an accent rule changed.
+ *
+ * A no-op in a browser, where `window.localreel` does not exist.
+ */
+function describeToShell() {
+  const bridge = (window as { localreel?: { setTheme?: (colors: unknown) => void } }).localreel
+  if (!bridge?.setTheme) return
+  const style = getComputedStyle(document.documentElement)
+  bridge.setTheme({
+    background: style.getPropertyValue('--bg').trim(),
+    foreground: style.getPropertyValue('--fg').trim(),
+    accent: style.getPropertyValue('--accent').trim(),
+  })
 }
 
 export const SETTINGS_AREAS = ['lang', 'theme', 'accent', 'density', 'motion'] as const

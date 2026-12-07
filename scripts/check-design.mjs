@@ -29,6 +29,17 @@ for (const [name, expected] of Object.entries(manifest.files)) {
   if (digest !== expected) problems.push(`modified: ${name}`)
 }
 
+// The faces are binary, so they are absent from the text manifest. A missing one
+// fails quietly at runtime — the wordmark just falls back to a sans face — so
+// check them here, by name, against the stylesheet that references them.
+const fontCss = await readFile(join(vendor, 'css', 'fonts.css'), 'utf8').catch(() => '')
+const faces = [...fontCss.matchAll(/url\('\.\/([^']+\.woff2)'\)/g)].map(match => match[1])
+for (const face of faces) {
+  const file = await readFile(join(vendor, 'css', face)).catch(() => null)
+  if (file === null) problems.push(`missing face: ${face}`)
+  else if (file.length < 1024) problems.push(`truncated face: ${face} (${file.length} bytes)`)
+}
+
 if (problems.length > 0) {
   console.error('vendor/design does not match its manifest:')
   for (const problem of problems) console.error(`  ${problem}`)
@@ -37,5 +48,6 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `vendor/design verified: ${Object.keys(manifest.files).length} files, token hash ${manifest.tokenHash.slice(0, 12)}`,
+  `vendor/design verified: ${Object.keys(manifest.files).length} files, ` +
+    `${faces.length} faces, token hash ${manifest.tokenHash.slice(0, 12)}`,
 )

@@ -14,7 +14,7 @@ import { ConfirmProvider, ToastProvider } from './ui/Feedback'
 // unlayered declaration outranks a layered one, which is what makes the house
 // scale win over Tailwind's defaults of the same name.
 import './styles/tailwind.css'
-import './fonts/fonts.css'
+import '../vendor/design/css/fonts.css'
 import '../vendor/design/css/tokens.css'
 import './ui/base.css'
 
