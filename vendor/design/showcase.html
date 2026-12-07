@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LocalReel design tokens</title>
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: var(--space-8);
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+      }
+      h1 {
+        font-family: var(--font-display);
+        font-size: var(--text-display);
+        margin: 0 0 var(--space-2);
+      }
+      h2 {
+        font-family: var(--font-display);
+        font-size: var(--text-xl);
+        margin: 0 0 var(--space-1);
+      }
+      .meta {
+        color: var(--fg-muted);
+        margin: 0 0 var(--space-4);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+      }
+      .lead {
+        color: var(--fg-muted);
+        max-width: 52rem;
+        margin-bottom: var(--space-8);
+      }
+      .panel {
+        background: var(--bg-raised);
+        color: var(--fg);
+        border: var(--line-hair) solid var(--line);
+        border-radius: var(--radius-lg);
+        padding: var(--space-5);
+        margin-bottom: var(--space-5);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+        gap: var(--space-3);
+      }
+      .cell {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-family: var(--font-mono);
+        font-size: var(--text-2xs);
+        color: var(--fg-muted);
+      }
+      .chip {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: var(--radius-sm);
+        border: var(--line-hair) solid var(--line-strong);
+        flex: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>LocalReel design tokens</h1>
+    <p class="lead">
+      Every panel below renders with the same stylesheet and differs only by its
+      <code>data-theme</code> and <code>data-accent</code> attributes. If a
+      colour does not move with them, it is not a token.
+    </p>
+
+    <section data-theme="dark" data-accent="tungsten" class="panel">
+      <h2>cinema · tungsten</h2>
+      <p class="meta"><code>data-theme="dark" data-accent="tungsten"</code></p>
+      <div class="grid">
+        <div class="cell"><span class="chip" style="background: var(--0)"></span><code>--0</code></div>
+        <div class="cell"><span class="chip" style="background: var(--1)"></span><code>--1</code></div>
+        <div class="cell"><span class="chip" style="background: var(--2)"></span><code>--2</code></div>
+        <div class="cell"><span class="chip" style="background: var(--3)"></span><code>--3</code></div>
+        <div class="cell"><span class="chip" style="background: var(--4)"></span><code>--4</code></div>
+        <div class="cell"><span class="chip" style="background: var(--5)"></span><code>--5</code></div>
+        <div class="cell"><span class="chip" style="background: var(--6)"></span><code>--6</code></div>
+        <div class="cell"><span class="chip" style="background: var(--7)"></span><code>--7</code></div>
+        <div class="cell"><span class="chip" style="background: var(--8)"></span><code>--8</code></div>
+        <div class="cell"><span class="chip" style="background: var(--9)"></span><code>--9</code></div>
+        <div class="cell"><span class="chip" style="background: var(--10)"></span><code>--10</code></div>
+        <div class="cell"><span class="chip" style="background: var(--11)"></span><code>--11</code></div>
+        <div class="cell"><span class="chip" style="background: var(--12)"></span><code>--12</code></div>
+        <div class="cell"><span class="chip" style="background: var(--13)"></span><code>--13</code></div>
+        <div class="cell"><span class="chip" style="background: var(--14)"></span><code>--14</code></div>
+        <div class="cell"><span class="chip" style="background: var(--15)"></span><code>--15</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent)"></span><code>--accent</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-ink)"></span><code>--accent-ink</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-soft)"></span><code>--accent-soft</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-quiet)"></span><code>--accent-quiet</code></div>
+      </div>
+    </section>
+
+    <section data-theme="dark" data-accent="mint" class="panel">
+      <h2>cinema · mint</h2>
+      <p class="meta"><code>data-theme="dark" data-accent="mint"</code></p>
+      <div class="grid">
+        <div class="cell"><span class="chip" style="background: var(--0)"></span><code>--0</code></div>
+        <div class="cell"><span class="chip" style="background: var(--1)"></span><code>--1</code></div>
+        <div class="cell"><span class="chip" style="background: var(--2)"></span><code>--2</code></div>
+        <div class="cell"><span class="chip" style="background: var(--3)"></span><code>--3</code></div>
+        <div class="cell"><span class="chip" style="background: var(--4)"></span><code>--4</code></div>
+        <div class="cell"><span class="chip" style="background: var(--5)"></span><code>--5</code></div>
+        <div class="cell"><span class="chip" style="background: var(--6)"></span><code>--6</code></div>
+        <div class="cell"><span class="chip" style="background: var(--7)"></span><code>--7</code></div>
+        <div class="cell"><span class="chip" style="background: var(--8)"></span><code>--8</code></div>
+        <div class="cell"><span class="chip" style="background: var(--9)"></span><code>--9</code></div>
+        <div class="cell"><span class="chip" style="background: var(--10)"></span><code>--10</code></div>
+        <div class="cell"><span class="chip" style="background: var(--11)"></span><code>--11</code></div>
+        <div class="cell"><span class="chip" style="background: var(--12)"></span><code>--12</code></div>
+        <div class="cell"><span class="chip" style="background: var(--13)"></span><code>--13</code></div>
+        <div class="cell"><span class="chip" style="background: var(--14)"></span><code>--14</code></div>
+        <div class="cell"><span class="chip" style="background: var(--15)"></span><code>--15</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent)"></span><code>--accent</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-ink)"></span><code>--accent-ink</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-soft)"></span><code>--accent-soft</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-quiet)"></span><code>--accent-quiet</code></div>
+      </div>
+    </section>
+
+    <section data-theme="dark" data-accent="rose" class="panel">
+      <h2>cinema · rose</h2>
+      <p class="meta"><code>data-theme="dark" data-accent="rose"</code></p>
+      <div class="grid">
+        <div class="cell"><span class="chip" style="background: var(--0)"></span><code>--0</code></div>
+        <div class="cell"><span class="chip" style="background: var(--1)"></span><code>--1</code></div>
+        <div class="cell"><span class="chip" style="background: var(--2)"></span><code>--2</code></div>
+        <div class="cell"><span class="chip" style="background: var(--3)"></span><code>--3</code></div>
+        <div class="cell"><span class="chip" style="background: var(--4)"></span><code>--4</code></div>
+        <div class="cell"><span class="chip" style="background: var(--5)"></span><code>--5</code></div>
+        <div class="cell"><span class="chip" style="background: var(--6)"></span><code>--6</code></div>
+        <div class="cell"><span class="chip" style="background: var(--7)"></span><code>--7</code></div>
+        <div class="cell"><span class="chip" style="background: var(--8)"></span><code>--8</code></div>
+        <div class="cell"><span class="chip" style="background: var(--9)"></span><code>--9</code></div>
+        <div class="cell"><span class="chip" style="background: var(--10)"></span><code>--10</code></div>
+        <div class="cell"><span class="chip" style="background: var(--11)"></span><code>--11</code></div>
+        <div class="cell"><span class="chip" style="background: var(--12)"></span><code>--12</code></div>
+        <div class="cell"><span class="chip" style="background: var(--13)"></span><code>--13</code></div>
+        <div class="cell"><span class="chip" style="background: var(--14)"></span><code>--14</code></div>
+        <div class="cell"><span class="chip" style="background: var(--15)"></span><code>--15</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent)"></span><code>--accent</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-ink)"></span><code>--accent-ink</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-soft)"></span><code>--accent-soft</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-quiet)"></span><code>--accent-quiet</code></div>
+      </div>
+    </section>
+
+    <section data-theme="dark" data-accent="steel" class="panel">
+      <h2>cinema · steel</h2>
+      <p class="meta"><code>data-theme="dark" data-accent="steel"</code></p>
+      <div class="grid">
+        <div class="cell"><span class="chip" style="background: var(--0)"></span><code>--0</code></div>
+        <div class="cell"><span class="chip" style="background: var(--1)"></span><code>--1</code></div>
+        <div class="cell"><span class="chip" style="background: var(--2)"></span><code>--2</code></div>
+        <div class="cell"><span class="chip" style="background: var(--3)"></span><code>--3</code></div>
+        <div class="cell"><span class="chip" style="background: var(--4)"></span><code>--4</code></div>
+        <div class="cell"><span class="chip" style="background: var(--5)"></span><code>--5</code></div>
+        <div class="cell"><span class="chip" style="background: var(--6)"></span><code>--6</code></div>
+        <div class="cell"><span class="chip" style="background: var(--7)"></span><code>--7</code></div>
+        <div class="cell"><span class="chip" style="background: var(--8)"></span><code>--8</code></div>
+        <div class="cell"><span class="chip" style="background: var(--9)"></span><code>--9</code></div>
+        <div class="cell"><span class="chip" style="background: var(--10)"></span><code>--10</code></div>
+        <div class="cell"><span class="chip" style="background: var(--11)"></span><code>--11</code></div>
+        <div class="cell"><span class="chip" style="background: var(--12)"></span><code>--12</code></div>
+        <div class="cell"><span class="chip" style="background: var(--13)"></span><code>--13</code></div>
+        <div class="cell"><span class="chip" style="background: var(--14)"></span><code>--14</code></div>
+        <div class="cell"><span class="chip" style="background: var(--15)"></span><code>--15</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent)"></span><code>--accent</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-ink)"></span><code>--accent-ink</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-soft)"></span><code>--accent-soft</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-quiet)"></span><code>--accent-quiet</code></div>
+      </div>
+    </section>
+
+    <section data-theme="light" data-accent="tungsten" class="panel">
+      <h2>daylight · tungsten</h2>
+      <p class="meta"><code>data-theme="light" data-accent="tungsten"</code></p>
+      <div class="grid">
+        <div class="cell"><span class="chip" style="background: var(--0)"></span><code>--0</code></div>
+        <div class="cell"><span class="chip" style="background: var(--1)"></span><code>--1</code></div>
+        <div class="cell"><span class="chip" style="background: var(--2)"></span><code>--2</code></div>
+        <div class="cell"><span class="chip" style="background: var(--3)"></span><code>--3</code></div>
+        <div class="cell"><span class="chip" style="background: var(--4)"></span><code>--4</code></div>
+        <div class="cell"><span class="chip" style="background: var(--5)"></span><code>--5</code></div>
+        <div class="cell"><span class="chip" style="background: var(--6)"></span><code>--6</code></div>
+        <div class="cell"><span class="chip" style="background: var(--7)"></span><code>--7</code></div>
+        <div class="cell"><span class="chip" style="background: var(--8)"></span><code>--8</code></div>
+        <div class="cell"><span class="chip" style="background: var(--9)"></span><code>--9</code></div>
+        <div class="cell"><span class="chip" style="background: var(--10)"></span><code>--10</code></div>
+        <div class="cell"><span class="chip" style="background: var(--11)"></span><code>--11</code></div>
+        <div class="cell"><span class="chip" style="background: var(--12)"></span><code>--12</code></div>
+        <div class="cell"><span class="chip" style="background: var(--13)"></span><code>--13</code></div>
+        <div class="cell"><span class="chip" style="background: var(--14)"></span><code>--14</code></div>
+        <div class="cell"><span class="chip" style="background: var(--15)"></span><code>--15</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent)"></span><code>--accent</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-ink)"></span><code>--accent-ink</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-soft)"></span><code>--accent-soft</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-quiet)"></span><code>--accent-quiet</code></div>
+      </div>
+    </section>
+
+    <section data-theme="light" data-accent="mint" class="panel">
+      <h2>daylight · mint</h2>
+      <p class="meta"><code>data-theme="light" data-accent="mint"</code></p>
+      <div class="grid">
+        <div class="cell"><span class="chip" style="background: var(--0)"></span><code>--0</code></div>
+        <div class="cell"><span class="chip" style="background: var(--1)"></span><code>--1</code></div>
+        <div class="cell"><span class="chip" style="background: var(--2)"></span><code>--2</code></div>
+        <div class="cell"><span class="chip" style="background: var(--3)"></span><code>--3</code></div>
+        <div class="cell"><span class="chip" style="background: var(--4)"></span><code>--4</code></div>
+        <div class="cell"><span class="chip" style="background: var(--5)"></span><code>--5</code></div>
+        <div class="cell"><span class="chip" style="background: var(--6)"></span><code>--6</code></div>
+        <div class="cell"><span class="chip" style="background: var(--7)"></span><code>--7</code></div>
+        <div class="cell"><span class="chip" style="background: var(--8)"></span><code>--8</code></div>
+        <div class="cell"><span class="chip" style="background: var(--9)"></span><code>--9</code></div>
+        <div class="cell"><span class="chip" style="background: var(--10)"></span><code>--10</code></div>
+        <div class="cell"><span class="chip" style="background: var(--11)"></span><code>--11</code></div>
+        <div class="cell"><span class="chip" style="background: var(--12)"></span><code>--12</code></div>
+        <div class="cell"><span class="chip" style="background: var(--13)"></span><code>--13</code></div>
+        <div class="cell"><span class="chip" style="background: var(--14)"></span><code>--14</code></div>
+        <div class="cell"><span class="chip" style="background: var(--15)"></span><code>--15</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent)"></span><code>--accent</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-ink)"></span><code>--accent-ink</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-soft)"></span><code>--accent-soft</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-quiet)"></span><code>--accent-quiet</code></div>
+      </div>
+    </section>
+
+    <section data-theme="light" data-accent="rose" class="panel">
+      <h2>daylight · rose</h2>
+      <p class="meta"><code>data-theme="light" data-accent="rose"</code></p>
+      <div class="grid">
+        <div class="cell"><span class="chip" style="background: var(--0)"></span><code>--0</code></div>
+        <div class="cell"><span class="chip" style="background: var(--1)"></span><code>--1</code></div>
+        <div class="cell"><span class="chip" style="background: var(--2)"></span><code>--2</code></div>
+        <div class="cell"><span class="chip" style="background: var(--3)"></span><code>--3</code></div>
+        <div class="cell"><span class="chip" style="background: var(--4)"></span><code>--4</code></div>
+        <div class="cell"><span class="chip" style="background: var(--5)"></span><code>--5</code></div>
+        <div class="cell"><span class="chip" style="background: var(--6)"></span><code>--6</code></div>
+        <div class="cell"><span class="chip" style="background: var(--7)"></span><code>--7</code></div>
+        <div class="cell"><span class="chip" style="background: var(--8)"></span><code>--8</code></div>
+        <div class="cell"><span class="chip" style="background: var(--9)"></span><code>--9</code></div>
+        <div class="cell"><span class="chip" style="background: var(--10)"></span><code>--10</code></div>
+        <div class="cell"><span class="chip" style="background: var(--11)"></span><code>--11</code></div>
+        <div class="cell"><span class="chip" style="background: var(--12)"></span><code>--12</code></div>
+        <div class="cell"><span class="chip" style="background: var(--13)"></span><code>--13</code></div>
+        <div class="cell"><span class="chip" style="background: var(--14)"></span><code>--14</code></div>
+        <div class="cell"><span class="chip" style="background: var(--15)"></span><code>--15</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent)"></span><code>--accent</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-ink)"></span><code>--accent-ink</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-soft)"></span><code>--accent-soft</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-quiet)"></span><code>--accent-quiet</code></div>
+      </div>
+    </section>
+
+    <section data-theme="light" data-accent="steel" class="panel">
+      <h2>daylight · steel</h2>
+      <p class="meta"><code>data-theme="light" data-accent="steel"</code></p>
+      <div class="grid">
+        <div class="cell"><span class="chip" style="background: var(--0)"></span><code>--0</code></div>
+        <div class="cell"><span class="chip" style="background: var(--1)"></span><code>--1</code></div>
+        <div class="cell"><span class="chip" style="background: var(--2)"></span><code>--2</code></div>
+        <div class="cell"><span class="chip" style="background: var(--3)"></span><code>--3</code></div>
+        <div class="cell"><span class="chip" style="background: var(--4)"></span><code>--4</code></div>
+        <div class="cell"><span class="chip" style="background: var(--5)"></span><code>--5</code></div>
+        <div class="cell"><span class="chip" style="background: var(--6)"></span><code>--6</code></div>
+        <div class="cell"><span class="chip" style="background: var(--7)"></span><code>--7</code></div>
+        <div class="cell"><span class="chip" style="background: var(--8)"></span><code>--8</code></div>
+        <div class="cell"><span class="chip" style="background: var(--9)"></span><code>--9</code></div>
+        <div class="cell"><span class="chip" style="background: var(--10)"></span><code>--10</code></div>
+        <div class="cell"><span class="chip" style="background: var(--11)"></span><code>--11</code></div>
+        <div class="cell"><span class="chip" style="background: var(--12)"></span><code>--12</code></div>
+        <div class="cell"><span class="chip" style="background: var(--13)"></span><code>--13</code></div>
+        <div class="cell"><span class="chip" style="background: var(--14)"></span><code>--14</code></div>
+        <div class="cell"><span class="chip" style="background: var(--15)"></span><code>--15</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent)"></span><code>--accent</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-ink)"></span><code>--accent-ink</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-soft)"></span><code>--accent-soft</code></div>
+        <div class="cell"><span class="chip" style="background: var(--accent-quiet)"></span><code>--accent-quiet</code></div>
+      </div>
+    </section>
+  </body>
+</html>

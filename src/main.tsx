@@ -16,7 +16,7 @@ import { ConfirmProvider, ToastProvider } from './ui/Feedback'
 // scale win over Tailwind's defaults of the same name.
 import './styles/tailwind.css'
 import './fonts/fonts.css'
-import './ui/tokens.css'
+import '../vendor/design/css/tokens.css'
 import './ui/base.css'
 
 // The document was served with a CSP nonce, and the policy allows only that
