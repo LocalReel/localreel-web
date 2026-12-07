@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 
-import styles from './primitives.module.css'
+const SPIN = 'block rounded-full border-2 border-[color:var(--line-strong)] border-t-[color:var(--accent)] motion-safe:animate-[spin_800ms_linear_infinite]'
 
 export function Spinner({ large = false }: { large?: boolean }) {
   return (
     <span
-      className={large ? `${styles.spinner} ${styles.spinnerLarge}` : styles.spinner}
+      className={`${SPIN} ${large ? 'size-7' : 'size-[1.1rem]'}`}
       role="status"
       aria-label="Loading"
     />
@@ -15,8 +15,11 @@ export function Spinner({ large = false }: { large?: boolean }) {
 /** A spinner plus a line of text, for section-level loading. */
 export function LoadingRow({ children }: { children: ReactNode }) {
   return (
-    <div className={styles.loadingRow} role="status">
-      <span className={styles.spinner} aria-hidden="true" />
+    <div
+      className="flex items-center gap-3 px-5 py-8 text-sm text-[color:var(--fg-muted)]"
+      role="status"
+    >
+      <span className={`${SPIN} size-[1.1rem]`} aria-hidden="true" />
       <span>{children}</span>
     </div>
   )

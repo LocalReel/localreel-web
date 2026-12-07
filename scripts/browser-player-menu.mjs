@@ -115,13 +115,26 @@ try {
   )
   if (!volume) throw new Error('the player has no volume slider')
 
-  const clicked = await evaluate(`(() => {
+  // A real pointer press, not `element.click()`. The menu primitive opens on
+  // pointerdown, which a synthetic click never produces — and a pointer press
+  // is what a user actually does.
+  const box = await evaluate(`(() => {
     const button = document.querySelector('button[aria-label="Playback speed"]')
-    if (!button) return false
-    button.click()
-    return true
+    if (!button) return null
+    const rect = button.getBoundingClientRect()
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
   })()`)
-  if (!clicked) throw new Error('no playback-speed button')
+  if (!box) throw new Error('no playback-speed button')
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await send('Input.dispatchMouseEvent', {
+      type,
+      x: box.x,
+      y: box.y,
+      button: 'left',
+      buttons: type === 'mousePressed' ? 1 : 0,
+      clickCount: 1,
+    })
+  }
   await sleep(400)
 
   const geometry = await evaluate(`(() => {
