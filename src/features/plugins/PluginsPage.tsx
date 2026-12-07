@@ -12,6 +12,9 @@ import {
   fetchVerificationAnchor,
   restartPlugin,
   setPluginEnabled,
+  setCollectionEnabled,
+  deleteCollection,
+  fetchAdminCollections,
   verifyVerificationChain,
 } from '../../data/client'
 import { useQuery } from '../../data/hooks'
@@ -419,6 +422,8 @@ export function PluginsPage() {
             </div>
           ) : null}
         </Panel>
+
+        <CollectionsPanel />
       </div>
 
       <InstallPluginDialog
@@ -427,6 +432,78 @@ export function PluginsPage() {
         onInstalled={() => void plugins.reload()}
       />
     </>
+  )
+}
+
+/**
+ * Category shelves proposed by plugins. A plugin can only name series it can
+ * already see; disabling or deleting here is the host's review step.
+ */
+function CollectionsPanel() {
+  const t = useT()
+  const collections = useQuery('admin:collections', fetchAdminCollections, { staleTime: 15_000 })
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const rows = collections.data?.collections ?? []
+
+  const run = async (id: string, work: () => Promise<unknown>) => {
+    setBusy(id)
+    setError(null)
+    try {
+      await work()
+      collections.reload()
+    } catch (cause) {
+      setError(cause)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <Panel title={t('collections.title')} note={t('collections.subtitle')}>
+      {error ? <Notice error={error} onDismiss={() => setError(null)} /> : null}
+      {collections.loading && collections.data === undefined ? (
+        <LoadingRow>{t('common.loading')}</LoadingRow>
+      ) : rows.length === 0 ? (
+        <Empty title={t('collections.empty')} body={t('collections.emptyBody')} />
+      ) : (
+        <div className={styles.stack}>
+          {rows.map(item => (
+            <div key={item.id} className={styles.rowBetween}>
+              <div>
+                <strong>{item.title}</strong>
+                <div className={styles.muted}>
+                  {item.plugin_id} · {t('collections.count', { count: item.count })}
+                </div>
+              </div>
+              <div className={styles.cardMeta}>
+                <Badge tone={item.enabled ? 'success' : 'warning'}>
+                  {t(item.enabled ? 'collections.enabled' : 'collections.disabled')}
+                </Badge>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy === item.id}
+                  onClick={() =>
+                    void run(item.id, () => setCollectionEnabled(item.id, !item.enabled))
+                  }
+                >
+                  {t(item.enabled ? 'collections.disable' : 'collections.enable')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={busy === item.id}
+                  onClick={() => void run(item.id, () => deleteCollection(item.id))}
+                >
+                  {t('common.delete')}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Panel>
   )
 }
 

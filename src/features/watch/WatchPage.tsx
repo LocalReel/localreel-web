@@ -13,7 +13,7 @@ import type { Playback } from '../../data/types'
 import { useSettings } from '../../app/settings'
 import { useT } from '../../i18n'
 import { playbackErrorText } from '../../i18n/api-error'
-import { formatDuration, watchedPercent } from '../../lib/format'
+import { formatDuration } from '../../lib/format'
 import { parsePreviewVtt, cueAt, cueStyle, ratioOf } from '../../lib/preview'
 import { episodeHeading } from '../../lib/text'
 import { resumeTarget } from '../../lib/resume'
@@ -352,8 +352,12 @@ export function WatchPage({ id }: { id: string }) {
     detail.data?.metadata?.title ??
     (detail.data ? episodeHeading(detail.data, t) : `#${mediaId}`)
 
-  const onBarPointer = (event: React.PointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect()
+  const openRailSheet = (tab: RailTab) => {
+    setRailTab(tab)
+    setEpisodesOpen(true)
+  }
+
+  const onBarPointer = (event: React.PointerEvent<HTMLDivElement>) => {    const rect = event.currentTarget.getBoundingClientRect()
     const value = ratioOf(event.clientX, rect.left, rect.width)
     if (duration <= 0) return
     video.seek(value * duration)
@@ -602,7 +606,7 @@ export function WatchPage({ id }: { id: string }) {
                 <button
                   type="button"
                   className={styles.textButton}
-                  onClick={() => setEpisodesOpen(true)}
+                  onClick={() => openRailSheet('episodes')}
                 >
                   {t('player.episodes')} {episodeIndex + 1}/{episodes.length}
                 </button>
@@ -735,6 +739,19 @@ export function WatchPage({ id }: { id: string }) {
           <PlayerActions saved={saved} onShare={() => setShareOpen(true)} />
         </div>
         <h1 className={styles.title}>{heading}</h1>
+
+        <div className={styles.mobileRail}>
+          <button type="button" onClick={() => openRailSheet('episodes')}>
+            {t('rail.episodes')}
+            {episodes.length > 1 ? ` ${episodeIndex + 1}/${episodes.length}` : ''}
+          </button>
+          <button type="button" onClick={() => openRailSheet('details')}>
+            {t('rail.details')}
+          </button>
+          <button type="button" onClick={() => openRailSheet('categories')}>
+            {t('rail.categories')}
+          </button>
+        </div>
         <p className={styles.sub}>
           {[
             detail.data?.video_codec,
@@ -790,7 +807,7 @@ export function WatchPage({ id }: { id: string }) {
 
       <Dialog
         open={episodesOpen}
-        title={t('player.episodes')}
+        title={t('rail.title')}
         description={
           series.data ? t('player.episodesOf', { title: series.data.series.title }) : undefined
         }
@@ -798,39 +815,21 @@ export function WatchPage({ id }: { id: string }) {
         placement="bottom"
         closeLabel={t('common.close')}
       >
-        <ol className={styles.episodeList}>
-          {episodes.map((episode, index) => {
-            const current = episode.id === mediaId
-            const watched = progressIndex.get(episode.id)
-            return (
-              <li key={episode.id}>
-                <button
-                  type="button"
-                  className={current ? `${styles.episode} ${styles.episodeCurrent}` : styles.episode}
-                  aria-current={current ? 'true' : undefined}
-                  onClick={() => {
-                    setEpisodesOpen(false)
-                    if (!current) navigate(`/watch/${episode.id}`)
-                  }}
-                >
-                  <span className={styles.episodeIndex}>{index + 1}</span>
-                  <span className={styles.episodeTitle}>
-                    {episode.series_title
-                      ? t('library.episode', { number: index + 1 })
-                      : (episode.title ?? `#${episode.id}`)}
-                  </span>
-                  {watched?.finished ? (
-                    <span className={styles.episodeMark}>{t('player.episodeWatched')}</span>
-                  ) : watched && watched.position > 0 ? (
-                    <span className={styles.episodeMark}>
-                      {watchedPercent(watched.position, watched.duration)}%
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            )
-          })}
-        </ol>
+        <WatchRail
+          embedded
+          series={series.data?.series ?? null}
+          episodes={episodes}
+          currentId={mediaId}
+          detail={detail.data ?? null}
+          progress={progressIndex}
+          tab={railTab}
+          onTab={setRailTab}
+          onClose={() => setEpisodesOpen(false)}
+          onSelectEpisode={id => {
+            setEpisodesOpen(false)
+            if (id !== mediaId) navigate(`/watch/${id}`)
+          }}
+        />
       </Dialog>
 
       <ShareDialog

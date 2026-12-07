@@ -11,6 +11,21 @@
   color: var(--fg);
 }
 
+/* Inside the mobile bottom sheet: no fixed height, the dialog scrolls it. */
+.embedded {
+  height: auto;
+  max-height: 62dvh;
+}
+
+.embedded .head {
+  padding-top: 0;
+  border-bottom: 0;
+}
+
+.embedded .body {
+  padding-top: var(--space-2);
+}
+
 .head {
   display: flex;
   align-items: center;
@@ -277,6 +292,12 @@
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.chipCount {
+  margin-left: 5px;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
 }
 
 .showGrid {

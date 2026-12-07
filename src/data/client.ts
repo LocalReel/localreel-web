@@ -20,6 +20,7 @@ import type {
   CacheStats,
   CapabilityReport,
   CapabilityGrant,
+  CollectionSummary,
   DeleteSourceReport,
   FeedPage,
   Health,
@@ -259,8 +260,30 @@ export function fetchFeed(limit = 100): Promise<FeedPage> {
   return request<FeedPage>(`/api/v1/feed?limit=${limit}`)
 }
 
-export function fetchSeries(): Promise<SeriesList> {
-  return request<SeriesList>('/api/v1/series')
+export function fetchSeries(collection?: string): Promise<SeriesList> {
+  const suffix = collection ? `?collection=${encodeURIComponent(collection)}` : ''
+  return request<SeriesList>(`/api/v1/series${suffix}`)
+}
+
+export function fetchCollections(): Promise<{ collections: CollectionSummary[] }> {
+  return request('/api/v1/collections')
+}
+
+export function fetchAdminCollections(): Promise<{ collections: CollectionSummary[] }> {
+  return request('/api/v1/admin/collections')
+}
+
+export function setCollectionEnabled(id: string, enabled: boolean): Promise<{ ok: boolean }> {
+  return request(`/api/v1/admin/collections/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ enabled }),
+  })
+}
+
+export function deleteCollection(id: string): Promise<{ ok: boolean }> {
+  return request(`/api/v1/admin/collections/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
 }
 
 export function fetchSeriesDetail(id: string): Promise<SeriesDetail> {

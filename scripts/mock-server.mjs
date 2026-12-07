@@ -438,6 +438,40 @@ export async function startMockServer({
         await serveFile(request, response, fixture, 'video/webm')
         return
       }
+      if (url.pathname === '/api/v1/collections') {
+        sendJson(response, 200, {
+          collections: [
+            {
+              id: 'demo-plugin:mock-picks',
+              plugin_id: 'demo-plugin',
+              title: 'Mock picks',
+              order: 10,
+              count: 1,
+              enabled: true,
+            },
+          ],
+        })
+        return
+      }
+      if (url.pathname === '/api/v1/admin/collections') {
+        sendJson(response, 200, {
+          collections: [
+            {
+              id: 'demo-plugin:mock-picks',
+              plugin_id: 'demo-plugin',
+              title: 'Mock picks',
+              order: 10,
+              count: 1,
+              enabled: true,
+            },
+          ],
+        })
+        return
+      }
+      if (url.pathname.startsWith('/api/v1/admin/collections/')) {
+        sendJson(response, 200, { ok: true, changed: true, removed: true })
+        return
+      }
       if (url.pathname === '/api/v1/series') {
         sendJson(response, 200, { items: [series], total: 1 })
         return

@@ -120,6 +120,16 @@ export interface SeriesList {
   total: number
 }
 
+/** A category shelf proposed by a plugin and enabled by the host. */
+export interface CollectionSummary {
+  id: string
+  plugin_id: string
+  title: string
+  order: number
+  count: number
+  enabled: boolean
+}
+
 export interface SeriesDetail {
   series: SeriesSummary
   episodes: Media[]

@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
 
-import { fetchSeries, thumbnailUrl, thumbnailUrlOf } from '../../data/client'
+import {
+  fetchCollections,
+  fetchSeries,
+  thumbnailUrl,
+  thumbnailUrlOf,
+} from '../../data/client'
 import { useQuery } from '../../data/hooks'
 import type { Media, MediaDetail, SeriesSummary } from '../../data/types'
 import { useT } from '../../i18n'
@@ -25,14 +30,17 @@ interface WatchRailProps {
   onTab: (tab: RailTab) => void
   onClose: () => void
   onSelectEpisode: (id: number) => void
+  /** Inside a bottom sheet the dialog supplies the close button and height. */
+  embedded?: boolean
 }
 
 /**
- * The right rail of the watch page, modelled on Douyin's short-drama modal:
+ * The watch page's series panel, modelled on Douyin's short-drama modal:
  * the episode list with thumbnails, the show's details, and the category shelf.
  *
- * It is a filter on top of data the page already fetched — no new endpoints for
- * the first version. Plugin collections will append chips to the same row.
+ * The built-in categories are computed from the series summary; plugin
+ * collections are fetched from `/api/v1/collections` and appended to the same
+ * chip row.
  */
 export function WatchRail({
   series,
@@ -44,12 +52,14 @@ export function WatchRail({
   onTab,
   onClose,
   onSelectEpisode,
+  embedded = false,
 }: WatchRailProps) {
   const t = useT()
   const [category, setCategory] = useState<Category>('all')
+  const [collection, setCollection] = useState<string | null>(null)
 
   return (
-    <div className={styles.rail}>
+    <div className={embedded ? `${styles.rail} ${styles.embedded}` : styles.rail}>
       <header className={styles.head}>
         <div className={styles.tabs} role="tablist" aria-label={t('rail.title')}>
           {(
@@ -77,6 +87,7 @@ export function WatchRail({
           aria-label={t('rail.close')}
           title={t('rail.close')}
           onClick={onClose}
+          hidden={embedded}
         >
           <Icon name="chevron-right" size={16} />
         </button>
@@ -97,6 +108,8 @@ export function WatchRail({
             currentSeriesId={series?.id ?? null}
             category={category}
             onCategory={setCategory}
+            collection={collection}
+            onCollection={setCollection}
           />
         ) : null}
       </div>
@@ -205,18 +218,28 @@ function Categories({
   currentSeriesId,
   category,
   onCategory,
+  collection,
+  onCollection,
 }: {
   currentSeriesId: string | null
   category: Category
   onCategory: (category: Category) => void
+  collection: string | null
+  onCollection: (collection: string | null) => void
 }) {
   const t = useT()
-  const series = useQuery('series:all', () => fetchSeries(), { staleTime: 30_000 })
+  const collections = useQuery('collections', () => fetchCollections(), { staleTime: 60_000 })
+  const series = useQuery(
+    collection ? `series:collection:${collection}` : 'series:all',
+    () => fetchSeries(collection ?? undefined),
+    { staleTime: 30_000 },
+  )
 
   const rows = useMemo(() => {
     const items = series.data?.items ?? []
     return items.filter(item => {
       if (item.id === currentSeriesId) return false
+      if (collection) return true
       if (category === 'watching') {
         return (
           item.watched_count < item.episode_count &&
@@ -228,7 +251,7 @@ function Categories({
       }
       return true
     })
-  }, [category, currentSeriesId, series.data])
+  }, [category, collection, currentSeriesId, series.data])
 
   return (
     <div className={styles.categories}>
@@ -243,11 +266,31 @@ function Categories({
           <button
             key={id}
             type="button"
-            aria-pressed={category === id}
-            className={category === id ? `${styles.chip} ${styles.chipActive}` : styles.chip}
-            onClick={() => onCategory(id)}
+            aria-pressed={category === id && !collection}
+            className={
+              category === id && !collection ? `${styles.chip} ${styles.chipActive}` : styles.chip
+            }
+            onClick={() => {
+              onCollection(null)
+              onCategory(id)
+            }}
           >
             {label}
+          </button>
+        ))}
+        {(collections.data?.collections ?? []).map(item => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={collection === item.id}
+            className={collection === item.id ? `${styles.chip} ${styles.chipActive}` : styles.chip}
+            onClick={() => {
+              onCollection(collection === item.id ? null : item.id)
+              onCategory('all')
+            }}
+          >
+            {item.title}
+            <span className={styles.chipCount}>{item.count}</span>
           </button>
         ))}
       </div>

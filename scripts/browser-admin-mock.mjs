@@ -162,6 +162,10 @@ try {
     }
     throw new Error(`admin page never showed ${JSON.stringify(needle)}`)
   }
+  // A plugin-proposed collection appears in the review panel, not only in the
+  // consumer shelf.
+  await waitForText('Plugin categories')
+  await waitForText('Mock picks')
   // Two dialogs can be open at once (the install one and a confirmation), so
   // pick the dialog that carries the text being answered, and prefer the enabled
   // button when the same label appears in both the body and the footer.

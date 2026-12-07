@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { fetchMedia, fetchSeries } from '../../data/client'
+import { fetchCollections, fetchMedia, fetchSeries } from '../../data/client'
 import { useDebounced, useQuery } from '../../data/hooks'
 import type { Media, MediaFilter } from '../../data/types'
 import { useT } from '../../i18n'
@@ -33,6 +33,7 @@ export function LibraryPage() {
   const [viewParam, setViewParam] = useQueryParam('view')
   const seriesView = viewParam === 'series'
   const [seriesFilter, setSeriesFilter] = useState<'all' | 'watching' | 'finished'>('all')
+  const [collection, setCollection] = useState<string | null>(null)
 
   const [draft, setDraft] = useState(query ?? '')
   const debounced = useDebounced(draft, 250)
@@ -145,14 +146,20 @@ export function LibraryPage() {
   // Series view: one card per show, the way Douyin's short-drama catalogue is
   // laid out. The category chips are client-side today; a `collections` plugin
   // will supply the same shape later (docs/plugins/library-categories.md).
-  const series = useQuery('series:list', fetchSeries, {
-    staleTime: 30_000,
+  const collections = useQuery('collections', fetchCollections, {
+    staleTime: 60_000,
     enabled: seriesView,
   })
+  const series = useQuery(
+    collection ? `series:list:${collection}` : 'series:list',
+    () => fetchSeries(collection ?? undefined),
+    { staleTime: 30_000, enabled: seriesView },
+  )
   const seriesRows = useMemo(() => {
     const term = (query ?? '').trim().toLowerCase()
     return (series.data?.items ?? []).filter(item => {
       if (term && !item.title.toLowerCase().includes(term)) return false
+      if (collection) return true
       if (seriesFilter === 'watching') {
         return (
           item.watched_count < item.episode_count &&
@@ -164,7 +171,7 @@ export function LibraryPage() {
       }
       return true
     })
-  }, [query, series.data, seriesFilter])
+  }, [collection, query, series.data, seriesFilter])
 
   return (
     <>
@@ -213,16 +220,32 @@ export function LibraryPage() {
         />
 
         {seriesView ? (
-          <Tabs
-            label={t('library.view.categories')}
-            value={seriesFilter}
-            onChange={next => setSeriesFilter(next as typeof seriesFilter)}
-            items={[
-              { id: 'all', label: t('library.filter.all') },
-              { id: 'watching', label: t('library.seriesWatching') },
-              { id: 'finished', label: t('library.seriesFinished') },
-            ]}
-          />
+          <>
+            <Tabs
+              label={t('library.view.categories')}
+              value={seriesFilter}
+              onChange={next => setSeriesFilter(next as typeof seriesFilter)}
+              items={[
+                { id: 'all', label: t('library.filter.all') },
+                { id: 'watching', label: t('library.seriesWatching') },
+                { id: 'finished', label: t('library.seriesFinished') },
+              ]}
+            />
+            {(collections.data?.collections ?? []).length > 0 ? (
+              <Tabs
+                label={t('library.pluginCategories')}
+                value={collection ?? ''}
+                onChange={next => setCollection(next || null)}
+                items={[
+                  { id: '', label: t('library.filter.all') },
+                  ...(collections.data?.collections ?? []).map(item => ({
+                    id: item.id,
+                    label: `${item.title} (${item.count})`,
+                  })),
+                ]}
+              />
+            ) : null}
+          </>
         ) : (
           <>
             <Tabs

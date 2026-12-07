@@ -138,8 +138,11 @@ try {
     const element = document.querySelector('[aria-label="Series panel"]')
     return [...element.querySelectorAll('button[aria-pressed]')].map(b => b.textContent)
   })()`)
-  if (chips.join('|') !== 'All|Watching|Finished') {
+  if (chips.slice(0, 3).join('|') !== 'All|Watching|Finished') {
     throw new Error(`unexpected category chips: ${chips.join('|')}`)
+  }
+  if (!chips.some(label => label.startsWith('Mock picks'))) {
+    throw new Error(`plugin collection chip missing: ${chips.join('|')}`)
   }
 
   // Collapsing hands the width back to the picture.
@@ -161,7 +164,38 @@ try {
     throw new Error(`the picture did not take the rail's width: ${collapsed.video}px`)
   }
 
-  console.log(JSON.stringify({ ok: true, rail, chips, collapsed }))
+  // Narrow windows reach the same three panels through the bottom sheet.
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true,
+  })
+  await send('Page.reload')
+  await sleep(3500)
+  const opened = await evaluate(`(() => {
+    const button = [...document.querySelectorAll('button')].find(b => b.textContent === 'Details')
+    if (!button) return false
+    button.click()
+    return true
+  })()`)
+  if (!opened) throw new Error('no Details button on a narrow watch page')
+  await sleep(500)
+  const sheet = await evaluate(`(() => {
+    const dialog = document.querySelector('[role="dialog"]')
+    if (!dialog) return null
+    return {
+      tabs: [...dialog.querySelectorAll('[role="tab"]')].map(b => b.textContent),
+      hasDetails: dialog.textContent.includes('Demo series'),
+    }
+  })()`)
+  if (!sheet) throw new Error('the mobile sheet did not open')
+  if (sheet.tabs.join('|') !== 'Episodes|Details|Categories') {
+    throw new Error(`unexpected sheet tabs: ${sheet.tabs.join('|')}`)
+  }
+  if (!sheet.hasDetails) throw new Error('the details sheet is empty')
+
+  console.log(JSON.stringify({ ok: true, rail, chips, collapsed, sheet }))
 } finally {
   socket?.close()
   chrome.kill()
