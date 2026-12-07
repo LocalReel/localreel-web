@@ -90,6 +90,13 @@
   --row-h: 2.75rem;
   --card-gap: var(--space-4);
 
+  --media-void: #000000;
+  --media-pure: #ffffff;
+  --media-stage: #050506;
+  --media-stage-raised: #0b0b0d;
+  --media-stage-raised-high: #17171a;
+  --media-glass: #141416;
+  --media-glass-strong: #28282c;
   --media-scrim: rgba(5, 5, 6, 0.32);
   --media-scrim-strong: rgba(5, 5, 6, 0.72);
   --media-fg: #f4f1ea;

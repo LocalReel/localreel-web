@@ -1,12 +1,12 @@
 {
   "generator": "localreel-design",
-  "tokenHash": "033a65164785793ca9672f6f5a0158d68033182b3e8e45b22a052d0040877166",
+  "tokenHash": "acf2453e3eaa88f614feb045997a99aefbfbebeb3fc09d1e9c08858b326cd063",
   "files": {
-    "css/tokens.css": "2d2a3751ab527fe01261bc955bb31bf799f31e2b0d3fffa8e57f9da494d43cb4",
+    "css/tokens.css": "5c369ea1b364ebe3b1c8ecf27c0e4be5d71d153cc0e71d99be598fe589429384",
     "css/tailwind.css": "8a9cf6e2c19574fb2a42eedbd15bef1fc562135bfe9a71bc4ce737349f836f61",
     "native/tokens.ts": "0b99d0c423a932255dcdcd3fdf3d2a16708b691139bd2eae70f7aad600cdcf4b",
     "contrast-report.json": "d8cbaa8d41c1a5d1c11f58b75e9dd64a300f019aecacb8e589a301db0e80daa3",
     "showcase.html": "0a3b61266ff1a3219524502196b16ea318ecdc0d9d0b7bb92e0054960f94a8e5",
-    ".hash": "52109e9ce88004766dc77c5bfd7f242f70e8ac2725251d6eb4e81b329d565091"
+    ".hash": "908b696995a02e7947090dfd937d7a07d7e7237fa5e8c7dc9eda258a1467251c"
   }
 }
