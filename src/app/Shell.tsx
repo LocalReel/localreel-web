@@ -22,8 +22,20 @@ export function Shell({ match, children }: { match: RouteMatch; children: ReactN
     if (!/Electron/i.test(navigator.userAgent)) return
     const root = document.documentElement
     root.dataset.shell = 'desktop'
+    // The window buttons float over the page. The shell knows how wide they
+    // are — the page cannot measure them — and the stylesheet reserves exactly
+    // that much, so the top bar's own controls never sit underneath them.
+    const inset = (
+      window as {
+        localreel?: { titleBarInset?: { left: number; right: number } }
+      }
+    ).localreel?.titleBarInset
+    if (inset?.right) root.style.setProperty('--window-controls-w', `${inset.right}px`)
+    if (inset?.left) root.style.setProperty('--titlebar-left-w', `${inset.left}px`)
     return () => {
       delete root.dataset.shell
+      root.style.removeProperty('--window-controls-w')
+      root.style.removeProperty('--titlebar-left-w')
     }
   }, [])
 
