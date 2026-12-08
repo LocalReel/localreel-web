@@ -100,7 +100,7 @@ export function CardBadge({
 }) {
   return (
     <span
-      className={`absolute rounded-[var(--radius-xs)] bg-[color:var(--media-scrim-strong)] px-[0.35rem] py-[0.1rem] text-2xs [font-variant-numeric:tabular-nums] ${CORNERS[corner]} ${TONES[tone]}`}
+      className={`absolute rounded-[var(--radius-xs)] bg-[color:var(--media-scrim-strong)] px-[0.35rem] py-[0.1rem] [font-variant-numeric:tabular-nums] ${CORNERS[corner]} ${TONES[tone]}`}
     >
       {children}
     </span>
