@@ -376,7 +376,7 @@ function ReelCard({
       {poster ? (
         <div className={styles.backdrop} style={{ backgroundImage: `url("${poster}")` }} aria-hidden="true" />
       ) : null}
-      <div className={styles.frame} style={{ width: frame.width, height: frame.height }}>
+      <div className={mediaRatio >= 1 ? `${styles.frame} ${styles.frameWide}` : styles.frame} style={{ width: frame.width, height: frame.height }}>
         <video
           ref={video.attachVideo}
           className={`${styles.video} ${fit === 'cover' ? styles.cover : styles.contain}`}
@@ -616,10 +616,16 @@ function frameSize(
   viewport: { width: number; height: number },
   fullscreen: boolean,
 ): { width: number; height: number } {
-  const margin = fullscreen ? 0 : 48
+  // A landscape clip is a stage, not a card. Giving it the same 94 % width and
+  // 48 px margin the portrait case uses leaves dark bands either side of a
+  // picture that is already wider than the column, and the 1 px frame border
+  // then reads as a picture frame around a film. Wide clips go edge to edge and
+  // letterbox vertically instead.
+  const wide = aspect >= 1
+  const margin = fullscreen || wide ? 0 : 48
   const maxHeight = Math.max(200, viewport.height - margin)
-  const maxWidth = fullscreen ? viewport.width : Math.min(viewport.width * 0.94, 1500)
+  const maxWidth = fullscreen || wide ? viewport.width : Math.min(viewport.width * 0.94, 1500)
   let width = Math.min(maxWidth, maxHeight * aspect)
-  if (!fullscreen && aspect < 1) width = Math.min(width, 460)
+  if (!fullscreen && !wide) width = Math.min(width, 460)
   return { width: Math.round(width), height: Math.round(width / aspect) }
 }

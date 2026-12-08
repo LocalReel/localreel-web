@@ -444,3 +444,17 @@
   font-family: var(--font-display);
   font-size: var(--text-xl);
 }
+/*
+ * A wide clip fills the width: no frame, no rounding, no side margin.
+ *
+ * The card treatment exists so a portrait clip reads as a reel inside the
+ * feed rather than as a crop of something taller. A 16:9 clip has nothing
+ * above or below to crop, and the same treatment put a visible border and two
+ * dark columns around the picture.
+ */
+.frameWide {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
