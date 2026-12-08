@@ -1,0 +1,9 @@
+# Generated output from localreel-design is compared byte for byte against the
+# sha256 manifest it ships with (`npm run check:design`). Git must not rewrite
+# line endings on checkout, or that comparison fails on any machine whose
+# `core.autocrlf` is true — while the Linux CI stays green, which is the worst
+# kind of difference.
+vendor/design/** -text
+
+# The faces are binary; saying so stops any diff or merge from touching them.
+vendor/design/css/*.woff2 binary
