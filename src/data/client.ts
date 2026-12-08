@@ -69,13 +69,31 @@ export class ApiError extends Error {
   code: string
   /** Server diagnostics: only an admin on loopback (or debug logging) sees it. */
   detail?: string
+  /**
+   * The server's name for this sentence (`api.error.bad_credentials`).
+   *
+   * `message` is English prose, written for logs and for curl. When the server
+   * knows which sentence it is sending it also names it, and the console shows
+   * its own dictionary entry instead.
+   */
+  messageKey?: string
+  params?: Record<string, string | number>
 
-  constructor(status: number, code: string, message: string, detail?: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    detail?: string,
+    messageKey?: string,
+    params?: Record<string, string | number>,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.detail = detail
+    this.messageKey = messageKey
+    this.params = params
   }
 }
 
@@ -132,17 +150,27 @@ async function request<T>(
     let message = `HTTP ${response.status}`
     let code = 'http_error'
     let detail: string | undefined
+    let messageKey: string | undefined
+    let params: Record<string, string | number> | undefined
     try {
       const body = (await response.json()) as {
-        error?: { code?: string; message?: string; detail?: string }
+        error?: {
+          code?: string
+          message?: string
+          detail?: string
+          message_key?: string
+          params?: Record<string, string | number>
+        }
       }
       if (body.error?.message) message = body.error.message
       if (body.error?.code) code = body.error.code
       if (body.error?.detail) detail = body.error.detail
+      if (body.error?.message_key) messageKey = body.error.message_key
+      if (body.error?.params) params = body.error.params
     } catch {
       // A plain-text rejection from the guard or ServeDir: keep the status.
     }
-    throw new ApiError(response.status, code, message, detail)
+    throw new ApiError(response.status, code, message, detail, messageKey, params)
   }
 
   if (response.status === 204) return undefined as T
@@ -501,17 +529,27 @@ export async function restoreBackupUpload(file: File): Promise<{ job_id: string 
     let message = `HTTP ${response.status}`
     let code = 'http_error'
     let detail: string | undefined
+    let messageKey: string | undefined
+    let params: Record<string, string | number> | undefined
     try {
       const body = (await response.json()) as {
-        error?: { code?: string; message?: string; detail?: string }
+        error?: {
+          code?: string
+          message?: string
+          detail?: string
+          message_key?: string
+          params?: Record<string, string | number>
+        }
       }
       if (body.error?.message) message = body.error.message
       if (body.error?.code) code = body.error.code
       if (body.error?.detail) detail = body.error.detail
+      if (body.error?.message_key) messageKey = body.error.message_key
+      if (body.error?.params) params = body.error.params
     } catch {
       // keep
     }
-    throw new ApiError(response.status, code, message, detail)
+    throw new ApiError(response.status, code, message, detail, messageKey, params)
   }
   return (await response.json()) as { job_id: string }
 }

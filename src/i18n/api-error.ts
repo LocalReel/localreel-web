@@ -1,4 +1,5 @@
 import { ApiError } from '../data/client'
+import { dictionaries } from './translate'
 import type { TranslationKey } from './dict.en'
 
 /**
@@ -30,9 +31,15 @@ const CODE_KEYS: Record<string, TranslationKey> = {
 /** The translated sentence for an error, or the server's own text when unknown. */
 export function apiErrorText(
   error: unknown,
-  t: (key: TranslationKey) => string,
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string,
 ): string {
   if (error instanceof ApiError) {
+    // The server's own key names the exact sentence, so it wins over the code:
+    // `invalid_username or password` and `credentials too long` are both a 4xx
+    // with a generic code but different advice.
+    if (error.messageKey && error.messageKey in dictionaries.en) {
+      return t(error.messageKey as TranslationKey, error.params)
+    }
     const key = CODE_KEYS[error.code]
     if (key) return t(key)
     return error.message
