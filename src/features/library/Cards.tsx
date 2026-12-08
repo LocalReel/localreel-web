@@ -1,12 +1,13 @@
 import { thumbnailUrl, thumbnailUrlOf } from '../../data/client'
 import type { Media, SeriesSummary } from '../../data/types'
 import { useT } from '../../i18n'
-import { Link } from '../../app/router'
 import { routeHref } from '../../app/match'
 import { formatDuration } from '../../lib/format'
 import { episodeOf, extensionOf, mediaHeading, mediaSubheading } from '../../lib/text'
 import { playedRatio, type ProgressInfo } from './useProgress'
-import styles from './Cards.module.css'
+import { CardBadge, CardMeta, PlayedBar, PosterFrame } from '../../components/cards'
+
+export { CardGrid, CardRail } from '../../components/cards'
 
 export function MediaCard({ media, progress }: { media: Media; progress?: ProgressInfo }) {
   const t = useT()
@@ -25,28 +26,24 @@ export function MediaCard({ media, progress }: { media: Media; progress?: Progre
       : mediaSubheading(media, t)
 
   return (
-    <Link to={routeHref('watch', { id: media.id })} className={styles.card}>
-      <div className={styles.poster}>
-        {poster ? (
-          <img src={poster} alt="" loading="lazy" decoding="async" />
-        ) : (
-          <div className={styles.placeholder}>{extensionOf(media.filename)}</div>
-        )}
-        {media.duration ? <span className={styles.duration}>{formatDuration(media.duration)}</span> : null}
-        {media.missing_at ? <span className={styles.missing}>{t('library.missing')}</span> : null}
-        {ratio != null ? (
-          <div className={styles.played} aria-hidden="true">
-            <span className={styles.playedFill} style={{ width: `${Math.round(ratio * 100)}%` }} />
-          </div>
+    <>
+      <PosterFrame
+        to={routeHref('watch', { id: media.id })}
+        poster={poster}
+        placeholder={extensionOf(media.filename)}
+      >
+        {media.missing_at ? (
+          <CardBadge corner="top-right" tone="danger">
+            {t('library.missing')}
+          </CardBadge>
         ) : null}
-      </div>
-      <div className={styles.meta}>
-        <span className={styles.title} title={heading}>
-          {heading}
-        </span>
-        {subline ? <span className={styles.sub}>{subline}</span> : null}
-      </div>
-    </Link>
+        {media.duration ? (
+          <CardBadge corner="bottom-right">{formatDuration(media.duration)}</CardBadge>
+        ) : null}
+        {ratio != null ? <PlayedBar ratio={ratio} /> : null}
+      </PosterFrame>
+      <CardMeta title={heading} sub={subline} />
+    </>
   )
 }
 
@@ -56,28 +53,21 @@ export function SeriesCard({ series }: { series: SeriesSummary }) {
   const ratio = series.episode_count > 0 ? series.watched_count / series.episode_count : 0
 
   return (
-    <Link to={routeHref('show', { id: series.id })} className={styles.card}>
-      <div className={styles.poster}>
-        {poster ? (
-          <img src={poster} alt="" loading="lazy" decoding="async" />
-        ) : (
-          <div className={styles.placeholder}>{series.title.slice(0, 2)}</div>
-        )}
-        <span className={styles.count}>{t('show.episodeCount', { count: series.episode_count })}</span>
-        {series.watched_count > 0 ? (
-          <div className={styles.played} aria-hidden="true">
-            <span className={styles.playedFill} style={{ width: `${Math.round(ratio * 100)}%` }} />
-          </div>
-        ) : null}
-      </div>
-      <div className={styles.meta}>
-        <span className={styles.title} title={series.title}>
-          {series.title}
-        </span>
-        <span className={styles.sub}>
-          {t('show.watchedCount', { watched: series.watched_count, total: series.episode_count })}
-        </span>
-      </div>
-    </Link>
+    <>
+      <PosterFrame
+        to={routeHref('show', { id: series.id })}
+        poster={poster}
+        placeholder={series.title.slice(0, 2)}
+      >
+        <CardBadge corner="top-left">
+          {t('show.episodeCount', { count: series.episode_count })}
+        </CardBadge>
+        {series.watched_count > 0 ? <PlayedBar ratio={ratio} /> : null}
+      </PosterFrame>
+      <CardMeta
+        title={series.title}
+        sub={t('show.watchedCount', { watched: series.watched_count, total: series.episode_count })}
+      />
+    </>
   )
 }

@@ -117,7 +117,7 @@ export function ScansPage() {
       key: 'kind',
       header: t('scans.issues.kind'),
       width: '9rem',
-      render: issue => <span className={styles.mono}>{issue.kind}</span>,
+      render: issue => <span className="font-[family-name:var(--font-mono)] text-xs [overflow-wrap:anywhere]">{issue.kind}</span>,
     },
     {
       key: 'message',

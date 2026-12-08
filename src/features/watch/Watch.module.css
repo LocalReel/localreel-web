@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background: #050506;
+  background: var(--media-stage);
   color: var(--fg);
 }
 
@@ -33,7 +33,7 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--radius-pill);
-  background: rgba(20, 20, 22, 0.6);
+  background: rgb(from var(--media-glass) r g b / 0.6);
   color: var(--fg-muted);
   backdrop-filter: blur(8px);
 }
@@ -62,8 +62,8 @@
     padding-top: 3.75rem;
     height: 100dvh;
     overflow: hidden;
-    border-left: var(--line-hair) solid rgba(255, 255, 255, 0.08);
-    background: #0b0b0d;
+    border-left: var(--line-hair) solid rgb(from var(--media-pure) r g b / 0.08);
+    background: var(--media-stage-raised);
   }
 }
 
@@ -83,7 +83,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(rgba(5, 5, 6, 0.86), transparent);
+  background: linear-gradient(rgb(from var(--media-stage) r g b / 0.86), transparent);
   pointer-events: none;
 }
 
@@ -97,14 +97,14 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-pill);
-  background: rgba(20, 20, 22, 0.6);
+  background: rgb(from var(--media-glass) r g b / 0.6);
   color: var(--fg);
   font-size: var(--text-sm);
   backdrop-filter: blur(8px);
 }
 
 .backButton:hover {
-  background: rgba(40, 40, 44, 0.8);
+  background: rgb(from var(--media-glass-strong) r g b / 0.8);
 }
 
 .topSpacer {
@@ -122,14 +122,14 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--radius-pill);
-  background: rgba(20, 20, 22, 0.6);
+  background: rgb(from var(--media-glass) r g b / 0.6);
   color: var(--fg-muted);
   backdrop-filter: blur(8px);
 }
 
 .circleButton:hover {
   color: var(--fg);
-  background: rgba(40, 40, 44, 0.8);
+  background: rgb(from var(--media-glass-strong) r g b / 0.8);
 }
 
 .circleButton[aria-pressed='true'] {
@@ -142,20 +142,20 @@
   flex: 1;
   place-items: center;
   min-height: 0;
-  background: #000;
+  background: var(--media-void);
 }
 
 .video {
   width: 100%;
   max-height: calc(100dvh - 0px);
-  background: #000;
+  background: var(--media-void);
 }
 
 .status {
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgb(from var(--media-void) r g b / 0.8);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -194,7 +194,7 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-10) var(--space-4) var(--space-3);
-  background: linear-gradient(transparent, rgba(5, 5, 6, 0.88));
+  background: linear-gradient(transparent, rgb(from var(--media-stage) r g b / 0.88));
   transition: opacity var(--dur-base) var(--ease);
 }
 
@@ -218,7 +218,7 @@
   height: 4px;
   margin-top: -2px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.22);
+  background: rgb(from var(--media-pure) r g b / 0.22);
   overflow: hidden;
 }
 
@@ -227,7 +227,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgb(from var(--media-pure) r g b / 0.22);
 }
 
 .barFill {
@@ -261,9 +261,9 @@
   bottom: 26px;
   z-index: 5;
   padding: 4px;
-  border: var(--line-hair) solid rgba(255, 255, 255, 0.18);
+  border: var(--line-hair) solid rgb(from var(--media-pure) r g b / 0.18);
   border-radius: var(--radius-sm);
-  background: rgba(10, 10, 11, 0.92);
+  background: rgb(from var(--media-stage) r g b / 0.92);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -308,7 +308,7 @@
 }
 
 .controlButton:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(from var(--media-pure) r g b / 0.1);
 }
 
 /* Mute and level share one group: the icon toggles, the slider sets the level. */
@@ -346,7 +346,7 @@
   gap: var(--space-1);
   height: 2.25rem;
   padding: 0 var(--space-3);
-  border: var(--line-hair) solid rgba(255, 255, 255, 0.18);
+  border: var(--line-hair) solid rgb(from var(--media-pure) r g b / 0.18);
   border-radius: var(--radius-sm);
   color: var(--fg-muted);
   font-size: var(--text-xs);
@@ -356,7 +356,7 @@
 
 .textButton:hover:not(:disabled) {
   color: var(--fg);
-  border-color: rgba(255, 255, 255, 0.32);
+  border-color: rgb(from var(--media-pure) r g b / 0.32);
 }
 
 .textButton[aria-pressed='true'] {
@@ -436,7 +436,7 @@
   padding: var(--space-3);
   overflow: auto;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgb(from var(--media-pure) r g b / 0.06);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 12rem;
@@ -456,7 +456,7 @@
   padding: var(--space-4) var(--space-5);
   border: var(--line-hair) solid var(--line-strong);
   border-radius: var(--radius-md);
-  background: rgba(6, 6, 7, 0.92);
+  background: rgb(from var(--media-stage) r g b / 0.92);
   box-shadow: var(--shadow-2);
   animation: rise var(--dur-base) var(--ease);
 }

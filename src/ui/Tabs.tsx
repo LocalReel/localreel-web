@@ -1,7 +1,5 @@
 import { useRef, type ReactNode } from 'react'
 
-import styles from './primitives.module.css'
-
 export interface TabItem {
   id: string
   label: ReactNode
@@ -19,9 +17,15 @@ export interface TabsProps {
 /**
  * Segmented control for switching one view.
  *
- * Implements the keyboard contract of a tablist: arrows move and select, Home
- * and End jump to the ends. The tabs are buttons, so Tab reaches the group once
- * and leaves again from the selected tab.
+ * Deliberately still hand-written, unlike Dialog, Menu and Toggle. Radix's Tabs
+ * gives every trigger an `aria-controls` that points at a tab panel; here the
+ * switched view is rendered by the *page*, outside this component, so adopting
+ * it would publish a reference to an element that never exists. The keyboard
+ * contract below is the ARIA one (arrows move and select, Home and End jump to
+ * the ends) and the browser suites already assert on `role="tab"`.
+ *
+ * The styling is Tailwind now, so this component no longer needs
+ * `primitives.module.css`.
  */
 export function Tabs({ items, value, onChange, label }: TabsProps) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
@@ -34,7 +38,11 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
   }
 
   return (
-    <div className={styles.tabs} role="tablist" aria-label={label}>
+    <div
+      className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-1"
+      role="tablist"
+      aria-label={label}
+    >
       {items.map((item, index) => (
         <button
           key={item.id}
@@ -45,7 +53,7 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
           role="tab"
           aria-selected={item.id === value}
           tabIndex={item.id === value ? 0 : -1}
-          className={styles.tab}
+          className="inline-flex min-h-8 items-center gap-2 rounded-[var(--radius-xs)] px-3 text-sm font-medium text-[color:var(--fg-muted)] transition-colors duration-[var(--dur-fast)] ease-[var(--ease)] hover:text-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] aria-selected:bg-[color:var(--bg-active)] aria-selected:text-[color:var(--fg)]"
           onClick={() => onChange(item.id)}
           onKeyDown={event => {
             if (event.key === 'ArrowRight') {
@@ -66,7 +74,11 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
           }}
         >
           {item.label}
-          {item.count != null ? <span className={styles.tabCount}>{item.count}</span> : null}
+          {item.count != null ? (
+            <span className="text-[color:var(--fg-faint)] [font-variant-numeric:tabular-nums]">
+              {item.count}
+            </span>
+          ) : null}
         </button>
       ))}
     </div>

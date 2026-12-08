@@ -1,0 +1,1301 @@
+{
+  "ok": true,
+  "standard": "WCAG 2.2 AA",
+  "passed": 184,
+  "total": 184,
+  "worst": {
+    "pair": "fg-faint on bg-sunken (daylight/tungsten)",
+    "ratio": 4.48
+  },
+  "failures": [],
+  "results": [
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg on bg",
+      "ratio": 17.54,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg-muted on bg",
+      "ratio": 7.84,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg-faint on bg",
+      "ratio": 4.87,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "accent on bg",
+      "ratio": 9.5,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "danger on bg",
+      "ratio": 7.43,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "success on bg",
+      "ratio": 11.5,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "warning on bg",
+      "ratio": 12.19,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg on bg-raised",
+      "ratio": 16.59,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg-muted on bg-raised",
+      "ratio": 7.41,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg-faint on bg-raised",
+      "ratio": 4.61,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "accent on bg-raised",
+      "ratio": 8.98,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "danger on bg-raised",
+      "ratio": 7.03,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "success on bg-raised",
+      "ratio": 10.87,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "warning on bg-raised",
+      "ratio": 11.52,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg on bg-sunken",
+      "ratio": 17.95,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg-muted on bg-sunken",
+      "ratio": 8.03,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg-faint on bg-sunken",
+      "ratio": 4.99,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "accent on bg-sunken",
+      "ratio": 9.72,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "danger on bg-sunken",
+      "ratio": 7.61,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "success on bg-sunken",
+      "ratio": 11.77,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "warning on bg-sunken",
+      "ratio": 12.47,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "accent-ink on accent",
+      "ratio": 8.9,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "tungsten",
+      "pair": "fg-inverse on accent",
+      "ratio": 9.5,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg on bg",
+      "ratio": 17.54,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg-muted on bg",
+      "ratio": 7.84,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg-faint on bg",
+      "ratio": 4.87,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "accent on bg",
+      "ratio": 10.97,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "danger on bg",
+      "ratio": 7.43,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "success on bg",
+      "ratio": 11.5,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "warning on bg",
+      "ratio": 12.19,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg on bg-raised",
+      "ratio": 16.59,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg-muted on bg-raised",
+      "ratio": 7.41,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg-faint on bg-raised",
+      "ratio": 4.61,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "accent on bg-raised",
+      "ratio": 10.37,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "danger on bg-raised",
+      "ratio": 7.03,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "success on bg-raised",
+      "ratio": 10.87,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "warning on bg-raised",
+      "ratio": 11.52,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg on bg-sunken",
+      "ratio": 17.95,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg-muted on bg-sunken",
+      "ratio": 8.03,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg-faint on bg-sunken",
+      "ratio": 4.99,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "accent on bg-sunken",
+      "ratio": 11.23,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "danger on bg-sunken",
+      "ratio": 7.61,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "success on bg-sunken",
+      "ratio": 11.77,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "warning on bg-sunken",
+      "ratio": 12.47,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "accent-ink on accent",
+      "ratio": 10.48,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "mint",
+      "pair": "fg-inverse on accent",
+      "ratio": 10.97,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg on bg",
+      "ratio": 17.54,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg-muted on bg",
+      "ratio": 7.84,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg-faint on bg",
+      "ratio": 4.87,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "accent on bg",
+      "ratio": 8.51,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "danger on bg",
+      "ratio": 7.43,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "success on bg",
+      "ratio": 11.5,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "warning on bg",
+      "ratio": 12.19,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg on bg-raised",
+      "ratio": 16.59,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg-muted on bg-raised",
+      "ratio": 7.41,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg-faint on bg-raised",
+      "ratio": 4.61,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "accent on bg-raised",
+      "ratio": 8.05,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "danger on bg-raised",
+      "ratio": 7.03,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "success on bg-raised",
+      "ratio": 10.87,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "warning on bg-raised",
+      "ratio": 11.52,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg on bg-sunken",
+      "ratio": 17.95,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg-muted on bg-sunken",
+      "ratio": 8.03,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg-faint on bg-sunken",
+      "ratio": 4.99,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "accent on bg-sunken",
+      "ratio": 8.71,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "danger on bg-sunken",
+      "ratio": 7.61,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "success on bg-sunken",
+      "ratio": 11.77,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "warning on bg-sunken",
+      "ratio": 12.47,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "accent-ink on accent",
+      "ratio": 8.37,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "rose",
+      "pair": "fg-inverse on accent",
+      "ratio": 8.51,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg on bg",
+      "ratio": 17.54,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg-muted on bg",
+      "ratio": 7.84,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg-faint on bg",
+      "ratio": 4.87,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "accent on bg",
+      "ratio": 9.39,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "danger on bg",
+      "ratio": 7.43,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "success on bg",
+      "ratio": 11.5,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "warning on bg",
+      "ratio": 12.19,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg on bg-raised",
+      "ratio": 16.59,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg-muted on bg-raised",
+      "ratio": 7.41,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg-faint on bg-raised",
+      "ratio": 4.61,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "accent on bg-raised",
+      "ratio": 8.88,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "danger on bg-raised",
+      "ratio": 7.03,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "success on bg-raised",
+      "ratio": 10.87,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "warning on bg-raised",
+      "ratio": 11.52,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg on bg-sunken",
+      "ratio": 17.95,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg-muted on bg-sunken",
+      "ratio": 8.03,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg-faint on bg-sunken",
+      "ratio": 4.99,
+      "min": 3
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "accent on bg-sunken",
+      "ratio": 9.61,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "danger on bg-sunken",
+      "ratio": 7.61,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "success on bg-sunken",
+      "ratio": 11.77,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "warning on bg-sunken",
+      "ratio": 12.47,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "accent-ink on accent",
+      "ratio": 9.06,
+      "min": 4.5
+    },
+    {
+      "theme": "cinema",
+      "accent": "steel",
+      "pair": "fg-inverse on accent",
+      "ratio": 9.39,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg on bg",
+      "ratio": 16,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg-muted on bg",
+      "ratio": 6.48,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg-faint on bg",
+      "ratio": 4.99,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "accent on bg",
+      "ratio": 6.12,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "danger on bg",
+      "ratio": 5.89,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "success on bg",
+      "ratio": 5.84,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "warning on bg",
+      "ratio": 6.14,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg on bg-raised",
+      "ratio": 17.28,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg-muted on bg-raised",
+      "ratio": 7,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg-faint on bg-raised",
+      "ratio": 5.39,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "accent on bg-raised",
+      "ratio": 6.61,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "danger on bg-raised",
+      "ratio": 6.36,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "success on bg-raised",
+      "ratio": 6.3,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "warning on bg-raised",
+      "ratio": 6.63,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg on bg-sunken",
+      "ratio": 14.38,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg-muted on bg-sunken",
+      "ratio": 5.82,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg-faint on bg-sunken",
+      "ratio": 4.48,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "accent on bg-sunken",
+      "ratio": 5.5,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "danger on bg-sunken",
+      "ratio": 5.29,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "success on bg-sunken",
+      "ratio": 5.24,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "warning on bg-sunken",
+      "ratio": 5.51,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "accent-ink on accent",
+      "ratio": 6.48,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "tungsten",
+      "pair": "fg-inverse on accent",
+      "ratio": 6.61,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg on bg",
+      "ratio": 16,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg-muted on bg",
+      "ratio": 6.48,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg-faint on bg",
+      "ratio": 4.99,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "accent on bg",
+      "ratio": 5.84,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "danger on bg",
+      "ratio": 5.89,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "success on bg",
+      "ratio": 5.84,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "warning on bg",
+      "ratio": 6.14,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg on bg-raised",
+      "ratio": 17.28,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg-muted on bg-raised",
+      "ratio": 7,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg-faint on bg-raised",
+      "ratio": 5.39,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "accent on bg-raised",
+      "ratio": 6.3,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "danger on bg-raised",
+      "ratio": 6.36,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "success on bg-raised",
+      "ratio": 6.3,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "warning on bg-raised",
+      "ratio": 6.63,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg on bg-sunken",
+      "ratio": 14.38,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg-muted on bg-sunken",
+      "ratio": 5.82,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg-faint on bg-sunken",
+      "ratio": 4.48,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "accent on bg-sunken",
+      "ratio": 5.24,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "danger on bg-sunken",
+      "ratio": 5.29,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "success on bg-sunken",
+      "ratio": 5.24,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "warning on bg-sunken",
+      "ratio": 5.51,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "accent-ink on accent",
+      "ratio": 6.4,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "mint",
+      "pair": "fg-inverse on accent",
+      "ratio": 6.3,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg on bg",
+      "ratio": 16,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg-muted on bg",
+      "ratio": 6.48,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg-faint on bg",
+      "ratio": 4.99,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "accent on bg",
+      "ratio": 6.42,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "danger on bg",
+      "ratio": 5.89,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "success on bg",
+      "ratio": 5.84,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "warning on bg",
+      "ratio": 6.14,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg on bg-raised",
+      "ratio": 17.28,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg-muted on bg-raised",
+      "ratio": 7,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg-faint on bg-raised",
+      "ratio": 5.39,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "accent on bg-raised",
+      "ratio": 6.94,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "danger on bg-raised",
+      "ratio": 6.36,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "success on bg-raised",
+      "ratio": 6.3,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "warning on bg-raised",
+      "ratio": 6.63,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg on bg-sunken",
+      "ratio": 14.38,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg-muted on bg-sunken",
+      "ratio": 5.82,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg-faint on bg-sunken",
+      "ratio": 4.48,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "accent on bg-sunken",
+      "ratio": 5.77,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "danger on bg-sunken",
+      "ratio": 5.29,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "success on bg-sunken",
+      "ratio": 5.24,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "warning on bg-sunken",
+      "ratio": 5.51,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "accent-ink on accent",
+      "ratio": 6.71,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "rose",
+      "pair": "fg-inverse on accent",
+      "ratio": 6.94,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg on bg",
+      "ratio": 16,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg-muted on bg",
+      "ratio": 6.48,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg-faint on bg",
+      "ratio": 4.99,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "accent on bg",
+      "ratio": 7.08,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "danger on bg",
+      "ratio": 5.89,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "success on bg",
+      "ratio": 5.84,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "warning on bg",
+      "ratio": 6.14,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg on bg-raised",
+      "ratio": 17.28,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg-muted on bg-raised",
+      "ratio": 7,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg-faint on bg-raised",
+      "ratio": 5.39,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "accent on bg-raised",
+      "ratio": 7.64,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "danger on bg-raised",
+      "ratio": 6.36,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "success on bg-raised",
+      "ratio": 6.3,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "warning on bg-raised",
+      "ratio": 6.63,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg on bg-sunken",
+      "ratio": 14.38,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg-muted on bg-sunken",
+      "ratio": 5.82,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg-faint on bg-sunken",
+      "ratio": 4.48,
+      "min": 3
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "accent on bg-sunken",
+      "ratio": 6.36,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "danger on bg-sunken",
+      "ratio": 5.29,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "success on bg-sunken",
+      "ratio": 5.24,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "warning on bg-sunken",
+      "ratio": 5.51,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "accent-ink on accent",
+      "ratio": 7.48,
+      "min": 4.5
+    },
+    {
+      "theme": "daylight",
+      "accent": "steel",
+      "pair": "fg-inverse on accent",
+      "ratio": 7.64,
+      "min": 4.5
+    }
+  ]
+}

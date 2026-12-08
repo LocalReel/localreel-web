@@ -1,0 +1,34 @@
+/*
+ * Tailwind v4, deliberately without Preflight.
+ *
+ * Every page is still styled by hand-written CSS Modules, and Preflight's
+ * element-level reset would reflow all of them at once (headings lose their
+ * scale, buttons lose their padding, margins collapse). So this file brings in
+ * the theme and the utilities only, and the reset stays in `base.css`, which
+ * now sits in the same `@layer base` Preflight would have used.
+ *
+ * Declaring the layer order once, here, is what lets a utility beat a bare
+ * element selector: unlayered rules always win over layered ones, so `base.css`
+ * must be layered for `bg-primary` to reach a plain `<button>`.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
+
+/*
+ * The shadcn/ui colour aliases. Generated, not hand-written: they come from
+ * `localreel-design`, which also owns the tokens they point at, so a component
+ * can never carry a colour that is not in the palette. Imported after the
+ * Tailwind theme so its definitions win inside `layer(theme)`.
+ */
+@import '../../vendor/design/css/tailwind.css';
+
+/*
+ * The remaining scales (`--text-*`, `--leading-*`, `--radius-*`, `--font-*`)
+ * deliberately keep their tokens.css names. Tailwind defines the same custom
+ * properties in `@layer theme`, while tokens.css declares them unlayered, and an
+ * unlayered declaration outranks a layered one — so the house scale is what
+ * `text-sm`, `rounded-md` and `font-sans` resolve to, with no second copy.
+ */

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 
 import { Empty } from './Empty'
 import { LoadingRow } from './Spinner'
-import styles from './primitives.module.css'
 
 export interface Column<T> {
   key: string
@@ -23,6 +22,11 @@ export interface DataTableProps<T> {
   empty?: ReactNode
   emptyBody?: ReactNode
 }
+
+const TH =
+  'border-b border-[color:var(--line-strong)] px-4 py-2 text-left text-xs font-medium tracking-[0.06em] whitespace-nowrap text-[color:var(--fg-faint)] uppercase'
+const TD = 'h-[var(--row-h)] border-b border-[color:var(--line)] px-4 py-2 align-middle'
+const NUMERIC = 'text-right [font-variant-numeric:tabular-nums]'
 
 /**
  * A table with the three states every admin list needs: loading, empty, rows.
@@ -45,8 +49,8 @@ export function DataTable<T>({
   }
 
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
+    <div className="w-full overflow-x-auto">
+      <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
             {columns.map(column => (
@@ -54,7 +58,7 @@ export function DataTable<T>({
                 key={column.key}
                 scope="col"
                 style={column.width ? { width: column.width } : undefined}
-                className={column.align === 'right' ? styles.numeric : undefined}
+                className={column.align === 'right' ? `${TH} ${NUMERIC}` : TH}
               >
                 {column.header}
               </th>
@@ -67,7 +71,11 @@ export function DataTable<T>({
               {columns.map(column => (
                 <td
                   key={column.key}
-                  className={[column.align === 'right' ? styles.numeric : '', column.cellClassName ?? '']
+                  className={[
+                    TD,
+                    column.align === 'right' ? NUMERIC : '',
+                    column.cellClassName ?? '',
+                  ]
                     .filter(Boolean)
                     .join(' ')}
                 >

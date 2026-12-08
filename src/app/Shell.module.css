@@ -34,7 +34,7 @@
 
 .brandWord {
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: var(--brand-word);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.05;
@@ -44,7 +44,7 @@
 .brandMark {
   display: none;
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: var(--brand-mark);
   letter-spacing: 0.02em;
   line-height: 1;
 }
@@ -147,7 +147,7 @@
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--z-nav);
   border-bottom: var(--line-hair) solid var(--line);
   background: color-mix(in oklab, var(--bg) 88%, transparent);
   backdrop-filter: blur(12px);
@@ -176,7 +176,7 @@
 .mobileBrand {
   display: none;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--brand-mobile);
   font-weight: 500;
 }
 
@@ -376,7 +376,9 @@
     right: 0;
     bottom: 0;
     left: 0;
-    z-index: 40;
+    /* Nav chrome, not an overlay: a portalled menu (z-dropdown) must be able
+       to open over it, which the old `40` prevented. */
+    z-index: var(--z-nav);
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
@@ -407,4 +409,41 @@
 .immersive {
   min-height: 100dvh;
   background: var(--bg);
+}
+
+/* ---- desktop window ---------------------------------------------------- */
+
+/*
+ * The desktop shell hides the OS title bar and draws the app's own, so the top
+ * strip of both the rail and the bar becomes the place a window is dragged
+ * from. Every control that sits in that strip opts out again, or it would be
+ * impossible to click.
+ *
+ * The right edge also has to leave room for the window buttons the overlay puts
+ * there. The width is a variable rather than a number because it depends on the
+ * platform and on the display scale; the shell sets it when it knows.
+ */
+[data-shell='desktop'] .topbar,
+[data-shell='desktop'] .rail {
+  -webkit-app-region: drag;
+}
+
+[data-shell='desktop'] .topbar a,
+[data-shell='desktop'] .topbar button,
+[data-shell='desktop'] .topbar input,
+[data-shell='desktop'] .topbar form,
+[data-shell='desktop'] .rail a,
+[data-shell='desktop'] .rail button,
+[data-shell='desktop'] .rail nav,
+[data-shell='desktop'] .railFoot {
+  -webkit-app-region: no-drag;
+}
+
+[data-shell='desktop'] .topbarInner {
+  padding-right: calc(var(--window-controls-w, 0px) + var(--space-6));
+}
+
+[data-shell='desktop'] {
+  /* Nothing scrolls behind the window controls. */
+  overscroll-behavior: none;
 }

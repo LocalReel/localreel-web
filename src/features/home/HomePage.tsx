@@ -10,10 +10,9 @@ import { Button } from '../../ui/Button'
 import { Empty } from '../../ui/Empty'
 import { Icon } from '../../ui/Icons'
 import { PageHeader, SectionTitle } from '../../ui/PageHeader'
-import { MediaCard, SeriesCard } from '../library/Cards'
-import cards from '../library/Cards.module.css'
+import { CardBadge, CardMeta, PlayedBar, PosterFrame } from '../../components/cards'
+import { CardGrid, CardRail, MediaCard, SeriesCard } from '../library/Cards'
 import { useProgressIndex } from '../library/useProgress'
-import styles from './Home.module.css'
 
 /**
  * Landing surface: keep watching, then shows, then what is new.
@@ -45,7 +44,7 @@ export function HomePage() {
   if (broken) {
     return (
       <>
-        <PageHeader kicker={t('home.kicker')} title={t('home.title')} />
+        <PageHeader title={t('home.title')} />
         <Empty
           title={t('common.error')}
           body={
@@ -73,7 +72,7 @@ export function HomePage() {
   if (emptyLibrary) {
     return (
       <>
-        <PageHeader kicker={t('home.kicker')} title={t('home.title')} note={t('home.empty.body')} />
+        <PageHeader title={t('home.title')} note={t('home.empty.body')} />
         <Empty
           title={t('home.empty.title')}
           body={t('home.empty.body')}
@@ -90,9 +89,8 @@ export function HomePage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className="block">
       <PageHeader
-        kicker={t('home.kicker')}
         title={t('home.title')}
         note={t('home.subtitle')}
         actions={
@@ -107,11 +105,11 @@ export function HomePage() {
       {continuing.length > 0 ? (
         <section aria-labelledby="continue-heading">
           <SectionTitle title={<span id="continue-heading">{t('home.continue')}</span>} />
-          <div className={cards.rail}>
+          <CardRail>
             {continuing.map(item => (
               <ContinueCard key={item.id} item={item} />
             ))}
-          </div>
+          </CardRail>
         </section>
       ) : null}
 
@@ -120,34 +118,34 @@ export function HomePage() {
           <SectionTitle
             title={<span id="shows-heading">{t('home.shows')}</span>}
             action={
-              <Link to="/library" className={styles.railSub}>
+              <Link to="/library" className="overflow-hidden text-xs leading-[var(--leading-normal)] text-[color:var(--fg-faint)] text-ellipsis whitespace-nowrap">
                 {t('home.viewAll')}
               </Link>
             }
           />
-          <div className={cards.grid}>
+          <CardGrid>
             {shows.map(entry => (
               <SeriesCard key={entry.id} series={entry} />
             ))}
-          </div>
+          </CardGrid>
         </section>
       ) : null}
 
       {newest.length > 0 ? (
         <section aria-labelledby="recent-heading">
           <SectionTitle title={<span id="recent-heading">{t('home.recent')}</span>} />
-          <div className={cards.grid}>
+          <CardGrid>
             {newest.map(media => (
               <MediaCard key={media.id} media={media} progress={progress.get(media.id)} />
             ))}
-          </div>
+          </CardGrid>
         </section>
       ) : null}
 
-      <section className={styles.promo} aria-label={t('home.reelsCta')}>
-        <div className={styles.promoText}>
-          <p className={styles.promoTitle}>{t('home.reelsCta')}</p>
-          <p className={styles.promoNote}>{t('home.reelsHint')}</p>
+      <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[color:var(--line)] p-6 [background:radial-gradient(120%_140%_at_100%_0%,color-mix(in_oklab,var(--accent)_12%,transparent),transparent_55%),var(--bg-raised)]" aria-label={t('home.reelsCta')}>
+        <div className="grid gap-1">
+          <p className="font-[family-name:var(--font-display)] text-xl leading-[var(--leading-normal)] font-medium">{t('home.reelsCta')}</p>
+          <p className="text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('home.reelsHint')}</p>
         </div>
         <Link to="/reels">
           <Button variant="primary" icon="play">
@@ -166,27 +164,28 @@ function ContinueCard({ item }: { item: FeedItem }) {
   const remaining = Math.max(0, item.duration - item.position)
 
   return (
-    <Link to={routeHref('watch', { id: item.id })} className={styles.railCard}>
-      <div className={styles.railPoster}>
-        {poster ? (
-          <img src={poster} alt="" loading="lazy" decoding="async" />
-        ) : (
-          <div className={styles.railPlaceholder}>
-            <Icon name="film" size={24} />
-          </div>
-        )}
-        <span className={styles.remaining}>{formatDuration(remaining)}</span>
-        <div className={styles.played} aria-hidden="true">
-          <span className={styles.playedFill} style={{ width: `${percent}%` }} />
-        </div>
-      </div>
-      <div className={styles.railMeta}>
-        <span className={styles.railTitle}>{item.series_title ?? episodeHeading(item, t)}</span>
-        <span className={styles.railSub}>
-          {t('library.progress', { percent })}
-          {item.episode != null ? ` · ${t('library.episode', { number: item.episode })}` : ''}
-        </span>
-      </div>
-    </Link>
+    <>
+      <PosterFrame
+        to={routeHref('watch', { id: item.id })}
+        poster={poster}
+        // The wide crop: this shelf answers "what was I in the middle of", so a
+        // frame of the episode reads better than a library poster.
+        shape="wide"
+        placeholder={<Icon name="film" size={24} />}
+      >
+        <CardBadge corner="bottom-right">{formatDuration(remaining)}</CardBadge>
+        <PlayedBar ratio={percent / 100} />
+      </PosterFrame>
+      <CardMeta
+        title={item.series_title ?? episodeHeading(item, t)}
+        clamp={false}
+        sub={
+          <>
+            {t('library.progress', { percent })}
+            {item.episode != null ? ` · ${t('library.episode', { number: item.episode })}` : ''}
+          </>
+        }
+      />
+    </>
   )
 }

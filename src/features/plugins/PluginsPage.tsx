@@ -129,7 +129,7 @@ export function PluginsPage() {
   return (
     <>
       <PageHeader
-        kicker={t('home.kicker')}
+        kicker={t('nav.plugins')}
         title={t('plugins.title')}
         note={t('plugins.subtitle')}
         actions={

@@ -40,7 +40,7 @@ export function AdminPage({ section }: { section: string }) {
   return (
     <>
       <PageHeader
-        kicker={t('home.kicker')}
+        kicker={t('nav.admin')}
         title={t('admin.title')}
         note={t('admin.subtitle')}
       />

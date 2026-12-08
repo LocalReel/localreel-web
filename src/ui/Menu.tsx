@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 
 import { Icon, type IconName } from './Icons'
-import styles from './primitives.module.css'
 
 export interface MenuProps {
   label: string
@@ -16,15 +16,29 @@ export interface MenuProps {
    */
   side?: 'top' | 'bottom'
   className?: string
-  /** Replace the default icon button content with a custom trigger. */
+  /** Replace the default icon button content with custom trigger content. */
   trigger?: ReactNode
 }
+
+const CONTENT =
+  'z-40 min-w-[13rem] max-w-[20rem] rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-2 shadow-[var(--shadow-2)] outline-none'
+const ITEM =
+  'flex w-full items-center gap-2 rounded-[var(--radius-xs)] px-3 py-2 text-left text-sm text-[color:var(--fg)] outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-[color:var(--bg-hover)] data-[state=checked]:text-[color:var(--accent)]'
+const LABEL =
+  'px-3 pt-2 pb-1 text-xs uppercase tracking-[0.06em] text-[color:var(--fg-faint)]'
+const HINT = 'px-3 pt-1 pb-2 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-faint)]'
 
 /**
  * A disclosure menu: a button that opens a panel of items.
  *
- * Closes on outside press and on Escape, and puts focus on the first item so
- * the keyboard order matches the visual order.
+ * On Radix, so arrow keys, Home/End, type-ahead, Escape, outside press and
+ * focus return all come from the library instead of a keydown listener on the
+ * document. The panel is portalled now, which means it is no longer clipped by
+ * an ancestor's `overflow` — the reason the player's rate menu could previously
+ * be cut off at the bottom of the control bar.
+ *
+ * The trigger keeps the caller's `className`: that is where a page styles its
+ * own button, and the old component put it there too.
  */
 export function Menu({
   label,
@@ -35,87 +49,32 @@ export function Menu({
   className,
   trigger,
 }: MenuProps) {
-  const [open, setOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement | null>(null)
-  const panelRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: MouseEvent) => {
-      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const items = () =>
-      [...(panelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])]
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false)
-        wrapRef.current?.querySelector('button')?.focus()
-        return
-      }
-      // `role="menu"` promises arrow navigation; without it the menu is only
-      // reachable by tabbing, which is not what the role tells a screen reader.
-      const entries = items()
-      if (entries.length === 0) return
-      const index = entries.findIndex(entry => entry === document.activeElement)
-      if (event.key === 'ArrowDown') {
-        event.preventDefault()
-        entries[(index + 1) % entries.length].focus()
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        entries[(index - 1 + entries.length) % entries.length].focus()
-      } else if (event.key === 'Home') {
-        event.preventDefault()
-        entries[0].focus()
-      } else if (event.key === 'End') {
-        event.preventDefault()
-        entries[entries.length - 1].focus()
-      } else if (event.key === 'Tab') {
-        // Leaving the menu the way the keyboard expects closes it.
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    panelRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus()
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
-
   return (
-    <div className={styles.menuWrap} ref={wrapRef}>
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={label}
-        title={label}
+    <DropdownMenuPrimitive.Root>
+      <DropdownMenuPrimitive.Trigger
         className={className}
-        onClick={() => setOpen(value => !value)}
+        // An icon-only trigger has no text of its own, so it needs the label.
+        // A custom trigger usually does have text, and a label that disagrees
+        // with that text is a WCAG 2.5.3 mismatch: voice control says what it
+        // sees, so the visible words must be part of the accessible name.
+        {...(trigger ? {} : { 'aria-label': label })}
+        title={label}
+        type="button"
       >
         {trigger ?? <Icon name={icon} size={17} />}
-      </button>
-      {open ? (
-        <div
-          ref={panelRef}
-          className={[
-            styles.menu,
-            align === 'left' ? styles.menuLeft : '',
-            side === 'top' ? styles.menuTop : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          role="menu"
-          onClick={event => {
-            // A menu item that navigates should close the menu.
-            if ((event.target as HTMLElement).closest('button, a')) setOpen(false)
-          }}
+      </DropdownMenuPrimitive.Trigger>
+      <DropdownMenuPrimitive.Portal>
+        <DropdownMenuPrimitive.Content
+          className={CONTENT}
+          align={align === 'left' ? 'start' : 'end'}
+          side={side}
+          sideOffset={8}
+          collisionPadding={8}
         >
           {children}
-        </div>
-      ) : null}
-    </div>
+        </DropdownMenuPrimitive.Content>
+      </DropdownMenuPrimitive.Portal>
+    </DropdownMenuPrimitive.Root>
   )
 }
 
@@ -132,26 +91,43 @@ export function MenuItem({
   disabled?: boolean
   icon?: IconName
 }) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      className={styles.menuItem}
-      onClick={onClick}
-      disabled={disabled}
-      aria-checked={checked}
-      aria-disabled={disabled || undefined}
-    >
+  const content = (
+    <>
       {icon ? <Icon name={icon} size={15} /> : null}
       <span>{children}</span>
-    </button>
+    </>
+  )
+
+  // A selected value is a checkbox item: `role="menuitemcheckbox"` is the role
+  // that actually carries `aria-checked`, which a plain menu item cannot.
+  if (checked === undefined) {
+    return (
+      <DropdownMenuPrimitive.Item
+        className={ITEM}
+        disabled={disabled}
+        onSelect={() => onClick?.()}
+      >
+        {content}
+      </DropdownMenuPrimitive.Item>
+    )
+  }
+
+  return (
+    <DropdownMenuPrimitive.CheckboxItem
+      className={ITEM}
+      disabled={disabled}
+      checked={checked}
+      onCheckedChange={() => onClick?.()}
+    >
+      {content}
+    </DropdownMenuPrimitive.CheckboxItem>
   )
 }
 
 export function MenuLabel({ children }: { children: ReactNode }) {
-  return <p className={styles.menuLabel}>{children}</p>
+  return <DropdownMenuPrimitive.Label className={LABEL}>{children}</DropdownMenuPrimitive.Label>
 }
 
 export function MenuHint({ children }: { children: ReactNode }) {
-  return <p className={styles.menuHint}>{children}</p>
+  return <p className={HINT}>{children}</p>
 }

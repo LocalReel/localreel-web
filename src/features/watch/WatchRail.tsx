@@ -14,7 +14,6 @@ import { routeHref } from '../../app/match'
 import { formatDuration } from '../../lib/format'
 import { playedRatio, type ProgressInfo } from '../library/useProgress'
 import { Icon } from '../../ui/Icons'
-import styles from './WatchRail.module.css'
 
 export type RailTab = 'episodes' | 'details' | 'categories'
 
@@ -42,6 +41,12 @@ interface WatchRailProps {
  * collections are fetched from `/api/v1/collections` and appended to the same
  * chip row.
  */
+const CHIP =
+  'rounded-[var(--radius-pill)] border border-[color:var(--line)] px-3 py-1 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]'
+
+const CHIP_ACTIVE =
+  'rounded-[var(--radius-pill)] border border-[color:var(--accent)] bg-[color:var(--accent-soft)] px-3 py-1 text-xs leading-[var(--leading-normal)] text-[color:var(--accent)]'
+
 export function WatchRail({
   series,
   episodes,
@@ -59,9 +64,9 @@ export function WatchRail({
   const [collection, setCollection] = useState<string | null>(null)
 
   return (
-    <div className={embedded ? `${styles.rail} ${styles.embedded}` : styles.rail}>
-      <header className={styles.head}>
-        <div className={styles.tabs} role="tablist" aria-label={t('rail.title')}>
+    <div className={`flex h-full min-h-0 flex-col bg-[color:var(--media-stage-raised)] text-[color:var(--fg)] ${embedded ? 'h-auto max-h-[62dvh]' : ''}`}>
+      <header className={`flex items-center justify-between gap-2 border-b border-[color:rgb(from_var(--media-pure)_r_g_b_/_0.08)] bg-[color:var(--media-stage-raised)] px-3 ${embedded ? 'pt-0' : 'pt-[calc(var(--space-3)+env(safe-area-inset-top))]'}`}>
+        <div className="flex min-w-0 gap-1" role="tablist" aria-label={t('rail.title')}>
           {(
             [
               ['episodes', t('rail.episodes')],
@@ -74,7 +79,7 @@ export function WatchRail({
               type="button"
               role="tab"
               aria-selected={tab === id}
-              className={tab === id ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+              className={`whitespace-nowrap border-b-2 px-2 py-3 text-sm leading-[var(--leading-normal)] font-medium text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] ${tab === id ? 'border-b-[color:var(--accent)] text-[color:var(--fg)]' : 'border-transparent'}`}
               onClick={() => onTab(id)}
             >
               {label}
@@ -83,7 +88,7 @@ export function WatchRail({
         </div>
         <button
           type="button"
-          className={styles.close}
+          className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-pill)] text-[color:var(--fg-muted)] hover:bg-[color:rgb(from_var(--media-pure)_r_g_b_/_0.08)] hover:text-[color:var(--fg)]"
           aria-label={t('rail.close')}
           title={t('rail.close')}
           onClick={onClose}
@@ -93,7 +98,7 @@ export function WatchRail({
         </button>
       </header>
 
-      <div className={styles.body}>
+      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [scrollbar-width:thin] ${embedded ? 'pt-2' : ''}`}>
         {tab === 'episodes' ? (
           <EpisodeList
             episodes={episodes}
@@ -130,10 +135,10 @@ function EpisodeList({
 }) {
   const t = useT()
   if (episodes.length === 0) {
-    return <p className={styles.note}>{t('rail.noEpisodes')}</p>
+    return <p className="py-4 text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('rail.noEpisodes')}</p>
   }
   return (
-    <ol className={styles.episodeList}>
+    <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
       {episodes.map((episode, index) => {
         const number = episode.episode ?? index + 1
         const state = progress.get(episode.id)
@@ -144,25 +149,29 @@ function EpisodeList({
           <li key={episode.id}>
             <button
               type="button"
-              className={current ? `${styles.episodeRow} ${styles.episodeCurrent}` : styles.episodeRow}
+              className={`flex w-full items-center gap-3 rounded-[var(--radius-sm)] p-2 text-left hover:bg-[color:rgb(from_var(--media-pure)_r_g_b_/_0.06)] ${current ? 'bg-[color:var(--accent-soft)] hover:bg-[color:var(--accent-soft)]' : ''}`}
               aria-current={current ? 'true' : undefined}
               onClick={() => onSelect(episode.id)}
             >
-              <span className={styles.thumb}>
-                {poster ? <img src={poster} alt="" loading="lazy" /> : <span>{number}</span>}
+              <span className="relative grid aspect-video w-[6.5rem] shrink-0 basis-[6.5rem] place-items-center overflow-hidden rounded-[var(--radius-sm)] bg-[color:var(--media-stage-raised-high)] text-sm leading-[var(--leading-normal)] text-[color:var(--fg-faint)] [font-variant-numeric:tabular-nums]">
+                {poster ? <img src={poster} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span>{number}</span>}
                 {episode.duration ? (
-                  <span className={styles.duration}>{formatDuration(episode.duration)}</span>
+                  <span className="absolute right-[3px] bottom-[3px] rounded-[3px] bg-[color:rgb(from_var(--media-void)_r_g_b_/_0.72)] px-1 text-[0.65rem] leading-[var(--leading-normal)] text-[color:var(--media-fg)] [font-variant-numeric:tabular-nums]">{formatDuration(episode.duration)}</span>
                 ) : null}
               </span>
-              <span className={styles.epText}>
-                <span className={styles.epTitle}>
+              <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                <span className="overflow-hidden text-ellipsis whitespace-nowrap text-sm leading-[var(--leading-normal)] font-medium text-[color:var(--fg)]">
                   {t('library.episode', { number })}
-                  {current ? <span className={styles.now}>{t('rail.nowPlaying')}</span> : null}
+                  {current ? (
+                    <span className="ml-2 rounded-[3px] bg-[color:var(--accent)] px-[5px] text-[0.65rem] leading-[var(--leading-normal)] font-semibold text-[color:var(--media-stage-raised)]">
+                      {t('rail.nowPlaying')}
+                    </span>
+                  ) : null}
                   {episode.missing_at ? (
-                    <span className={styles.missing}>{t('library.missing')}</span>
+                    <span className="ml-2 text-2xs leading-[var(--leading-normal)] text-[color:var(--warning,var(--accent))]">{t('library.missing')}</span>
                   ) : null}
                 </span>
-                <span className={styles.epSub}>
+                <span className="overflow-hidden text-ellipsis whitespace-nowrap text-2xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">
                   {state?.finished
                     ? t('rail.watched')
                     : ratio > 0
@@ -170,8 +179,8 @@ function EpisodeList({
                       : episode.filename}
                 </span>
                 {ratio > 0 ? (
-                  <span className={styles.progress} aria-hidden="true">
-                    <span style={{ width: `${Math.round(ratio * 100)}%` }} />
+                  <span className="block h-0.5 overflow-hidden rounded-[2px] bg-[color:rgb(from_var(--media-pure)_r_g_b_/_0.16)]" aria-hidden="true">
+                    <span className="block h-full bg-[color:var(--accent)]" style={{ width: `${Math.round(ratio * 100)}%` }} />
                   </span>
                 ) : null}
               </span>
@@ -186,7 +195,7 @@ function EpisodeList({
 function Details({ series, detail }: { series: SeriesSummary | null; detail: MediaDetail | null }) {
   const t = useT()
   if (!series) {
-    return <p className={styles.note}>{t('rail.noSeries')}</p>
+    return <p className="py-4 text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('rail.noSeries')}</p>
   }
   const meta = detail?.metadata
   const facts = [
@@ -197,14 +206,14 @@ function Details({ series, detail }: { series: SeriesSummary | null; detail: Med
     detail?.width && detail?.height ? `${detail.width}×${detail.height}` : null,
   ].filter(Boolean)
   return (
-    <div className={styles.details}>
-      <h2 className={styles.detailsTitle}>{series.title}</h2>
-      <p className={styles.facts}>{facts.join(' · ')}</p>
-      {meta?.overview ? <p className={styles.overview}>{meta.overview}</p> : null}
-      {detail?.filename ? <p className={styles.filename}>{detail.filename}</p> : null}
+    <div className="flex flex-col gap-3">
+      <h2 className="m-0 font-[family-name:var(--font-display)] text-xl leading-[var(--leading-tight)]">{series.title}</h2>
+      <p className="text-xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)] [font-variant-numeric:tabular-nums]">{facts.join(' · ')}</p>
+      {meta?.overview ? <p className="text-sm leading-[1.65] text-[color:rgb(from_var(--media-fg)_r_g_b_/_0.86)]">{meta.overview}</p> : null}
+      {detail?.filename ? <p className="font-[family-name:var(--font-mono)] text-2xs leading-[var(--leading-normal)] text-[color:var(--fg-faint)] [overflow-wrap:anywhere]">{detail.filename}</p> : null}
       <Link
         to={routeHref('show', { id: series.id })}
-        className={styles.showLink}
+        className="inline-flex items-center gap-1 self-start rounded-[var(--radius-pill)] border border-[color:var(--line)] px-3 py-2 text-sm leading-[var(--leading-normal)] text-[color:var(--fg)] hover:border-[color:var(--color-line-strong)]"
         aria-label={t('rail.openShow')}
       >
         {t('rail.openShow')}
@@ -254,8 +263,8 @@ function Categories({
   }, [category, collection, currentSeriesId, series.data])
 
   return (
-    <div className={styles.categories}>
-      <div className={styles.chips} role="group" aria-label={t('rail.categories')}>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('rail.categories')}>
         {(
           [
             ['all', t('rail.categoryAll')],
@@ -268,7 +277,7 @@ function Categories({
             type="button"
             aria-pressed={category === id && !collection}
             className={
-              category === id && !collection ? `${styles.chip} ${styles.chipActive}` : styles.chip
+              category === id && !collection ? CHIP_ACTIVE : CHIP
             }
             onClick={() => {
               onCollection(null)
@@ -283,35 +292,35 @@ function Categories({
             key={item.id}
             type="button"
             aria-pressed={collection === item.id}
-            className={collection === item.id ? `${styles.chip} ${styles.chipActive}` : styles.chip}
+            className={collection === item.id ? CHIP_ACTIVE : CHIP}
             onClick={() => {
               onCollection(collection === item.id ? null : item.id)
               onCategory('all')
             }}
           >
             {item.title}
-            <span className={styles.chipCount}>{item.count}</span>
+            <span className="ml-[5px] text-[color:var(--fg-faint)] [font-variant-numeric:tabular-nums]">{item.count}</span>
           </button>
         ))}
       </div>
 
-      {series.loading && !series.data ? <p className={styles.note}>{t('common.loading')}</p> : null}
+      {series.loading && !series.data ? <p className="py-4 text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('common.loading')}</p> : null}
       {!series.loading && rows.length === 0 ? (
-        <p className={styles.note}>{t('rail.noOthers')}</p>
+        <p className="py-4 text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('rail.noOthers')}</p>
       ) : null}
       {rows.length > 0 ? (
-        <div className={styles.showGrid}>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3">
           {rows.map(item => {
             const poster = thumbnailUrlOf(item.thumbnail_path)
             return (
-              <Link key={item.id} to={routeHref('show', { id: item.id })} className={styles.showCard}>
-                <span className={styles.showPoster}>
-                  {poster ? <img src={poster} alt="" loading="lazy" /> : <span>{item.title.slice(0, 1)}</span>}
+              <Link key={item.id} to={routeHref('show', { id: item.id })} className="group flex min-w-0 flex-col gap-1">
+                <span className="grid aspect-[2/3] place-items-center overflow-hidden rounded-[var(--radius-sm)] bg-[color:var(--media-stage-raised-high)] font-[family-name:var(--font-display)] text-lg leading-[var(--leading-normal)] text-[color:var(--fg-faint)]">
+                  {poster ? <img src={poster} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span>{item.title.slice(0, 1)}</span>}
                 </span>
-                <span className={styles.showTitle} title={item.title}>
+                <span className="overflow-hidden text-ellipsis whitespace-nowrap text-xs leading-[var(--leading-normal)] text-[color:var(--fg)] group-hover:underline" title={item.title}>
                   {item.title}
                 </span>
-                <span className={styles.showMeta}>
+                <span className="text-2xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">
                   {t('show.episodeCount', { count: item.episode_count })}
                 </span>
               </Link>

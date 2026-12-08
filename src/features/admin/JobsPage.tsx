@@ -65,7 +65,7 @@ export function JobsPage() {
       key: 'kind',
       header: t('jobs.table.kind'),
       width: '9rem',
-      render: job => <span className={styles.mono}>{job.kind}</span>,
+      render: job => <span className="font-[family-name:var(--font-mono)] text-xs [overflow-wrap:anywhere]">{job.kind}</span>,
     },
     {
       key: 'status',

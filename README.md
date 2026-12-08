@@ -60,19 +60,48 @@ a pure function has a `node --test` suite, which keeps the tests free of a DOM.
 
 ## Design system
 
-- **Tokens** live in `src/ui/tokens.css`: primitives → semantic names →
-  themes. Components never contain a hex colour, a pixel font size or a magic
-  radius.
+The palette, the type scale and the themes are **not defined in this
+repository**. They live in `localreel-design` (DTCG JSON → generated CSS), and
+this repo vendors the generator's output:
+
+```
+vendor/design/
+  css/tokens.css      the palette: primitives → semantic names → themes
+  css/tailwind.css    @theme inline: those tokens under shadcn's names
+  css/fonts.css       the @font-face declarations
+  css/*.woff2         the faces themselves (SIL OFL 1.1)
+  native/tokens.ts    the same values as data, for the phone
+  manifest.json       sha256 per file, plus the token hash
+```
+
+To update it — after any change in `localreel-design`:
+
+```powershell
+cd ..\localreel-design; node build.mjs
+cd ..\localreel-web
+Copy-Item ..\localreel-design\dist\* vendor\design\ -Recurse -Force
+npm run check:design   # proves every file matches the manifest
+```
+
+`npm run check:design` runs in CI, and it also resolves every `url()` in
+`fonts.css` and fails on a missing or truncated face — a missing font would
+otherwise fail silently, as the wordmark falling back to a sans face.
+
+- Components never contain a hex colour, a pixel font size or a magic radius;
+  they read `var(--token)` or a Tailwind class mapped onto one.
 - **Default theme** is dark ("screening room", tungsten accent). A light theme
   and three alternative accents exist as token overrides; the console's
   Settings page switches between them and the choice is stored in this browser
   (`localStorage["localreel.ui"]`).
 - **Type**: Newsreader for Latin display, IBM Plex Sans for UI, IBM Plex Mono
-  for server-owned strings. All three are self-hosted under `src/fonts/`
-  (SIL OFL 1.1) because the server's CSP is `font-src 'self'`. CJK glyphs fall
-  through to an explicit `Noto Sans SC / PingFang SC / Microsoft YaHei` stack.
+  for server-owned strings. All three are self-hosted (SIL OFL 1.1) because the
+  server's CSP is `font-src 'self'`. CJK glyphs fall through to an explicit
+  `Noto Sans SC / PingFang SC / Microsoft YaHei` stack.
 - **Density** is a data attribute (`comfortable` / `compact`); the console uses
   it to tighten tables without changing the browsing surfaces.
+- **Layer order** is declared once in `src/styles/tailwind.css`
+  (`@layer theme, base, components, utilities`). Preflight is off: this UI
+  brings its own base rules, and a reset would fight them.
 
 ## Bilingual
 
@@ -112,9 +141,11 @@ npm run typecheck
 npm run typecheck:test
 npm run build          # tsc (strict) + vite build -> dist/
 npm test               # router, cache, i18n, feed, format, preview, resume, text
+npm run check:design   # vendored tokens and faces match localreel-design's manifest
 npm run test:browser   # headless Chrome resume smoke against a mock API
 npm run test:watch     # conditional mount, progress, media switch, focus and errors
 npm run test:hls       # isolated hls.js/MSE fixture; requires ffmpeg
+npm run test:a11y      # axe on five surfaces, keyboard traversal, reduced motion
 ```
 
 `dist/` is the build-time input the server embeds into its binary, so it must
@@ -137,8 +168,8 @@ downloads and the composed product live in the
 ## License
 
 Apache-2.0 — see [LICENSE](LICENSE). Copyright 2026 LocalReel contributors.
-Bundled typefaces are licensed under the SIL Open Font License; see
-`src/fonts/OFL-*.txt`.
+Bundled typefaces are licensed under the SIL Open Font License; the licence files
+travel with the faces in `localreel-design/fonts/OFL-*.txt`.
 
 ---
 
@@ -179,14 +210,42 @@ LocalReel 的 Web 界面：React 18 + TypeScript + Vite，由 `localreel-core` �
 
 ## 设计系统
 
-- 令牌在 `src/ui/tokens.css`，分原始层、语义层、主题层。组件里不出现色值、
-  像素字号或随手写的圆角。
+调色板、字号与主题**不在本仓库定义**。它们在 `localreel-design`（DTCG JSON →
+生成的 CSS），本仓库只 vendor 生成物：
+
+```
+vendor/design/
+  css/tokens.css      调色板：原始层 → 语义层 → 主题层
+  css/tailwind.css    @theme inline：这些令牌在 shadcn 名下的别名
+  css/fonts.css       @font-face 声明
+  css/*.woff2         字体文件（SIL OFL 1.1）
+  native/tokens.ts    同样的值，给手机端用
+  manifest.json       逐文件 sha256 + 令牌哈希
+```
+
+`localreel-design` 改动之后的更新方式：
+
+```powershell
+cd ..\localreel-design; node build.mjs
+cd ..\localreel-web
+Copy-Item ..\localreel-design\dist\* vendor\design\ -Recurse -Force
+npm run check:design   # 逐文件比对 manifest
+```
+
+`npm run check:design` 在 CI 里跑，并且会解析 `fonts.css` 里每个 `url()`——
+缺字体不会让构建失败，只会让字标悄悄回退成无衬线，所以这里显式检查。
+
+- 组件里不出现色值、像素字号或随手写的圆角，只读 `var(--token)` 或映射到它的
+  Tailwind 类。
 - 默认是深色（"放映室"，钨丝强调色）；另有浅色主题与三种备选强调色，都是令牌
   覆盖。控制台「设置 → 外观」可切换，选择存在本浏览器。
 - 字体：拉丁标题 Newsreader、界面 IBM Plex Sans、服务端字符串 IBM Plex Mono，
   全部自托管（SIL OFL 1.1），因为服务端 CSP 是 `font-src 'self'`。中日韩字形
   落到显式的 `Noto Sans SC / PingFang SC / Microsoft YaHei` 栈。
 - 密度是 data 属性（舒适 / 紧凑），只影响控制台的表格。
+- 层级顺序只在 `src/styles/tailwind.css` 声明一次
+  （`@layer theme, base, components, utilities`）。Preflight 关闭：这套界面自带
+  base 规则，重置会和它打架。
 
 ## 双语
 

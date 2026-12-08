@@ -14,7 +14,6 @@ import { Button } from '../../ui/Button'
 import { Icon, type IconName } from '../../ui/Icons'
 import { PageHeader } from '../../ui/PageHeader'
 import { Toggle } from '../../ui/Toggle'
-import styles from './Preferences.module.css'
 
 /**
  * The device settings page.
@@ -48,7 +47,12 @@ function Segmented<T extends string>({
 }) {
   return (
     <div
-      className={block ? `${styles.segmented} ${styles.segmentedBlock}` : styles.segmented}
+      // The frame is shared; the two variants differ in `display` as well, so
+      // each states its own rather than relying on which utility Tailwind emits
+      // last (`inline-grid` and `grid` set the same property at equal weight).
+      className={`ml-auto shrink-0 grid-flow-col gap-0.5 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg)] p-[3px] ${
+        block ? 'grid w-full auto-cols-fr' : 'inline-grid'
+      }`}
       role="group"
       aria-label={label}
     >
@@ -56,6 +60,11 @@ function Segmented<T extends string>({
         <button
           key={option.value}
           type="button"
+          // These carried their styling through a `.segmented button` descendant
+          // selector. Utilities cannot reach into a child, so the button states
+          // them itself — including the pressed look, which `aria-pressed:`
+          // expresses directly instead of via a class-name modifier.
+          className="min-h-[1.875rem] rounded-[var(--radius-xs)] px-3 text-sm leading-[var(--leading-normal)] font-medium whitespace-nowrap text-[color:var(--fg-muted)] transition-[background-color,color] duration-[var(--dur-fast)] ease-[var(--ease)] hover:text-[color:var(--fg)] aria-pressed:bg-[color:var(--accent-soft)] aria-pressed:text-[color:var(--accent)] max-[26rem]:px-2"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
         >
@@ -80,13 +89,13 @@ function SwitchRow({
   onChange: (checked: boolean) => void
 }) {
   return (
-    <div className={styles.row}>
-      <span className={styles.rowIcon} aria-hidden="true">
+    <div className="flex flex-wrap items-center gap-3 p-4 max-[26rem]:gap-2 max-[26rem]:p-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)]" aria-hidden="true">
         <Icon name={icon} size={17} />
       </span>
-      <div className={styles.rowText}>
-        <p className={styles.rowLabel}>{label}</p>
-        <p className={styles.rowBody}>{body}</p>
+      <div className="min-w-0 flex-1 basis-24">
+        <p className="text-base leading-[var(--leading-snug)] font-semibold">{label}</p>
+        <p className="mt-0.5 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{body}</p>
       </div>
       <Toggle checked={checked} onChange={onChange} label={label} />
     </div>
@@ -127,26 +136,26 @@ export function PreferencesPage() {
   ]
 
   return (
-    <div className={styles.page}>
+    <div className="mx-auto w-full max-w-[44rem]">
       <PageHeader
         kicker={t('preferences.kicker')}
         title={t('preferences.title')}
         note={t('preferences.note')}
       />
 
-      <section className={styles.section} aria-labelledby="preferences-playback">
-        <h2 id="preferences-playback" className={styles.sectionTitle}>
+      <section className="mt-6" aria-labelledby="preferences-playback">
+        <h2 id="preferences-playback" className="m-0 mb-2 ml-1 text-xs leading-[var(--leading-tight)] font-medium tracking-[var(--tracking-kicker)] text-[color:var(--accent)] uppercase">
           {t('preferences.playback')}
         </h2>
-        <div className={styles.card}>
-          <div className={styles.choiceBlock}>
-            <div className={styles.choiceHead}>
-              <span className={styles.rowIcon} aria-hidden="true">
+        <div className="overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)]">
+          <div className="grid gap-3 p-4">
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)]" aria-hidden="true">
                 <Icon name="film" size={17} />
               </span>
-              <div className={styles.rowText}>
-                <p className={styles.rowLabel}>{t('preferences.playback.mode')}</p>
-                <p className={styles.rowBody}>{t('preferences.playback.mode.body')}</p>
+              <div className="min-w-0 flex-1 basis-24">
+                <p className="text-base leading-[var(--leading-snug)] font-semibold">{t('preferences.playback.mode')}</p>
+                <p className="mt-0.5 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('preferences.playback.mode.body')}</p>
               </div>
             </div>
             <Segmented
@@ -156,10 +165,10 @@ export function PreferencesPage() {
               onChange={value => patch({ playbackMode: value })}
               block
             />
-            <p className={styles.hint}>{t('preferences.playback.mode.hint')}</p>
+            <p className="mx-1 mt-2 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-faint)]">{t('preferences.playback.mode.hint')}</p>
           </div>
 
-          <div className={styles.divider} />
+          <div className="h-[var(--line-hair)] ml-[calc(var(--space-4)+2.25rem+var(--space-3))] bg-[color:var(--line)] max-[26rem]:ml-[calc(var(--space-3)+2.25rem+var(--space-2))]" />
           <SwitchRow
             icon="refresh"
             label={t('preferences.playback.fallback')}
@@ -167,7 +176,7 @@ export function PreferencesPage() {
             checked={prefs.autoFallback}
             onChange={value => patch({ autoFallback: value })}
           />
-          <div className={styles.divider} />
+          <div className="h-[var(--line-hair)] ml-[calc(var(--space-4)+2.25rem+var(--space-3))] bg-[color:var(--line)] max-[26rem]:ml-[calc(var(--space-3)+2.25rem+var(--space-2))]" />
           <SwitchRow
             icon="chevron-right"
             label={t('preferences.playback.autoNext')}
@@ -175,7 +184,7 @@ export function PreferencesPage() {
             checked={prefs.autoNext}
             onChange={value => patch({ autoNext: value })}
           />
-          <div className={styles.divider} />
+          <div className="h-[var(--line-hair)] ml-[calc(var(--space-4)+2.25rem+var(--space-3))] bg-[color:var(--line)] max-[26rem]:ml-[calc(var(--space-3)+2.25rem+var(--space-2))]" />
           <SwitchRow
             icon="mute"
             label={t('preferences.playback.muted')}
@@ -183,7 +192,7 @@ export function PreferencesPage() {
             checked={prefs.watchMuted}
             onChange={value => patch({ watchMuted: value })}
           />
-          <div className={styles.divider} />
+          <div className="h-[var(--line-hair)] ml-[calc(var(--space-4)+2.25rem+var(--space-3))] bg-[color:var(--line)] max-[26rem]:ml-[calc(var(--space-3)+2.25rem+var(--space-2))]" />
           <SwitchRow
             icon="sun"
             label={t('preferences.playback.keepAwake')}
@@ -194,18 +203,18 @@ export function PreferencesPage() {
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="preferences-appearance">
-        <h2 id="preferences-appearance" className={styles.sectionTitle}>
+      <section className="mt-6" aria-labelledby="preferences-appearance">
+        <h2 id="preferences-appearance" className="m-0 mb-2 ml-1 text-xs leading-[var(--leading-tight)] font-medium tracking-[var(--tracking-kicker)] text-[color:var(--accent)] uppercase">
           {t('preferences.appearance')}
         </h2>
-        <div className={styles.card}>
-          <div className={styles.row}>
-            <span className={styles.rowIcon} aria-hidden="true">
+        <div className="overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)]">
+          <div className="flex flex-wrap items-center gap-3 p-4 max-[26rem]:gap-2 max-[26rem]:p-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)]" aria-hidden="true">
               <Icon name="moon" size={17} />
             </span>
-            <div className={styles.rowText}>
-              <p className={styles.rowLabel}>{t('settings.theme')}</p>
-              <p className={styles.rowBody}>
+            <div className="min-w-0 flex-1 basis-24">
+              <p className="text-base leading-[var(--leading-snug)] font-semibold">{t('settings.theme')}</p>
+              <p className="mt-0.5 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">
                 {t(settings.theme === 'dark' ? 'settings.theme.dark' : 'settings.theme.light')}
               </p>
             </div>
@@ -216,23 +225,23 @@ export function PreferencesPage() {
               onChange={theme => update({ theme })}
             />
           </div>
-          <div className={styles.divider} />
-          <div className={styles.row}>
-            <span className={styles.rowIcon} aria-hidden="true">
+          <div className="h-[var(--line-hair)] ml-[calc(var(--space-4)+2.25rem+var(--space-3))] bg-[color:var(--line)] max-[26rem]:ml-[calc(var(--space-3)+2.25rem+var(--space-2))]" />
+          <div className="flex flex-wrap items-center gap-3 p-4 max-[26rem]:gap-2 max-[26rem]:p-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)]" aria-hidden="true">
               <Icon name="sun" size={17} />
             </span>
-            <div className={styles.rowText}>
-              <p className={styles.rowLabel}>{t('settings.accent')}</p>
-              <p className={styles.rowBody}>
+            <div className="min-w-0 flex-1 basis-24">
+              <p className="text-base leading-[var(--leading-snug)] font-semibold">{t('settings.accent')}</p>
+              <p className="mt-0.5 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">
                 {t(ACCENTS.find(accent => accent.value === settings.accent)?.label ?? 'settings.accent.tungsten')}
               </p>
             </div>
-            <div className={styles.swatches} role="group" aria-label={t('settings.accent')}>
+            <div className="ml-auto flex shrink-0 gap-2" role="group" aria-label={t('settings.accent')}>
               {ACCENTS.map(accent => (
                 <button
                   key={accent.value}
                   type="button"
-                  className={styles.swatch}
+                  className="grid size-7 place-items-center rounded-full bg-[color:var(--accent)] text-[color:var(--accent-ink)] transition-transform duration-[var(--dur-fast)] ease-[var(--ease)] hover:scale-[1.06] aria-pressed:shadow-[0_0_0_2px_var(--bg-raised),0_0_0_4px_var(--accent)]"
                   data-accent={accent.value}
                   aria-pressed={settings.accent === accent.value}
                   aria-label={t(accent.label)}
@@ -244,13 +253,13 @@ export function PreferencesPage() {
               ))}
             </div>
           </div>
-          <div className={styles.divider} />
-          <div className={styles.row}>
-            <span className={styles.rowIcon} aria-hidden="true">
+          <div className="h-[var(--line-hair)] ml-[calc(var(--space-4)+2.25rem+var(--space-3))] bg-[color:var(--line)] max-[26rem]:ml-[calc(var(--space-3)+2.25rem+var(--space-2))]" />
+          <div className="flex flex-wrap items-center gap-3 p-4 max-[26rem]:gap-2 max-[26rem]:p-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)]" aria-hidden="true">
               <Icon name="list" size={17} />
             </span>
-            <div className={styles.rowText}>
-              <p className={styles.rowLabel}>{t('settings.density')}</p>
+            <div className="min-w-0 flex-1 basis-24">
+              <p className="text-base leading-[var(--leading-snug)] font-semibold">{t('settings.density')}</p>
             </div>
             <Segmented
               label={t('settings.density')}
@@ -259,13 +268,13 @@ export function PreferencesPage() {
               onChange={density => update({ density })}
             />
           </div>
-          <div className={styles.divider} />
-          <div className={styles.row}>
-            <span className={styles.rowIcon} aria-hidden="true">
+          <div className="h-[var(--line-hair)] ml-[calc(var(--space-4)+2.25rem+var(--space-3))] bg-[color:var(--line)] max-[26rem]:ml-[calc(var(--space-3)+2.25rem+var(--space-2))]" />
+          <div className="flex flex-wrap items-center gap-3 p-4 max-[26rem]:gap-2 max-[26rem]:p-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)]" aria-hidden="true">
               <Icon name="activity" size={17} />
             </span>
-            <div className={styles.rowText}>
-              <p className={styles.rowLabel}>{t('settings.motion')}</p>
+            <div className="min-w-0 flex-1 basis-24">
+              <p className="text-base leading-[var(--leading-snug)] font-semibold">{t('settings.motion')}</p>
             </div>
             <Segmented
               label={t('settings.motion')}
@@ -274,13 +283,13 @@ export function PreferencesPage() {
               onChange={motion => update({ motion })}
             />
           </div>
-          <div className={styles.divider} />
-          <div className={styles.row}>
-            <span className={styles.rowIcon} aria-hidden="true">
+          <div className="h-[var(--line-hair)] ml-[calc(var(--space-4)+2.25rem+var(--space-3))] bg-[color:var(--line)] max-[26rem]:ml-[calc(var(--space-3)+2.25rem+var(--space-2))]" />
+          <div className="flex flex-wrap items-center gap-3 p-4 max-[26rem]:gap-2 max-[26rem]:p-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)]" aria-hidden="true">
               <Icon name="globe" size={17} />
             </span>
-            <div className={styles.rowText}>
-              <p className={styles.rowLabel}>{t('settings.language')}</p>
+            <div className="min-w-0 flex-1 basis-24">
+              <p className="text-base leading-[var(--leading-snug)] font-semibold">{t('settings.language')}</p>
             </div>
             <Segmented
               label={t('settings.language')}
@@ -289,27 +298,27 @@ export function PreferencesPage() {
               onChange={lang => update({ lang })}
             />
           </div>
-          <div className={styles.cardFoot}>
+          <div className="flex border-t border-[color:var(--line)] px-4 pt-3 pb-4">
             <Button variant="ghost" icon="refresh" onClick={reset}>
               {t('settings.reset')}
             </Button>
           </div>
         </div>
-        <p className={styles.hint}>{t('preferences.appearance.note')}</p>
+        <p className="mx-1 mt-2 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-faint)]">{t('preferences.appearance.note')}</p>
       </section>
 
-      <section className={styles.section} aria-labelledby="preferences-account">
-        <h2 id="preferences-account" className={styles.sectionTitle}>
+      <section className="mt-6" aria-labelledby="preferences-account">
+        <h2 id="preferences-account" className="m-0 mb-2 ml-1 text-xs leading-[var(--leading-tight)] font-medium tracking-[var(--tracking-kicker)] text-[color:var(--accent)] uppercase">
           {t('preferences.account')}
         </h2>
-        <div className={styles.card}>
-          <div className={styles.accountRow}>
-            <span className={styles.avatar} aria-hidden="true">
+        <div className="overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)]">
+          <div className="flex items-center gap-3 p-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-md leading-[var(--leading-normal)] text-[color:var(--accent)] font-semibold uppercase" aria-hidden="true">
               {user.username.slice(0, 1)}
             </span>
-            <div className={styles.rowText}>
-              <p className={styles.rowLabel}>{user.username}</p>
-              <p className={styles.rowBody}>
+            <div className="min-w-0 flex-1 basis-24">
+              <p className="text-base leading-[var(--leading-snug)] font-semibold">{user.username}</p>
+              <p className="mt-0.5 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">
                 {t(user.role === 'admin' ? 'auth.role.admin' : 'auth.role.user')}
               </p>
             </div>
@@ -317,15 +326,15 @@ export function PreferencesPage() {
           {admin ? (
             <button
               type="button"
-              className={styles.linkRow}
+              className="flex w-full items-center gap-3 border-t border-[color:var(--line)] px-4 py-3 text-left text-base leading-[var(--leading-normal)] text-[color:var(--fg)] hover:bg-[color:var(--bg-hover)]"
               onClick={() => navigate('/admin/settings')}
             >
               <Icon name="console" size={17} />
               <span>{t('preferences.account.console')}</span>
-              <Icon name="chevron-right" size={16} className={styles.chevron} />
+              <Icon name="chevron-right" size={16} className="ml-auto text-[color:var(--fg-faint)]" />
             </button>
           ) : null}
-          <div className={styles.cardFoot}>
+          <div className="flex border-t border-[color:var(--line)] px-4 pt-3 pb-4">
             <Button variant="secondary" icon="signout" block onClick={() => void signOut()}>
               {t('nav.signOut')}
             </Button>
@@ -333,23 +342,23 @@ export function PreferencesPage() {
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="preferences-about">
-        <h2 id="preferences-about" className={styles.sectionTitle}>
+      <section className="mt-6" aria-labelledby="preferences-about">
+        <h2 id="preferences-about" className="m-0 mb-2 ml-1 text-xs leading-[var(--leading-tight)] font-medium tracking-[var(--tracking-kicker)] text-[color:var(--accent)] uppercase">
           {t('preferences.about')}
         </h2>
-        <div className={styles.card}>
-          <div className={styles.fact}>
-            <span className={styles.factLabel}>{t('preferences.about.server')}</span>
-            <span className={styles.factValue}>{window.location.origin}</span>
+        <div className="overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)]">
+          <div className="flex items-baseline justify-between gap-4 border-t border-[color:var(--line)] px-4 py-3 first:border-t-0">
+            <span className="text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('preferences.about.server')}</span>
+            <span className="text-right font-[family-name:var(--font-mono)] text-xs leading-[var(--leading-normal)] text-[color:var(--fg)] [overflow-wrap:anywhere]">{window.location.origin}</span>
           </div>
-          <div className={styles.fact}>
-            <span className={styles.factLabel}>{t('preferences.about.local')}</span>
-            <span className={styles.factValue}>{t('preferences.about.localValue')}</span>
+          <div className="flex items-baseline justify-between gap-4 border-t border-[color:var(--line)] px-4 py-3 first:border-t-0">
+            <span className="text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('preferences.about.local')}</span>
+            <span className="text-right font-[family-name:var(--font-mono)] text-xs leading-[var(--leading-normal)] text-[color:var(--fg)] [overflow-wrap:anywhere]">{t('preferences.about.localValue')}</span>
           </div>
         </div>
       </section>
 
-      <footer className={styles.footer}>
+      <footer className="mt-8 text-center text-xs leading-[var(--leading-relaxed)] text-[color:var(--fg-faint)]">
         <p>{t('preferences.footer')}</p>
       </footer>
     </div>

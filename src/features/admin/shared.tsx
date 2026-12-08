@@ -5,10 +5,8 @@ import type { AdminHealth, PluginState } from '../../data/types'
 import { useT, type TranslationKey } from '../../i18n'
 import { apiErrorText } from '../../i18n/api-error'
 import type { BadgeTone } from '../../ui/Badge'
-import type { ButtonSize, ButtonVariant } from '../../ui/Button'
+import { buttonClass } from '../../ui/Button'
 import { Icon } from '../../ui/Icons'
-import buttonStyles from '../../ui/Button.module.css'
-import styles from './Admin.module.css'
 
 /**
  * Shared console building blocks.
@@ -20,12 +18,7 @@ import styles from './Admin.module.css'
  */
 
 /** The classes of a `Button`, for an anchor that must look like one. */
-export function buttonClass(
-  variant: ButtonVariant = 'secondary',
-  size: ButtonSize = 'md',
-): string {
-  return [buttonStyles.base, buttonStyles[variant], buttonStyles[size]].join(' ')
-}
+export { buttonClass }
 
 export interface ActionRunner {
   /** Identifier of the write in flight, so a row can show its own spinner. */
@@ -87,14 +80,17 @@ export function Notice({
   const { detail } = describeError(error)
 
   return (
-    <div className={styles.notice} role="alert">
-      <div className={styles.noticeRow}>
+    <div
+      className="grid gap-2 rounded-[var(--radius-sm)] border border-[color:color-mix(in_oklab,var(--danger)_35%,transparent)] bg-[color:var(--danger-soft)] px-4 py-3 text-sm text-[color:var(--danger)]"
+      role="alert"
+    >
+      <div className="flex items-start gap-2">
         <Icon name="alert" size={15} />
         <p>{message}</p>
         {onDismiss ? (
           <button
             type="button"
-            className={styles.noticeClose}
+            className="ml-auto grid size-6 place-items-center rounded-[var(--radius-xs)] text-inherit hover:bg-[color:var(--bg-hover)]"
             onClick={onDismiss}
             aria-label={t('common.dismiss')}
           >
@@ -103,14 +99,23 @@ export function Notice({
         ) : null}
       </div>
       {detail ? (
-        <details className={styles.diagnostics}>
-          <summary>{t('common.details')}</summary>
-          <pre>{detail}</pre>
+        <details className="text-xs">
+          <summary className="cursor-pointer text-inherit">{t('common.details')}</summary>
+          <pre className="mt-2 max-h-56 overflow-auto rounded-[var(--radius-xs)] bg-[color:var(--bg-sunken)] px-3 py-2 font-[family-name:var(--font-mono)] text-2xs whitespace-pre-wrap text-[color:var(--fg-muted)] [overflow-wrap:anywhere]">
+            {detail}
+          </pre>
         </details>
       ) : null}
     </div>
   )
 }
+
+const TILE_VALUE_TONE = {
+  neutral: '',
+  success: 'text-[color:var(--success)]',
+  warning: 'text-[color:var(--warning)]',
+  danger: 'text-[color:var(--danger)]',
+} as const
 
 export function StatTile({
   label,
@@ -123,15 +128,26 @@ export function StatTile({
   value: ReactNode
   note?: ReactNode
   alert?: ReactNode
-  tone?: 'neutral' | 'success' | 'warning' | 'danger'
+  tone?: keyof typeof TILE_VALUE_TONE
 }) {
   return (
-    <div className={styles.tile} data-tone={tone}>
-      <p className={styles.tileLabel}>{label}</p>
-      <p className={styles.tileValue}>{value}</p>
-      {note ? <p className={styles.tileNote}>{note}</p> : null}
+    <div
+      data-tone={tone}
+      className="grid min-w-0 content-start gap-1 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg)] p-4"
+    >
+      <p className="text-xs tracking-[0.06em] text-[color:var(--fg-faint)] uppercase">{label}</p>
+      <p
+        className={`font-[family-name:var(--font-display)] text-2xl leading-[var(--leading-tight)] font-medium tracking-[-0.02em] [font-variant-numeric:tabular-nums] [overflow-wrap:anywhere] max-[44rem]:text-xl ${TILE_VALUE_TONE[tone]}`}
+      >
+        {value}
+      </p>
+      {note ? (
+        <p className="text-xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)] [overflow-wrap:anywhere]">
+          {note}
+        </p>
+      ) : null}
       {alert ? (
-        <p className={styles.tileAlert}>
+        <p className="flex items-start gap-1 text-xs leading-[var(--leading-normal)] text-[color:var(--warning)]">
           <Icon name="alert" size={13} />
           <span>{alert}</span>
         </p>
@@ -149,11 +165,22 @@ export interface Fact {
 
 export function FactList({ items }: { items: Fact[] }) {
   return (
-    <dl className={styles.facts}>
+    <dl className="grid gap-3">
       {items.map(item => (
-        <div key={item.key} className={styles.fact}>
-          <dt className={styles.factLabel}>{item.label}</dt>
-          <dd className={item.mono ? `${styles.factValue} ${styles.mono}` : styles.factValue}>
+        <div
+          key={item.key}
+          className="grid grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)] items-baseline gap-3 border-b border-[color:var(--line)] pb-3 last:border-0 last:pb-0 max-[44rem]:grid-cols-1 max-[44rem]:gap-1"
+        >
+          <dt className="text-xs tracking-[0.06em] text-[color:var(--fg-faint)] uppercase">
+            {item.label}
+          </dt>
+          <dd
+            className={
+              item.mono
+                ? 'min-w-0 font-[family-name:var(--font-mono)] text-xs [overflow-wrap:anywhere]'
+                : 'min-w-0 text-sm [overflow-wrap:anywhere]'
+            }
+          >
             {item.value}
           </dd>
         </div>
@@ -201,14 +228,14 @@ export function ChoiceGroup<T extends string>({
   hint?: ReactNode
 }) {
   return (
-    <div className={styles.choiceGroup}>
-      <p className={styles.choiceLabel}>{label}</p>
-      <div className={styles.choices} role="group" aria-label={label}>
+    <div className="grid min-w-0 gap-2">
+      <p className="text-sm font-medium text-[color:var(--fg-muted)]">{label}</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
         {options.map(option => (
           <button
             key={option.value}
             type="button"
-            className={styles.choice}
+            className="min-h-9 rounded-[var(--radius-sm)] border border-[color:var(--line-strong)] bg-[color:var(--bg-raised)] px-3 text-sm text-[color:var(--fg-muted)] transition-[border-color,background-color,color] duration-[var(--dur-fast)] ease-[var(--ease)] aria-pressed:border-[color:var(--accent)] aria-pressed:bg-[color:var(--accent-soft)] aria-pressed:font-medium aria-pressed:text-[color:var(--accent)]"
             aria-pressed={option.value === value}
             onClick={() => onChange(option.value)}
           >
@@ -216,7 +243,9 @@ export function ChoiceGroup<T extends string>({
           </button>
         ))}
       </div>
-      {hint ? <p className={styles.choiceHint}>{hint}</p> : null}
+      {hint ? (
+        <p className="text-xs leading-[var(--leading-normal)] text-[color:var(--fg-faint)]">{hint}</p>
+      ) : null}
     </div>
   )
 }
