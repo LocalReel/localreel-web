@@ -5,6 +5,7 @@ import { en } from './dict.en.ts'
 import { zh } from './dict.zh.ts'
 import { dictionaries, interpolate, placeholdersOf, translate } from './translate.ts'
 import { detectLang } from './detect.ts'
+import { apiErrorText } from './api-error.ts'
 
 test('both dictionaries carry exactly the same keys', () => {
   const english = Object.keys(en).sort()
@@ -49,4 +50,31 @@ test('language detection prefers the stored choice, then the browser', () => {
   assert.equal(detectLang(null, 'en-GB'), 'en')
   assert.equal(detectLang(null, null), 'en')
   assert.equal(detectLang('de', 'zh-CN'), 'zh')
+})
+test('an API error is shown in the reader\'s language', () => {
+  const t = (key: Parameters<typeof translate>[1]) => translate('zh', key)
+
+  // The server's own name for the sentence wins over its code.
+  assert.equal(
+    apiErrorText({ code: 'unauthorized', message: 'invalid username or password', messageKey: 'api.error.bad_credentials' }, t),
+    zh['api.error.bad_credentials'],
+  )
+
+  // A code the console knows needs no key from the server.
+  assert.equal(
+    apiErrorText({ code: 'media_missing', message: 'The file is gone from disk.' }, t),
+    zh['api.error.media_missing'],
+  )
+
+  // A generic code still reads as Chinese rather than as the server's English.
+  assert.equal(
+    apiErrorText({ code: 'conflict', message: 'the owner account is already configured' }, t),
+    zh['api.error.conflict'],
+  )
+
+  // A key nobody defined must not swallow the message.
+  assert.equal(
+    apiErrorText({ code: 'bad_request', message: 'something specific', messageKey: 'api.error.nonexistent' }, t),
+    zh['api.error.bad_request'],
+  )
 })
