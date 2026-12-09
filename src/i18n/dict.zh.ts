@@ -94,7 +94,7 @@ export const zh: Record<TranslationKey, string> = {
   'library.seriesFinished': '已看完',
   'library.seriesEmpty': '还没有剧集',
   'library.seriesEmptyBody': '包含两集以上的文件夹会自动归为一部剧；在控制台添加来源并扫描即可。',
-  'library.subtitle': '这个服务器上有 {count} 个条目',
+  'library.subtitle': '这个服务器上有 {count} 个视频，合计 {hours} 小时',
   'library.count.one': '1 个条目',
   'library.count.other': '{count} 个条目',
   'library.search': '搜索标题、文件名或路径',

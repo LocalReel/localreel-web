@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { fetchCollections, fetchMedia, fetchSeries } from '../../data/client'
+import { fetchCollections, fetchLibraryFolders, fetchMedia, fetchSeries } from '../../data/client'
 import { useDebounced, useQuery } from '../../data/hooks'
 import type { Media, MediaFilter } from '../../data/types'
 import { useT } from '../../i18n'
@@ -31,6 +31,14 @@ export function LibraryPage() {
   const [archivedParam, setArchivedParam] = useQueryParam('archived')
   const [viewParam, setViewParam] = useQueryParam('view')
   const seriesView = viewParam === 'series'
+
+  // The library counted in one unit — clips and their running time — instead of
+  // the mixture of "items", "videos" and "shows" the page used before.
+  const folders = useQuery(
+    'library:folders',
+    fetchLibraryFolders,
+    { staleTime: 60_000 },
+  )
   const [seriesFilter, setSeriesFilter] = useState<'all' | 'watching' | 'finished'>('all')
   const [collection, setCollection] = useState<string | null>(null)
 
@@ -180,7 +188,10 @@ export function LibraryPage() {
         note={
           seriesView
             ? t('library.seriesNote', { count: series.data?.total ?? 0 })
-            : t('library.subtitle', { count: total })
+            : t('library.subtitle', {
+                count: folders.data?.total.clips ?? total,
+                hours: Math.round((folders.data?.total.duration ?? 0) / 3600),
+              })
         }
       />
 
