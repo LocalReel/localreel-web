@@ -19,13 +19,24 @@ import { LoadingRow } from '../../ui/Spinner'
 import { ChoiceGroup, FactList, Notice, PathList, useAction } from './shared'
 import styles from './Admin.module.css'
 
+/** The cards this page can show: the console's rail asks for one group at a time. */
 /**
  * Appearance is a browser preference, not server state: it is written straight
  * through the settings context, which applies it to the document and stores it
  * locally. Everything below is read-only facts about this install.
  */
-export function SettingsPage() {
+export type SettingsPart =
+  | 'appearance'
+  | 'server'
+  | 'access'
+  | 'autostart'
+  | 'about'
+  | 'danger'
+export function SettingsPage({ parts }: { parts?: SettingsPart[] }) {
   const t = useT()
+  // No `parts` means "everything", which is what a direct visit to the old
+  // settings URL got before the console grew a rail.
+  const show = (part: SettingsPart) => !parts || parts.includes(part)
   const { settings, update, reset } = useSettings()
   const health = useQuery('admin:health', fetchAdminHealth, { staleTime: 15_000 })
   const config = useQuery('admin:config', fetchServerConfig, { staleTime: 60_000 })
@@ -95,6 +106,7 @@ export function SettingsPage() {
 
   return (
     <div className={styles.stack}>
+      {show('appearance') ? (
       <Panel title={t('settings.appearance')} note={t('settings.appearance.body')}>
         <div className={styles.settingsGrid}>
           <ChoiceGroup
@@ -153,7 +165,9 @@ export function SettingsPage() {
           </Button>
         </div>
       </Panel>
+      ) : null}
 
+      {show('server') ? (
       <Panel title={t('settings.server')} note={t('settings.server.body')}>
         {config.error ? <Notice error={config.error} onDismiss={() => config.reload()} /> : null}
         {config.data ? (
@@ -225,7 +239,9 @@ export function SettingsPage() {
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
       </Panel>
+      ) : null}
 
+      {show('access') ? (
       <Panel title={t('settings.access')} note={t('settings.access.body')}>
         {signIn.error ? <Notice error={signIn.error} onDismiss={signIn.reset} /> : null}
         {config.data ? (
@@ -257,7 +273,9 @@ export function SettingsPage() {
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
       </Panel>
+      ) : null}
 
+      {show('autostart') ? (
       <Panel title={t('settings.autostart')} note={t('settings.autostart.body')}>
         {autostart.error ? (
           <Notice error={autostart.error} onDismiss={autostart.reset} />
@@ -286,7 +304,9 @@ export function SettingsPage() {
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
       </Panel>
+      ) : null}
 
+      {show('about') ? (
       <Panel title={t('settings.about')} note={t('settings.about.body')}>
         {health.error ? <Notice error={health.error} onDismiss={() => health.reload()} /> : null}
         {health.data ? (
@@ -309,7 +329,9 @@ export function SettingsPage() {
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
       </Panel>
+      ) : null}
 
+      {show('danger') ? (
       <Panel title={t('settings.danger')} note={t('settings.danger.body')}>
         {stop.error ? <Notice error={stop.error} onDismiss={stop.reset} /> : null}
         {stopped ? (
@@ -327,6 +349,7 @@ export function SettingsPage() {
           </div>
         )}
       </Panel>
+      ) : null}
     </div>
   )
 }

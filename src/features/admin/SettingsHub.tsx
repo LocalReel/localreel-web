@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 import { useT } from '../../i18n'
+import type { TranslationKey } from '../../i18n'
 import { AccountsPage } from './AccountsPage'
 import { AuditPage } from './AuditPage'
 import { BackupPage } from './BackupPage'
@@ -13,39 +14,64 @@ import { SettingsPage } from './SettingsPage'
  *
  * Accounts, scans, the cache, backups and the audit log are all configuration,
  * and they used to sit in the top bar next to "Overview" as equals. Nine flat
- * tabs made every one of them findable and none of them obvious. They live here
- * now, behind one rail, and the URLs they already had still land on the right
- * pane.
+ * tabs made every one of them findable and none of them obvious.
  *
- * The rail is local state rather than routes on purpose: the sections are views
- * of the same page, and a bookmarked `/admin/accounts` has to keep working — it
- * does, because the console router maps each old section onto its group.
+ * The groups follow what a person is trying to do, not which subsystem answers:
+ * "server" holds the listener, the access switch and autostart because they are
+ * one question ("who may reach this machine"), and the backup pane carries the
+ * version card because both are about keeping this install recoverable.
+ *
+ * The rail is local state rather than routes: these are views of one page. A
+ * bookmarked `/admin/accounts` still works — the console router maps the old
+ * sections onto their group.
  */
-type Group = 'general' | 'accounts' | 'scans' | 'cache' | 'backup' | 'audit'
+type Group = 'appearance' | 'server' | 'library' | 'accounts' | 'backup' | 'audit' | 'advanced'
 
-const GROUPS: Array<{ id: Group; labelKey: 'admin.tab.settings' | 'admin.tab.accounts' | 'admin.tab.scans' | 'admin.tab.cache' | 'admin.tab.backup' | 'admin.tab.audit' }> = [
-  { id: 'general', labelKey: 'admin.tab.settings' },
+const GROUPS: Array<{ id: Group; labelKey: TranslationKey }> = [
+  { id: 'appearance', labelKey: 'settings.appearance' },
+  { id: 'server', labelKey: 'settings.server' },
+  { id: 'library', labelKey: 'admin.tab.scans' },
   { id: 'accounts', labelKey: 'admin.tab.accounts' },
-  { id: 'scans', labelKey: 'admin.tab.scans' },
-  { id: 'cache', labelKey: 'admin.tab.cache' },
   { id: 'backup', labelKey: 'admin.tab.backup' },
   { id: 'audit', labelKey: 'admin.tab.audit' },
+  { id: 'advanced', labelKey: 'settings.danger' },
 ]
 
 const PANES: Record<Group, () => ReactNode> = {
-  general: () => <SettingsPage />,
+  appearance: () => <SettingsPage parts={['appearance']} />,
+  server: () => <SettingsPage parts={['server', 'access', 'autostart']} />,
+  library: () => (
+    <>
+      <ScansPage />
+      <CachePage />
+    </>
+  ),
   accounts: () => <AccountsPage />,
-  scans: () => <ScansPage />,
-  cache: () => <CachePage />,
-  backup: () => <BackupPage />,
+  backup: () => (
+    <>
+      <BackupPage />
+      <SettingsPage parts={['about']} />
+    </>
+  ),
   audit: () => <AuditPage />,
+  advanced: () => <SettingsPage parts={['danger']} />,
+}
+
+/** Old section names, so a bookmark lands on the right pane. */
+const FROM_SECTION: Record<string, Group> = {
+  accounts: 'accounts',
+  scans: 'library',
+  cache: 'library',
+  backup: 'backup',
+  audit: 'audit',
+  settings: 'appearance',
 }
 
 export function SettingsHub({ group }: { group?: string }) {
   const t = useT()
-  const initial = (GROUPS.find(item => item.id === group)?.id ?? 'general') as Group
+  const initial = (group && FROM_SECTION[group]) || (group as Group | undefined) || 'appearance'
   const [active, setActive] = useState<Group>(initial)
-  const Pane = PANES[active]
+  const Pane = PANES[active] ?? PANES.appearance
 
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
@@ -72,7 +98,7 @@ export function SettingsHub({ group }: { group?: string }) {
           )
         })}
       </nav>
-      <div className="min-w-0">
+      <div className="grid min-w-0 content-start gap-4">
         <Pane />
       </div>
     </div>
