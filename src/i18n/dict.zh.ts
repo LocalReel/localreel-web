@@ -298,7 +298,7 @@ export const zh: Record<TranslationKey, string> = {
 
   // --- admin: sources ----------------------------------------------------
   'sources.title': '来源',
-  'sources.subtitle': '服务器读取的目录。扫描是后台任务。',
+  'sources.subtitle': '服务器读取的目录。归档只是暂时隐藏，移除只是不再收录——两者都不会删除磁盘上的文件。',
   'sources.add.label': '添加媒体目录',
   'sources.add.placeholder': 'D:\\Media 或 /volume1/media',
   'sources.add.kind': '类型',
@@ -326,16 +326,16 @@ export const zh: Record<TranslationKey, string> = {
   'sources.action.delete': '移除',
   'sources.state.enabled': '已启用',
   'sources.state.disabled': '已停用',
-  'sources.state.archived': '已归档',
+  'sources.state.archived': '已归档（暂时隐藏）',
   'sources.remap.hint': '把来源指向新位置，媒体库会保留观看历史。',
   'sources.remap.dryRun': '预览',
   'sources.remap.apply': '应用',
   'sources.remap.moved': '移动 {moved} 条，缺失 {missing} 条',
-  'sources.delete.title': '移除“{uri}”？',
-  'sources.delete.body': '这个来源及其扫描历史会被删除，{count} 个媒体条目与观看进度一并消失。',
-  'sources.delete.files': '同时删除磁盘上的文件',
-  'sources.delete.preview': '这将会删除 {count} 个条目。',
-  'sources.delete.done': '来源已移除。',
+  'sources.delete.title': '把“{uri}”从媒体库移除？',
+  'sources.delete.body': '移除只是不再收录这个目录：磁盘上的文件一个都不会动。{count} 个条目会从媒体库消失，观看进度一并清除。想重新收录，把同一个目录再添加一次即可。',
+  'sources.delete.files': '同时清除缩略图与转码缓存（原视频不动）',
+  'sources.delete.preview': '将从媒体库移除 {count} 个条目，磁盘上的文件保留。',
+  'sources.delete.done': '已从媒体库移除，磁盘文件未改动。',
 
   // --- admin: accounts ---------------------------------------------------
   'accounts.title': '账户',

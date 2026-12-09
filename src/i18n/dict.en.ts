@@ -307,7 +307,7 @@ export const en = {
 
   // --- admin: sources ----------------------------------------------------
   'sources.title': 'Sources',
-  'sources.subtitle': 'Folders this server reads. Scanning is a background job.',
+  'sources.subtitle': 'The directories this server reads. Archiving hides one for now; removing stops tracking it — neither touches the files on disk.',
   'sources.add.label': 'Add a media folder',
   'sources.add.placeholder': 'D:\\Media or /volume1/media',
   'sources.add.kind': 'Kind',
@@ -335,17 +335,16 @@ export const en = {
   'sources.action.delete': 'Remove',
   'sources.state.enabled': 'Enabled',
   'sources.state.disabled': 'Disabled',
-  'sources.state.archived': 'Archived',
+  'sources.state.archived': 'Archived (hidden)',
   'sources.remap.hint': 'Point this source at its new location. The library keeps its history.',
   'sources.remap.dryRun': 'Preview',
   'sources.remap.apply': 'Apply',
   'sources.remap.moved': 'Moved {moved} items, {missing} missing',
-  'sources.delete.title': 'Remove “{uri}”?',
-  'sources.delete.body':
-    'The source and its scan history are removed. {count} media items and their watch progress go with it.',
-  'sources.delete.files': 'Also delete the files on disk',
-  'sources.delete.preview': 'This would delete {count} items.',
-  'sources.delete.done': 'Source removed.',
+  'sources.delete.title': 'Remove “{uri}” from the library?',
+  'sources.delete.body': 'Removing only stops tracking this directory: not one file on disk is touched. {count} entries leave the library and their watch progress goes with them. Add the same directory again to bring it back.',
+  'sources.delete.files': 'Also drop thumbnails and transcodes (the videos stay)',
+  'sources.delete.preview': '{count} entries will leave the library; the files on disk stay.',
+  'sources.delete.done': 'Removed from the library; nothing was deleted from disk.',
 
   // --- admin: accounts ---------------------------------------------------
   'accounts.title': 'Accounts',
