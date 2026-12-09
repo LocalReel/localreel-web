@@ -5,14 +5,9 @@ import { Empty } from '../../ui/Empty'
 import { PageHeader } from '../../ui/PageHeader'
 import { Panel } from '../../ui/Panel'
 import { useAuth } from '../auth/context'
-import { AccountsPage } from './AccountsPage'
-import { AuditPage } from './AuditPage'
-import { BackupPage } from './BackupPage'
-import { CachePage } from './CachePage'
 import { JobsPage } from './JobsPage'
 import { OverviewPage } from './OverviewPage'
-import { ScansPage } from './ScansPage'
-import { SettingsPage } from './SettingsPage'
+import { SettingsHub } from './SettingsHub'
 import { SourcesPage } from './SourcesPage'
 
 /**
@@ -54,20 +49,22 @@ function sectionView(section: string) {
   switch (section) {
     case 'admin.sources':
       return <SourcesPage />
-    case 'admin.accounts':
-      return <AccountsPage />
     case 'admin.jobs':
       return <JobsPage />
+    // Configuration, all of it behind one rail. The old sections keep their
+    // URLs and open on the matching pane.
+    case 'admin.accounts':
+      return <SettingsHub group="accounts" />
     case 'admin.scans':
-      return <ScansPage />
+      return <SettingsHub group="scans" />
     case 'admin.cache':
-      return <CachePage />
+      return <SettingsHub group="cache" />
     case 'admin.backup':
-      return <BackupPage />
+      return <SettingsHub group="backup" />
     case 'admin.audit':
-      return <AuditPage />
+      return <SettingsHub group="audit" />
     case 'admin.settings':
-      return <SettingsPage />
+      return <SettingsHub group="general" />
     default:
       return <OverviewPage />
   }

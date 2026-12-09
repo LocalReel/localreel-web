@@ -32,11 +32,6 @@ export interface AdminTab {
 export const adminTabs: AdminTab[] = [
   { to: '/admin', route: 'admin.overview', labelKey: 'admin.tab.overview', icon: 'activity' },
   { to: '/admin/sources', route: 'admin.sources', labelKey: 'admin.tab.sources', icon: 'folder' },
-  { to: '/admin/accounts', route: 'admin.accounts', labelKey: 'admin.tab.accounts', icon: 'user' },
   { to: '/admin/jobs', route: 'admin.jobs', labelKey: 'admin.tab.jobs', icon: 'clock' },
-  { to: '/admin/scans', route: 'admin.scans', labelKey: 'admin.tab.scans', icon: 'list' },
-  { to: '/admin/cache', route: 'admin.cache', labelKey: 'admin.tab.cache', icon: 'database' },
-  { to: '/admin/backup', route: 'admin.backup', labelKey: 'admin.tab.backup', icon: 'layers' },
-  { to: '/admin/audit', route: 'admin.audit', labelKey: 'admin.tab.audit', icon: 'shield' },
   { to: '/admin/settings', route: 'admin.settings', labelKey: 'admin.tab.settings', icon: 'settings' },
 ]
