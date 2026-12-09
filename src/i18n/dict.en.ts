@@ -707,6 +707,8 @@ export const en = {
   // --- admin: settings ---------------------------------------------------
   'settings.title': 'Settings',
   'settings.subtitle': 'Appearance is stored in this browser; the rest lives in localreel.toml.',
+  'settings.search': 'Search settings',
+  'settings.searchEmpty': 'Nothing here matches that.',
   'settings.appearance': 'Appearance',
   'settings.appearance.body': 'Applies to this browser only. The server default stays untouched.',
   'settings.theme': 'Theme',

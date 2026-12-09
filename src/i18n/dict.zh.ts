@@ -679,6 +679,8 @@ export const zh: Record<TranslationKey, string> = {
   // --- admin: settings ---------------------------------------------------
   'settings.title': '设置',
   'settings.subtitle': '外观保存在这个浏览器里，其余配置在 localreel.toml。',
+  'settings.search': '搜索设置',
+  'settings.searchEmpty': '没有匹配的设置项。',
   'settings.appearance': '外观',
   'settings.appearance.body': '只对这个浏览器生效，不会改动服务器默认值。',
   'settings.theme': '主题',
