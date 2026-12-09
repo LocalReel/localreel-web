@@ -866,6 +866,23 @@ export async function pairDevice(
   })
 }
 
+/** One folder of the library, with what it holds. */
+export interface LibraryFolder {
+  path: string
+  count: number
+  duration: number
+}
+
+export interface LibraryFolders {
+  folders: LibraryFolder[]
+  total: { clips: number; duration: number }
+}
+
+/** The library grouped by the folder each file sits in. */
+export async function fetchLibraryFolders(): Promise<LibraryFolders> {
+  return request<LibraryFolders>('/api/v1/library/folders')
+}
+
 /** One recorded administrator action. Append-only on the server. */
 export interface AdminAuditEntry {
   id: number
