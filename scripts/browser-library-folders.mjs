@@ -7,7 +7,7 @@
 // Run with `npm run test:library-folders` (needs `npm run build` first).
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdtemp } from 'node:fs/promises'
+import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -108,6 +108,12 @@ try {
   })
   await send('Page.navigate', { url: `${base}/library` })
   await sleep(3000)
+
+  // A screenshot is evidence a person can read; pass SHOT to keep one.
+  if (process.env.SHOT) {
+    const shot = await send('Page.captureScreenshot', { format: 'png' })
+    await writeFile(process.env.SHOT, Buffer.from(shot.data, 'base64'))
+  }
 
   const labels = name =>
     `(() => {
