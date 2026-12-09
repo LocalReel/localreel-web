@@ -837,6 +837,35 @@ export async function revokeDevice(id: string): Promise<void> {
   )
 }
 
+/** A minted pairing code: what the phone scans, and what a person can type. */
+export interface PairingCode {
+  code: string
+  expires_at: number
+  url: string
+  address: string
+  user: { id: number; username: string }
+  qr_svg: string
+}
+
+/** Mint a code for `userId` (the caller by default). Administrators only. */
+export async function createPairing(userId?: number): Promise<PairingCode> {
+  return request<PairingCode>('/api/v1/pairing', {
+    ...json(userId === undefined ? {} : { user_id: userId }),
+    method: 'POST',
+  })
+}
+
+/** Trade a printed pairing code for a device token. No session required. */
+export async function pairDevice(
+  code: string,
+  name: string,
+): Promise<{ token: string; device_id: string; expires_at: number }> {
+  return request<{ token: string; device_id: string; expires_at: number }>('/api/v1/auth/pair', {
+    ...json({ code, name }),
+    method: 'POST',
+  })
+}
+
 /** One recorded administrator action. Append-only on the server. */
 export interface AdminAuditEntry {
   id: number

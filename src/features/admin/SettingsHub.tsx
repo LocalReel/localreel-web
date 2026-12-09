@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react'
 
+import shellStyles from '../../app/Shell.module.css'
 import { useT } from '../../i18n'
 import type { TranslationKey } from '../../i18n'
 import { AccountsPage } from './AccountsPage'
 import { AuditPage } from './AuditPage'
+import { DevicesPage } from './DevicesPage'
 import { BackupPage } from './BackupPage'
 import { CachePage } from './CachePage'
 import { ScansPage } from './ScansPage'
@@ -25,10 +27,11 @@ import { SettingsPage } from './SettingsPage'
  * bookmarked `/admin/accounts` still works — the console router maps the old
  * sections onto their group.
  */
-type Group = 'appearance' | 'server' | 'library' | 'accounts' | 'backup' | 'audit' | 'advanced'
+type Group = 'appearance' | 'devices' | 'server' | 'library' | 'accounts' | 'backup' | 'audit' | 'advanced'
 
 const GROUPS: Array<{ id: Group; labelKey: TranslationKey }> = [
   { id: 'appearance', labelKey: 'settings.appearance' },
+  { id: 'devices', labelKey: 'devices.tab' },
   { id: 'server', labelKey: 'settings.server' },
   { id: 'library', labelKey: 'admin.tab.scans' },
   { id: 'accounts', labelKey: 'admin.tab.accounts' },
@@ -39,6 +42,7 @@ const GROUPS: Array<{ id: Group; labelKey: TranslationKey }> = [
 
 const PANES: Record<Group, () => ReactNode> = {
   appearance: () => <SettingsPage parts={['appearance']} />,
+  devices: () => <DevicesPage />,
   server: () => <SettingsPage parts={['server', 'access', 'autostart']} />,
   library: () => (
     <>
@@ -87,11 +91,7 @@ export function SettingsHub({ group }: { group?: string }) {
               type="button"
               onClick={() => setActive(item.id)}
               aria-current={current ? 'page' : undefined}
-              className={`whitespace-nowrap rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm transition-colors ${
-                current
-                  ? 'bg-[color:var(--accent-soft)] text-[color:var(--accent)]'
-                  : 'text-[color:var(--fg-muted)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--fg)]'
-              }`}
+              className={shellStyles.navItem}
             >
               {t(item.labelKey)}
             </button>

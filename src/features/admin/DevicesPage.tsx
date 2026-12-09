@@ -1,0 +1,128 @@
+import { useEffect, useState } from 'react'
+
+import { createPairing, fetchDevices, revokeDevice, type DeviceInfo, type PairingCode } from '../../data/client'
+import { useQuery } from '../../data/hooks'
+import { useT } from '../../i18n'
+import { Button } from '../../ui/Button'
+import { useConfirm } from '../../ui/Feedback'
+import { Panel } from '../../ui/Panel'
+import { LoadingRow } from '../../ui/Spinner'
+import { useAction } from './shared'
+
+/**
+ * Devices, and the code that pairs one.
+ *
+ * The pairing code replaces typing an address and a password onto a phone: the
+ * console shows a QR (and the same code in text, for a phone with no camera),
+ * and the phone trades it for the device token a password sign-in would have
+ * produced. The code lives for two minutes and works once.
+ */
+export function DevicesPage() {
+  const t = useT()
+  const devices = useQuery('admin:devices', fetchDevices, { staleTime: 15_000 })
+  const confirm = useConfirm()
+  const action = useAction()
+  const [pairing, setPairing] = useState<PairingCode | null>(null)
+  const [remaining, setRemaining] = useState(0)
+
+  // The code carries its own deadline; the countdown is the only honest way to
+  // show that it is not a permanent credential.
+  useEffect(() => {
+    if (!pairing) return
+    const tick = () => {
+      const left = Math.max(0, pairing.expires_at - Math.floor(Date.now() / 1000))
+      setRemaining(left)
+      if (left === 0) setPairing(null)
+    }
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [pairing])
+
+  const startPairing = async () => {
+    const minted = await action.run('pairing', () => createPairing())
+    if (minted) setPairing(minted)
+  }
+
+  const remove = async (device: DeviceInfo) => {
+    const ok = await confirm({
+      title: t('devices.revoke.title', { name: device.name }),
+      body: t('devices.revoke.body'),
+      confirmLabel: t('devices.revoke.confirm'),
+      cancelLabel: t('common.cancel'),
+      danger: true,
+    })
+    if (!ok) return
+    await action.run(`revoke:${device.id}`, async () => {
+      await revokeDevice(device.id)
+      await devices.reload()
+    })
+  }
+
+  return (
+    <div className="grid gap-4">
+      <Panel
+        title={t('devices.pair.title')}
+        note={t('devices.pair.body')}
+        tools={
+          <Button variant="secondary" onClick={() => void startPairing()} loading={action.pending === 'pairing'}>
+            {pairing ? t('devices.pair.again') : t('devices.pair.action')}
+          </Button>
+        }
+      >
+        {pairing ? (
+          <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-start">
+            <div
+              className="overflow-hidden rounded-[var(--radius-sm)] bg-white p-2"
+              // The SVG is drawn by this install's own server from the payload
+              // it just minted; there is no third-party markup in it.
+              dangerouslySetInnerHTML={{ __html: pairing.qr_svg }}
+            />
+            <div className="grid gap-2">
+              <p className="text-sm text-[color:var(--fg-muted)]">{t('devices.pair.scan')}</p>
+              <p className="font-[family-name:var(--font-mono)] text-2xl tracking-[0.2em]">
+                {pairing.code}
+              </p>
+              <p className="text-xs text-[color:var(--fg-faint)]">
+                {t('devices.pair.manual', { address: pairing.address })}
+              </p>
+              <p className="text-xs text-[color:var(--warning,var(--accent))]">
+                {t('devices.pair.expires', { seconds: remaining })}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-[color:var(--fg-muted)]">{t('devices.pair.idle')}</p>
+        )}
+      </Panel>
+
+      <Panel title={t('devices.list.title')} note={t('devices.list.body')} flush>
+        {devices.loading && !devices.data ? (
+          <LoadingRow>{t('common.loading')}</LoadingRow>
+        ) : devices.data && devices.data.length > 0 ? (
+          <ul className="divide-y divide-[color:var(--line)]">
+            {devices.data.map(device => (
+              <li key={device.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm">{device.name}</p>
+                  <p className="truncate text-xs text-[color:var(--fg-faint)]">
+                    {device.username} · {new Date(device.created_at * 1000).toLocaleDateString()}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  onClick={() => void remove(device)}
+                  loading={action.pending === `revoke:${device.id}`}
+                >
+                  {t('devices.revoke.confirm')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-4 py-6 text-sm text-[color:var(--fg-muted)]">{t('devices.list.empty')}</p>
+        )}
+      </Panel>
+    </div>
+  )
+}
