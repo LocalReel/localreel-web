@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { fetchCollections, fetchLibraryFolders, fetchMedia, fetchSeries } from '../../data/client'
+import { fetchLibraryFolders, fetchMedia } from '../../data/client'
 import { useDebounced, useQuery } from '../../data/hooks'
 import type { Media, MediaFilter } from '../../data/types'
 import { useT } from '../../i18n'
@@ -9,13 +9,23 @@ import { Button } from '../../ui/Button'
 import { Empty } from '../../ui/Empty'
 import { Icon } from '../../ui/Icons'
 import { PageHeader } from '../../ui/PageHeader'
-import { Tabs } from '../../ui/Tabs'
 import { Spinner } from '../../ui/Spinner'
-import { MediaCard, SeriesCard } from './Cards'
-import { CardGrid } from './Cards'
+import { Tabs } from '../../ui/Tabs'
+import { CardGrid, MediaCard } from './Cards'
 import { useProgressIndex } from './useProgress'
 
 const PAGE_SIZE = 60
+
+// Chip ids carry a prefix so a folder really named "all" or "root" cannot be
+// mistaken for the two built-in choices.
+const ALL = 'all:'
+const ROOT = 'root:'
+const FOLDER = 'folder:'
+
+// `?folder=` on its own cannot be written: the query helper reads an empty
+// value as "remove the parameter", and the files sitting directly in a source
+// root are a real folder. A directory can never be called ".", so it is safe.
+const ROOT_PARAM = '.'
 
 /**
  * The full catalogue, one file per card.
@@ -23,24 +33,55 @@ const PAGE_SIZE = 60
  * Home answers "what next"; this page answers "everything, findable". It is the
  * only surface that still lists files rather than shows, which is what a viewer
  * needs when the scanner could not group something.
+ *
+ * The chips are the folders the person made. `series_key` was our guess at how
+ * a library is organised, and it powered a "short drama" tab that was wrong
+ * whenever the guess was; folders are the structure that actually exists.
  */
 export function LibraryPage() {
   const t = useT()
   const [query, setQuery] = useQueryParam('q')
   const [filterParam, setFilterParam] = useQueryParam('filter')
   const [archivedParam, setArchivedParam] = useQueryParam('archived')
-  const [viewParam, setViewParam] = useQueryParam('view')
-  const seriesView = viewParam === 'series'
+  const [folderParam, setFolderParam] = useQueryParam('folder')
 
-  // The library counted in one unit — clips and their running time — instead of
-  // the mixture of "items", "videos" and "shows" the page used before.
-  const folders = useQuery(
-    'library:folders',
-    fetchLibraryFolders,
-    { staleTime: 60_000 },
+  // The library counted in one unit — clips and their running time — from the
+  // same endpoint that lists the folders, so the number and the chips cannot
+  // disagree.
+  const folders = useQuery('library:folders', fetchLibraryFolders, {
+    staleTime: 60_000,
+  })
+
+  // What goes to the server: null is the whole library, '' is the root folder.
+  const folder = folderParam === ROOT_PARAM ? '' : folderParam
+  const selected =
+    folderParam === null
+      ? ALL
+      : folderParam === ROOT_PARAM
+        ? ROOT
+        : `${FOLDER}${folderParam}`
+
+  const chooseFolder = (id: string) => {
+    if (id === ALL) {
+      setFolderParam(null)
+    } else if (id === ROOT) {
+      setFolderParam(ROOT_PARAM)
+    } else {
+      setFolderParam(id.slice(FOLDER.length))
+    }
+  }
+
+  const folderItems = useMemo(
+    () => [
+      { id: ALL, label: t('library.filter.all'), count: folders.data?.total.clips },
+      ...(folders.data?.folders ?? []).map(item =>
+        item.path === ''
+          ? { id: ROOT, label: t('library.folderRoot'), count: item.count }
+          : { id: `${FOLDER}${item.path}`, label: item.path, count: item.count },
+      ),
+    ],
+    [folders.data, t],
   )
-  const [seriesFilter, setSeriesFilter] = useState<'all' | 'watching' | 'finished'>('all')
-  const [collection, setCollection] = useState<string | null>(null)
 
   const [draft, setDraft] = useState(query ?? '')
   const debounced = useDebounced(draft, 250)
@@ -69,7 +110,7 @@ export function LibraryPage() {
     setQuery(next || null)
   }, [debounced, query, setQuery])
 
-  const key = `media:list:${query ?? ''}:${filter}:${includeArchived ? '1' : '0'}`
+  const key = `media:list:${query ?? ''}:${filter}:${includeArchived ? '1' : '0'}:${JSON.stringify(folder)}`
   const first = useQuery<{ items: Media[]; total: number; next_cursor: number | null }>(
     key,
     () =>
@@ -79,6 +120,7 @@ export function LibraryPage() {
         limit: PAGE_SIZE,
         offset: 0,
         include_archived: includeArchived,
+        folder: folder ?? undefined,
       }),
     { staleTime: 20_000 },
   )
@@ -94,7 +136,8 @@ export function LibraryPage() {
   const [exhausted, setExhausted] = useState(false)
   const generation = useRef(0)
 
-  // A new query/filter starts a new list; appended pages belong to the old one.
+  // A new query/filter/folder starts a new list; appended pages belong to the
+  // old one.
   useEffect(() => {
     generation.current += 1
     setLoadingMore(false)
@@ -133,6 +176,7 @@ export function LibraryPage() {
         limit: PAGE_SIZE,
         offset: fetched,
         include_archived: includeArchived,
+        folder: folder ?? undefined,
       })
       if (generation.current !== ticket) return
       setFetched(current => current + next.items.length)
@@ -148,51 +192,18 @@ export function LibraryPage() {
   }
 
   const searching = (query ?? '').trim().length > 0
-  const filtered = filter !== 'all' || includeArchived
-
-  // Series view: one card per show, the way Douyin's short-drama catalogue is
-  // laid out. The category chips are client-side today; a `collections` plugin
-  // will supply the same shape later (docs/plugins/library-categories.md).
-  const collections = useQuery('collections', fetchCollections, {
-    staleTime: 60_000,
-    enabled: seriesView,
-  })
-  const series = useQuery(
-    collection ? `series:list:${collection}` : 'series:list',
-    () => fetchSeries(collection ?? undefined),
-    { staleTime: 30_000, enabled: seriesView },
-  )
-  const seriesRows = useMemo(() => {
-    const term = (query ?? '').trim().toLowerCase()
-    return (series.data?.items ?? []).filter(item => {
-      if (term && !item.title.toLowerCase().includes(term)) return false
-      if (collection) return true
-      if (seriesFilter === 'watching') {
-        return (
-          item.watched_count < item.episode_count &&
-          (item.watched_count > 0 || item.last_position > 0)
-        )
-      }
-      if (seriesFilter === 'finished') {
-        return item.episode_count > 0 && item.watched_count >= item.episode_count
-      }
-      return true
-    })
-  }, [collection, query, series.data, seriesFilter])
+  const filtered = filter !== 'all' || includeArchived || folder != null
+  const hasFolders = (folders.data?.folders ?? []).length > 0
 
   return (
     <>
       <PageHeader
         kicker={t('nav.library')}
         title={t('library.title')}
-        note={
-          seriesView
-            ? t('library.seriesNote', { count: series.data?.total ?? 0 })
-            : t('library.subtitle', {
-                count: folders.data?.total.clips ?? total,
-                hours: Math.round((folders.data?.total.duration ?? 0) / 3600),
-              })
-        }
+        note={t('library.subtitle', {
+          count: folders.data?.total.clips ?? total,
+          hours: Math.round((folders.data?.total.duration ?? 0) / 3600),
+        })}
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -221,125 +232,39 @@ export function LibraryPage() {
         </div>
 
         <Tabs
-          label={t('library.view')}
-          value={seriesView ? 'series' : 'videos'}
-          onChange={next => setViewParam(next === 'series' ? 'series' : null)}
+          label={t('library.title')}
+          value={filter}
+          onChange={next => setFilterParam(next === 'all' ? null : next)}
           items={[
-            { id: 'videos', label: t('library.view.videos') },
-            { id: 'series', label: t('library.view.series') },
+            { id: 'all', label: t('library.filter.all') },
+            { id: 'continue', label: t('library.filter.continue') },
+            { id: 'favorites', label: t('library.filter.favorites') },
           ]}
         />
 
-        {seriesView ? (
-          <>
-            <Tabs
-              label={t('library.view.categories')}
-              value={seriesFilter}
-              onChange={next => setSeriesFilter(next as typeof seriesFilter)}
-              items={[
-                { id: 'all', label: t('library.filter.all') },
-                { id: 'watching', label: t('library.seriesWatching') },
-                { id: 'finished', label: t('library.seriesFinished') },
-              ]}
-            />
-            {(collections.data?.collections ?? []).length > 0 ? (
-              <Tabs
-                label={t('library.pluginCategories')}
-                value={collection ?? ''}
-                onChange={next => setCollection(next || null)}
-                items={[
-                  { id: '', label: t('library.filter.all') },
-                  ...(collections.data?.collections ?? []).map(item => ({
-                    id: item.id,
-                    label: `${item.title} (${item.count})`,
-                  })),
-                ]}
-              />
-            ) : null}
-          </>
-        ) : (
-          <>
-            <Tabs
-              label={t('library.title')}
-              value={filter}
-              onChange={next => setFilterParam(next === 'all' ? null : next)}
-              items={[
-                { id: 'all', label: t('library.filter.all') },
-                { id: 'continue', label: t('library.filter.continue') },
-                { id: 'favorites', label: t('library.filter.favorites') },
-              ]}
-            />
-
-            <button
-              type="button"
-              className="inline-flex min-h-[2.375rem] items-center gap-2 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] px-3 text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)] aria-pressed:border-[color:var(--accent-quiet)] aria-pressed:text-[color:var(--accent)]"
-              aria-pressed={includeArchived}
-              onClick={() => setArchivedParam(includeArchived ? null : '1')}
-            >
-              <Icon name="folder" size={15} />
-              {t('library.filter.archived')}
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          className="inline-flex min-h-[2.375rem] items-center gap-2 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] px-3 text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)] aria-pressed:border-[color:var(--accent-quiet)] aria-pressed:text-[color:var(--accent)]"
+          aria-pressed={includeArchived}
+          onClick={() => setArchivedParam(includeArchived ? null : '1')}
+        >
+          <Icon name="folder" size={15} />
+          {t('library.filter.archived')}
+        </button>
       </div>
 
-      {seriesView ? (
-        <>
-          {series.error && !series.data ? (
-            <Empty
-              title={t('common.error')}
-              body={series.error instanceof Error ? series.error.message : String(series.error)}
-              action={
-                <Button variant="secondary" icon="refresh" onClick={() => series.reload()}>
-                  {t('common.retry')}
-                </Button>
-              }
-            />
-          ) : null}
+      {hasFolders ? (
+        <div className="mb-5">
+          <Tabs
+            wrap
+            label={t('library.folders')}
+            value={selected}
+            onChange={chooseFolder}
+            items={folderItems}
+          />
+        </div>
+      ) : null}
 
-          {series.loading && !series.data ? (
-            <div className="grid place-items-center gap-2 py-16 text-center text-[color:var(--fg-muted)]">
-              <Spinner large />
-              <p>{t('common.loading')}</p>
-            </div>
-          ) : null}
-
-          {!series.loading && seriesRows.length === 0 ? (
-            <Empty
-              title={
-                query
-                  ? t('library.empty.noResults', { query })
-                  : t('library.seriesEmpty')
-              }
-              body={
-                query ? t('library.empty.noResultsBody') : t('library.seriesEmptyBody')
-              }
-              action={
-                query ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setDraft('')
-                      setQuery(null)
-                    }}
-                  >
-                    {t('library.empty.clear')}
-                  </Button>
-                ) : undefined
-              }
-            />
-          ) : null}
-
-          {seriesRows.length > 0 ? (
-            <CardGrid>
-              {seriesRows.map(item => (
-                <SeriesCard key={item.id} series={item} />
-              ))}
-            </CardGrid>
-          ) : null}
-        </>
-      ) : (
-        <>
       {first.error && !first.data ? (
         <Empty
           title={t('common.error')}
@@ -380,6 +305,7 @@ export function LibraryPage() {
                   setQuery(null)
                   setFilterParam(null)
                   setArchivedParam(null)
+                  setFolderParam(null)
                 }}
               >
                 {t('library.empty.clear')}
@@ -412,8 +338,6 @@ export function LibraryPage() {
       ) : null}
 
       {moreError ? <Empty title={t('common.error')} body={moreError} /> : null}
-        </>
-      )}
     </>
   )
 }

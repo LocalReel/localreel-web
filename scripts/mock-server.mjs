@@ -56,6 +56,13 @@ const series = {
   last_duration: 1450,
 }
 
+/** The folders the library page offers, root last. */
+const libraryFolders = [
+  { path: 'Show', count: 2, duration: 2900 },
+  { path: 'Season 1/Show', count: 1, duration: 1450 },
+  { path: '', count: 1, duration: 1450 },
+]
+
 const seriesEpisodes = [
   { ...media, id: 1, episode: 1, series_id: 'demo-series', series_title: 'Demo series' },
   {
@@ -380,7 +387,26 @@ export async function startMockServer({
         return
       }
       if (url.pathname === '/api/v1/media') {
-        sendJson(response, 200, { items: [media], total: 1, next_cursor: null })
+        // The library page asks by folder. `folder` present with an empty value
+        // is the root folder, which is a different question from no folder.
+        const folder = url.searchParams.get('folder')
+        if (folder === null) {
+          sendJson(response, 200, { items: [media], total: 1, next_cursor: null })
+          return
+        }
+        const match = libraryFolders.find(entry => entry.path === folder)
+        sendJson(response, 200, {
+          items: match ? [media] : [],
+          total: match ? match.count : 0,
+          next_cursor: null,
+        })
+        return
+      }
+      if (url.pathname === '/api/v1/library/folders') {
+        sendJson(response, 200, {
+          folders: libraryFolders,
+          total: { clips: 4, duration: 5800 },
+        })
         return
       }
       if (url.pathname === '/api/v1/media/1/state') {

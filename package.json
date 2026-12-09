@@ -24,6 +24,7 @@
     "test:reels-empty": "node scripts/browser-reels-empty.mjs",
     "test:reels-shape": "node scripts/browser-reels-shape.mjs",
     "test:watch-rail": "node scripts/browser-watch-rail.mjs",
+    "test:library-folders": "node scripts/browser-library-folders.mjs",
     "test:a11y": "node scripts/browser-a11y.mjs"
   },
   "dependencies": {

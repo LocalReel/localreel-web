@@ -61,6 +61,8 @@ export interface MediaPageQuery {
   offset?: number
   source_id?: number
   include_archived?: boolean
+  /** The folder below a source root; `''` is the files in the root itself. */
+  folder?: string
 }
 
 /** An HTTP failure that keeps the status and the server's error code. */
@@ -272,15 +274,21 @@ export function deleteUser(id: number): Promise<void> {
 // --- media ------------------------------------------------------------------
 
 export function fetchMedia(params: MediaPageQuery = {}): Promise<MediaPage> {
+  const search = query({
+    q: params.q,
+    filter: params.filter && params.filter !== 'all' ? params.filter : undefined,
+    limit: params.limit,
+    offset: params.offset,
+    source_id: params.source_id,
+    include_archived: params.include_archived,
+  })
+  // An empty folder is meaningful — the files sitting directly in a source
+  // root — and the query helper drops empty values, so it is appended by hand.
+  const folder =
+    params.folder === undefined ? '' : `folder=${encodeURIComponent(params.folder)}`
+  const separator = search ? '&' : '?'
   return request<MediaPage>(
-    `/api/v1/media${query({
-      q: params.q,
-      filter: params.filter && params.filter !== 'all' ? params.filter : undefined,
-      limit: params.limit,
-      offset: params.offset,
-      source_id: params.source_id,
-      include_archived: params.include_archived,
-    })}`,
+    `/api/v1/media${search}${folder ? `${separator}${folder}` : ''}`,
   )
 }
 

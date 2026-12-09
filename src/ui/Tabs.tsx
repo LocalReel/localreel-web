@@ -12,6 +12,8 @@ export interface TabsProps {
   value: string
   onChange: (id: string) => void
   label: string
+  /** Let the row wrap instead of scrolling when it holds many chips. */
+  wrap?: boolean
 }
 
 /**
@@ -27,7 +29,7 @@ export interface TabsProps {
  * The styling is Tailwind now, so this component no longer needs
  * `primitives.module.css`.
  */
-export function Tabs({ items, value, onChange, label }: TabsProps) {
+export function Tabs({ items, value, onChange, label, wrap = false }: TabsProps) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
 
   const move = (delta: number) => {
@@ -39,7 +41,7 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
 
   return (
     <div
-      className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-1"
+      className={`${wrap ? 'flex flex-wrap' : 'inline-flex'} gap-1 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-1`}
       role="tablist"
       aria-label={label}
     >
