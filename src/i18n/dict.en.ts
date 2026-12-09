@@ -97,7 +97,7 @@ export const en = {
   'library.seriesFinished': 'Finished',
   'library.seriesEmpty': 'No shows yet',
   'library.seriesEmptyBody': 'A folder with two or more episodes becomes a show; add a source and scan it in the console.',
-  'library.subtitle': '{count} items on this server',
+  'library.subtitle': '{count} videos, {hours} hours in total',
   'library.count.one': '1 item',
   'library.count.other': '{count} items',
   'library.search': 'Search title, file name or path',
