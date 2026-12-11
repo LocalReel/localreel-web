@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
 
 import { navigate, Link } from '../../app/router'
 import {
@@ -532,64 +532,6 @@ export function WatchPage({ id }: { id: string }) {
           <div
             className={controlsVisible ? styles.controls : `${styles.controls} ${styles.controlsHidden}`}
           >
-            <div
-              className={styles.bar}
-              data-scrubbing={scrubbing}
-              role="slider"
-              tabIndex={0}
-              aria-label={t('player.progress')}
-              aria-valuemin={0}
-              aria-valuemax={Math.round(duration)}
-              aria-valuenow={Math.round(position)}
-              aria-valuetext={`${formatDuration(position)} / ${formatDuration(duration)}`}
-              onPointerMove={event => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                setHoverRatio(ratioOf(event.clientX, rect.left, rect.width))
-              }}
-              onPointerDown={event => {
-                event.currentTarget.setPointerCapture(event.pointerId)
-                setScrubbing(true)
-                onBarPointer(event)
-              }}
-              onPointerMoveCapture={event => {
-                if (!scrubbing) return
-                onBarPointer(event)
-              }}
-              onPointerUp={() => setScrubbing(false)}
-              onPointerLeave={() => setHoverRatio(null)}
-              onKeyDown={event => {
-                if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
-                event.preventDefault()
-                event.stopPropagation()
-                if (event.key === 'ArrowRight') video.seek(position + 5)
-                if (event.key === 'ArrowLeft') video.seek(position - 5)
-                if (event.key === 'Home') video.seek(0)
-                if (event.key === 'End') video.seek(duration)
-              }}
-            >
-              <div className={styles.barTrack}>
-                <div className={styles.barBuffered} style={{ width: `${bufferedRatio * 100}%` }} />
-                <div className={styles.barFill} style={{ width: `${ratio * 100}%` }} />
-              </div>
-              <span className={styles.barThumb} style={{ left: `${ratio * 100}%` }} aria-hidden="true" />
-              {preview && hoverRatio != null && duration > 0
-                ? (() => {
-                    const cue = cueAt(preview, hoverRatio * duration)
-                    if (!cue) return null
-                    return (
-                      <div
-                        className={styles.preview}
-                        style={{ left: `${hoverRatio * 100}%` }}
-                        aria-hidden="true"
-                      >
-                        <div className={styles.previewImage} style={cueStyle(preview, cue)} />
-                        <p className={styles.previewTime}>{formatDuration(hoverRatio * duration)}</p>
-                      </div>
-                    )
-                  })()
-                : null}
-            </div>
-
             <div className={styles.row}>
               <button
                 type="button"
@@ -640,7 +582,7 @@ export function WatchPage({ id }: { id: string }) {
               <Menu
                 label={t('player.audio')}
                 icon="list"
-                className={styles.controlButton}
+                className={`${styles.controlButton} ${styles.narrowHidden}`}
                 align="right"
               >
                 <MenuLabel>{t('player.audio')}</MenuLabel>
@@ -661,7 +603,7 @@ export function WatchPage({ id }: { id: string }) {
 
               <button
                 type="button"
-                className={styles.textButton}
+                className={`${styles.textButton} ${styles.narrowHidden}`}
                 aria-pressed={playback.hls}
                 disabled={playback.hls}
                 onClick={playback.switchToHls}
@@ -672,7 +614,7 @@ export function WatchPage({ id }: { id: string }) {
 
               <button
                 type="button"
-                className={styles.textButton}
+                className={`${styles.textButton} ${styles.narrowHidden}`}
                 disabled
                 title={t('player.subtitlesSoon')}
               >
@@ -696,6 +638,7 @@ export function WatchPage({ id }: { id: string }) {
                 <input
                   type="range"
                   className={styles.volumeSlider}
+                  style={{ '--level': `${(muted ? 0 : volume) * 100}%` } as CSSProperties}
                   min={0}
                   max={1}
                   step={0.05}
@@ -732,6 +675,65 @@ export function WatchPage({ id }: { id: string }) {
                 </button>
               ) : null}
             </div>
+
+            <div
+              className={styles.bar}
+              data-scrubbing={scrubbing}
+              role="slider"
+              tabIndex={0}
+              aria-label={t('player.progress')}
+              aria-valuemin={0}
+              aria-valuemax={Math.round(duration)}
+              aria-valuenow={Math.round(position)}
+              aria-valuetext={`${formatDuration(position)} / ${formatDuration(duration)}`}
+              onPointerMove={event => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setHoverRatio(ratioOf(event.clientX, rect.left, rect.width))
+              }}
+              onPointerDown={event => {
+                event.currentTarget.setPointerCapture(event.pointerId)
+                setScrubbing(true)
+                onBarPointer(event)
+              }}
+              onPointerMoveCapture={event => {
+                if (!scrubbing) return
+                onBarPointer(event)
+              }}
+              onPointerUp={() => setScrubbing(false)}
+              onPointerLeave={() => setHoverRatio(null)}
+              onKeyDown={event => {
+                if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
+                event.preventDefault()
+                event.stopPropagation()
+                if (event.key === 'ArrowRight') video.seek(position + 5)
+                if (event.key === 'ArrowLeft') video.seek(position - 5)
+                if (event.key === 'Home') video.seek(0)
+                if (event.key === 'End') video.seek(duration)
+              }}
+            >
+              <div className={styles.barTrack}>
+                <div className={styles.barBuffered} style={{ width: `${bufferedRatio * 100}%` }} />
+                <div className={styles.barFill} style={{ width: `${ratio * 100}%` }} />
+              </div>
+              <span className={styles.barThumb} style={{ left: `${ratio * 100}%` }} aria-hidden="true" />
+            </div>
+
+            {preview && hoverRatio != null && duration > 0
+              ? (() => {
+                  const cue = cueAt(preview, hoverRatio * duration)
+                  if (!cue) return null
+                  return (
+                    <div
+                      className={styles.preview}
+                      style={{ left: `${Math.min(Math.max(hoverRatio, 0.05), 0.95) * 100}%` }}
+                      aria-hidden="true"
+                    >
+                      <div className={styles.previewImage} style={cueStyle(preview, cue)} />
+                      <p className={styles.previewTime}>{formatDuration(hoverRatio * duration)}</p>
+                    </div>
+                  )
+                })()
+              : null}
           </div>
         ) : null}
       </div>

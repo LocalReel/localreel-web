@@ -1,0 +1,241 @@
+// The desktop player's seek bar has to sit where the picture ends.
+//
+// It used to be drawn at the bottom of a frame that stopped above the metadata
+// column while a portrait video overflowed past it, so the bar floated in the
+// middle of the screen. This gate opens the watch page in a 1282×821 window with
+// a portrait clip (MOCK_SAMPLE=portrait.webm) and measures: the controls and the
+// bar touch the bottom of the window, the bar spans the full width, the row sits
+// above the bar, and the video stays inside its frame.
+//
+// Run with `npm run test:watch-player` (needs `npm run build` first); set SHOT to
+// keep a PNG of the player.
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { mkdtemp, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+process.env.MOCK_SAMPLE = process.env.MOCK_SAMPLE ?? 'portrait.webm'
+const { startMockServer } = await import('./mock-server.mjs')
+
+const chromePath = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+]
+  .filter(Boolean)
+  .find(candidate => existsSync(candidate))
+if (!chromePath) throw new Error('CHROME_PATH is required (or install Chrome/Chromium)')
+
+const mock = await startMockServer()
+const base = `http://127.0.0.1:${mock.port}`
+const debugPort = 9425
+const profile = await mkdtemp(join(tmpdir(), 'localreel-watch-'))
+const chrome = spawn(
+  chromePath,
+  [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-sandbox',
+    '--no-first-run',
+    '--autoplay-policy=no-user-gesture-required',
+    '--window-size=1282,821',
+    `--remote-debugging-port=${debugPort}`,
+    `--user-data-dir=${profile}`,
+    'about:blank',
+  ],
+  { stdio: ['ignore', 'ignore', 'pipe'] },
+)
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+async function waitJson(url) {
+  for (let i = 0; i < 150; i += 1) {
+    try {
+      const response = await fetch(url)
+      if (response.ok) return response.json()
+    } catch {
+      // Chrome is not listening yet.
+    }
+    await sleep(200)
+  }
+  throw new Error(`timeout ${url}`)
+}
+
+let socket
+const failures = []
+const check = (name, ok, detail) => {
+  if (!ok) failures.push(`${name}${detail ? `: ${detail}` : ''}`)
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${name}${ok || !detail ? '' : `  (${detail})`}`)
+}
+
+try {
+  await waitJson(`http://127.0.0.1:${debugPort}/json/version`)
+  const targets = await waitJson(`http://127.0.0.1:${debugPort}/json/list`)
+  const target = targets.find(item => item.type === 'page')
+  socket = new WebSocket(target.webSocketDebuggerUrl)
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true })
+    socket.addEventListener('error', reject, { once: true })
+  })
+  let nextId = 0
+  const pending = new Map()
+  socket.addEventListener('message', event => {
+    const message = JSON.parse(event.data)
+    if (message.id == null || !pending.has(message.id)) return
+    const { resolve, reject } = pending.get(message.id)
+    pending.delete(message.id)
+    if (message.error) reject(new Error(JSON.stringify(message.error)))
+    else resolve(message.result)
+  })
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const id = ++nextId
+      pending.set(id, { resolve, reject })
+      socket.send(JSON.stringify({ id, method, params }))
+    })
+  const evaluate = async expression => {
+    const result = await send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    })
+    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails))
+    return result.result?.value
+  }
+
+  await send('Page.enable')
+  await send('Runtime.enable')
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1282,
+    height: 821,
+    deviceScaleFactor: 1,
+    mobile: false,
+  })
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source:
+      "try { localStorage.setItem('localreel.lang', 'zh'); localStorage.setItem('localreel.ui', JSON.stringify({ lang: 'zh', theme: 'dark' })) } catch {}",
+  })
+  await send('Page.navigate', { url: `${base}/watch/1` })
+  await sleep(2600)
+  // The controls fade with the pointer; put it near the bottom of the window.
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 640, y: 800 })
+  await sleep(700)
+
+  const geometry = await evaluate(`(() => {
+    const rect = selector => {
+      const node = document.querySelector(selector)
+      if (!node) return null
+      const box = node.getBoundingClientRect()
+      return {
+        top: Math.round(box.top), bottom: Math.round(box.bottom),
+        left: Math.round(box.left), right: Math.round(box.right),
+        width: Math.round(box.width), height: Math.round(box.height),
+      }
+    }
+    const video = document.querySelector('video')
+    const track = document.querySelector('[class*="barTrack"]')
+    const videoStyle = video ? getComputedStyle(video) : null
+    return {
+      viewport: { width: innerWidth, height: innerHeight },
+      html: { clientWidth: document.documentElement.clientWidth },
+      computed: (() => {
+        const pick = (selector, props) => {
+          const node = document.querySelector(selector)
+          if (!node) return null
+          const style = getComputedStyle(node)
+          return Object.fromEntries(props.map(prop => [prop, style[prop]]))
+        }
+        return {
+          video: videoStyle
+            ? {
+                width: videoStyle.width,
+                height: videoStyle.height,
+                objectFit: videoStyle.objectFit,
+                maxHeight: videoStyle.maxHeight,
+              }
+            : null,
+          stage: pick('[class*="stage"]', ['display', 'alignItems', 'width']),
+          watchBody: pick('[class*="watchBody"]', [
+            'display',
+            'width',
+            'maxWidth',
+            'gridTemplateColumns',
+            'alignSelf',
+          ]),
+          mainColumn: pick('[class*="mainColumn"]', ['width', 'maxWidth', 'flex']),
+        }
+      })(),
+      stage: rect('[class*="stage"]'),
+      watchBody: rect('[class*="watchBody"]'),
+      mainColumn: rect('[class*="mainColumn"]'),
+      frame: rect('[class*="frame"]'),
+      video: rect('video'),
+      videoSize: video ? { width: video.videoWidth, height: video.videoHeight } : null,
+      controls: rect('[class*="controls"]'),
+      bar: rect('[role="slider"]'),
+      row: rect('[class*="row"]'),
+      track: track ? getComputedStyle(track) : null,
+    }
+  })()`)
+  if (!geometry.frame || !geometry.bar || !geometry.row || !geometry.controls) {
+    throw new Error(`player chrome is missing: ${JSON.stringify(geometry)}`)
+  }
+  const { viewport, frame, video, controls, bar, row } = geometry
+  check('the bar touches the bottom of the window', Math.abs(bar.bottom - viewport.height) <= 2, `${bar.bottom} vs ${viewport.height}`)
+  check('the controls touch the bottom of the window', Math.abs(controls.bottom - viewport.height) <= 2, `${controls.bottom} vs ${viewport.height}`)
+  check(
+    'the bar spans the picture column',
+    Math.abs(bar.left - frame.left) <= 1 && Math.abs(bar.right - frame.right) <= 1,
+    `${bar.left}..${bar.right} of frame ${frame.left}..${frame.right}`,
+  )
+  check('the row sits above the bar', row.bottom <= bar.top + 1, `${row.bottom} vs ${bar.top}`)
+  check('the video stays inside its frame', video.bottom <= frame.bottom + 1 && video.top >= frame.top - 1, `video ${video.top}..${video.bottom}, frame ${frame.top}..${frame.bottom}`)
+  check('the frame ends with the picture', Math.abs(frame.bottom - video.bottom) <= 2, `frame ${frame.bottom}, video ${video.bottom}`)
+  check('a portrait clip is letterboxed, not cropped', geometry.videoSize?.height > geometry.videoSize?.width, JSON.stringify(geometry.videoSize))
+
+  const shot = process.env.SHOT
+  if (shot) {
+    const { data } = await send('Page.captureScreenshot', { format: 'png' })
+    await writeFile(shot, Buffer.from(data, 'base64'))
+    console.log(`  screenshot: ${shot}`)
+  }
+
+  // A phone is the other place this row is drawn: the chips that do not fit
+  // have to leave rather than push the fullscreen button off the screen.
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 2,
+    mobile: true,
+  })
+  await sleep(900)
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 195, y: 700 })
+  await sleep(500)
+  const phone = await evaluate(`(() => {
+    const row = document.querySelector('[class*="row"]')
+    const bar = document.querySelector('[role="slider"]')
+    const frame = document.querySelector('[class*="frame"]')
+    return {
+      row: row ? { scrollWidth: row.scrollWidth, clientWidth: row.clientWidth } : null,
+      barBottom: bar ? Math.round(bar.getBoundingClientRect().bottom) : null,
+      frameBottom: frame ? Math.round(frame.getBoundingClientRect().bottom) : null,
+      height: innerHeight,
+    }
+  })()`)
+  check('the controls fit a phone width', phone.row != null && phone.row.scrollWidth <= phone.row.clientWidth + 1, JSON.stringify(phone.row))
+  // On a phone the picture ends above the window bottom (a portrait clip at full
+  // width is shorter than the screen); the bar follows the picture.
+  check('the bar ends with the picture on a phone', phone.barBottom != null && phone.frameBottom != null && Math.abs(phone.barBottom - phone.frameBottom) <= 2, `${phone.barBottom} vs frame ${phone.frameBottom}`)
+
+  if (failures.length) {
+    throw new Error(`${failures.length} check(s) failed:\n${failures.join('\n')}`)
+  }
+  console.log(JSON.stringify({ ok: true, bar, row, frame }))
+} finally {
+  socket?.close()
+  chrome.kill()
+  await mock.close()
+}

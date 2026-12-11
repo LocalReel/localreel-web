@@ -24,6 +24,7 @@
     "test:reels-empty": "node scripts/browser-reels-empty.mjs",
     "test:reels-shape": "node scripts/browser-reels-shape.mjs",
     "test:watch-rail": "node scripts/browser-watch-rail.mjs",
+    "test:watch-player": "node scripts/browser-watch-player.mjs",
     "test:library-folders": "node scripts/browser-library-folders.mjs",
     "test:sources-remove": "node scripts/browser-sources-remove.mjs",
     "test:pairing-refresh": "node scripts/browser-pairing-refresh.mjs",

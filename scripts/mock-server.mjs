@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const distRoot = resolve(here, '..', 'dist')
-const fixture = resolve(here, 'fixtures', 'sample.webm')
+const fixture = resolve(here, 'fixtures', process.env.MOCK_SAMPLE ?? 'sample.webm')
 const posterFixture = resolve(here, 'fixtures', 'sample.jpg')
 
 const media = {

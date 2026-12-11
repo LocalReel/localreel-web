@@ -139,7 +139,11 @@
 .frame {
   position: relative;
   display: grid;
-  flex: 1;
+  /* The frame hugs the video rather than stretching to the bottom of the
+     column: when it stretched, the controls sat at the frame's bottom edge
+     while a portrait video overflowed past it, so the bar floated mid-screen
+     over the picture. */
+  flex: none;
   place-items: center;
   min-height: 0;
   background: var(--media-void);
@@ -147,7 +151,11 @@
 
 .video {
   width: 100%;
-  max-height: calc(100dvh - 0px);
+  height: auto;
+  max-height: 100dvh;
+  /* `contain` only matters when max-height clamps the box: a portrait video
+     keeps its width and is letterboxed, instead of being stretched. */
+  object-fit: contain;
   background: var(--media-void);
 }
 
@@ -186,15 +194,24 @@
 }
 
 /* ---- controls -------------------------------------------------------- */
+/* The bar is the bottom-most element, edge to edge, and the row sits above it,
+   the way Bilibili and YouTube do it: the thing you drag is where the picture
+   ends, not a line floating above a row of buttons. */
 .controls {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
+  z-index: 4;
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-10) var(--space-4) var(--space-3);
-  background: linear-gradient(transparent, rgb(from var(--media-stage) r g b / 0.88));
+  gap: 0;
+  padding: var(--space-8) 0 env(safe-area-inset-bottom, 0px);
+  background: linear-gradient(
+    to top,
+    rgb(from var(--media-stage) r g b / 0.94),
+    rgb(from var(--media-stage) r g b / 0.6) 42%,
+    transparent
+  );
   transition: opacity var(--dur-base) var(--ease);
 }
 
@@ -205,60 +222,61 @@
 
 .bar {
   position: relative;
-  height: 18px;
+  height: 16px;
   cursor: pointer;
   touch-action: none;
 }
 
 .barTrack {
   position: absolute;
-  top: 50%;
   right: 0;
+  bottom: 6px;
   left: 0;
-  height: 4px;
-  margin-top: -2px;
-  border-radius: var(--radius-pill);
-  background: rgb(from var(--media-pure) r g b / 0.22);
-  overflow: hidden;
+  height: 3px;
+  background: rgb(from var(--media-pure) r g b / 0.2);
+  transition:
+    height var(--dur-fast) var(--ease),
+    bottom var(--dur-fast) var(--ease);
+}
+
+.bar:hover .barTrack,
+.bar[data-scrubbing='true'] .barTrack {
+  bottom: 5px;
+  height: 5px;
 }
 
 .barBuffered {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: rgb(from var(--media-pure) r g b / 0.22);
+  inset: 0;
+  background: rgb(from var(--media-pure) r g b / 0.3);
 }
 
 .barFill {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   background: var(--accent);
 }
 
 .barThumb {
   position: absolute;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
+  bottom: 2px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
   border-radius: 50%;
-  background: var(--fg);
-  transform: translateY(-50%);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease);
+  background: var(--media-pure);
+  box-shadow: 0 0 0 2px rgb(from var(--media-stage) r g b / 0.35);
+  transition: transform var(--dur-fast) var(--ease);
 }
 
 .bar:hover .barThumb,
 .bar[data-scrubbing='true'] .barThumb {
-  opacity: 1;
+  transform: scale(1.2);
 }
 
 .preview {
   position: absolute;
-  bottom: 26px;
+  bottom: calc(100% + var(--space-2));
   z-index: 5;
   padding: 4px;
   border: var(--line-hair) solid rgb(from var(--media-pure) r g b / 0.18);
@@ -284,7 +302,8 @@
 .row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-4);
 }
 
 .time {
@@ -301,9 +320,9 @@
 .controlButton {
   display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-sm);
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-xs);
   color: var(--fg);
 }
 
@@ -311,7 +330,9 @@
   background: rgb(from var(--media-pure) r g b / 0.1);
 }
 
-/* Mute and level share one group: the icon toggles, the slider sets the level. */
+/* Mute and level share one group: the icon toggles, the slider sets the level.
+   The slider is drawn here rather than left to the platform, whose chunky thumb
+   was the loudest thing in the control row. */
 .volumeGroup {
   display: flex;
   align-items: center;
@@ -320,9 +341,32 @@
 
 .volumeSlider {
   width: 4.5rem;
-  height: 1.25rem;
-  accent-color: var(--accent);
+  height: 3px;
+  margin: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--level, 100%),
+    rgb(from var(--media-pure) r g b / 0.25) var(--level, 100%)
+  );
   cursor: pointer;
+  appearance: none;
+}
+
+.volumeSlider::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--media-pure);
+  appearance: none;
+}
+
+.volumeSlider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: none;
+  border-radius: 50%;
+  background: var(--media-pure);
 }
 
 .volumeSlider:focus-visible {
@@ -332,7 +376,13 @@
 
 @media (max-width: 40rem) {
   .volumeSlider {
-    width: 3.25rem;
+    display: none;
+  }
+
+  /* A phone's row cannot hold every switch; the ones a person reaches for in a
+     video are play, time, episodes, rate, sound and fullscreen. */
+  .narrowHidden {
+    display: none;
   }
 }
 
@@ -344,10 +394,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  height: 2.25rem;
-  padding: 0 var(--space-3);
-  border: var(--line-hair) solid rgb(from var(--media-pure) r g b / 0.18);
-  border-radius: var(--radius-sm);
+  height: 1.9rem;
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: none;
   color: var(--fg-muted);
   font-size: var(--text-xs);
   font-weight: 500;
@@ -356,13 +407,16 @@
 
 .textButton:hover:not(:disabled) {
   color: var(--fg);
-  border-color: rgb(from var(--media-pure) r g b / 0.32);
+  background: rgb(from var(--media-pure) r g b / 0.1);
 }
 
 .textButton[aria-pressed='true'] {
   color: var(--accent-ink);
   background: var(--accent);
-  border-color: var(--accent);
+}
+
+.textButton:disabled {
+  opacity: 0.45;
 }
 
 /* ---- meta ------------------------------------------------------------ */
@@ -541,30 +595,13 @@
  * Hongguo puts the episode list beside the picture rather than under it, and on
  * a desktop window that is the difference between scrolling to pick an episode
  * and clicking one. Narrow windows keep the stacked player and the sheet.
+ *
+ * The two-column rule here used to target `.stage`, but the picture and the
+ * metadata are no longer its children: the stage's only in-flow child is the
+ * body, so the grid put the body in the first column and left the second one
+ * empty — a black 21rem band on the right of a wide window. The rail's own grid
+ * (`watchBodyRail`) is what puts a column beside the picture now.
  */
-@media (min-width: 72rem) {
-  .stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 21rem;
-    grid-template-rows: minmax(0, 1fr);
-    height: 100dvh;
-    min-height: 0;
-  }
-
-  .frame {
-    grid-column: 1;
-  }
-
-  .meta {
-    grid-column: 2;
-    align-content: start;
-    max-width: none;
-    overflow-y: auto;
-    padding: var(--space-16) var(--space-5) var(--space-8);
-    border-left: var(--line-hair) solid var(--line);
-  }
-}
-
 .sideEpisodes {
   display: none;
 }
