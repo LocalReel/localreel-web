@@ -63,6 +63,19 @@ const libraryFolders = [
   { path: '', count: 1, duration: 1450 },
 ]
 
+/** The console's source list: one folder that the delete test removes. */
+const sources = [
+  {
+    id: 1,
+    uri: 'file:///F:/Media/Show',
+    kind: 'local',
+    enabled: true,
+    created_at: 0,
+    updated_at: 0,
+    archived_at: null,
+  },
+]
+
 const seriesEpisodes = [
   { ...media, id: 1, episode: 1, series_id: 'demo-series', series_title: 'Demo series' },
   {
@@ -400,6 +413,35 @@ export async function startMockServer({
           total: match ? match.count : 0,
           next_cursor: null,
         })
+        return
+      }
+      // The console's sources page: one folder, and the delete flow that has to
+      // empty the list when it removes rather than archives.
+      if (url.pathname === '/api/v1/sources' && request.method === 'GET') {
+        sendJson(response, 200, sources)
+        return
+      }
+      const sourceMatch = url.pathname.match(/^\/api\/v1\/sources\/(\d+)$/)
+      if (sourceMatch && request.method === 'DELETE') {
+        const id = Number(sourceMatch[1])
+        const index = sources.findIndex(entry => entry.id === id)
+        const dryRun = url.searchParams.get('dry_run') === 'true'
+        const deleteMedia = url.searchParams.get('delete_media') === 'true'
+        const report = {
+          source_id: id,
+          source_uri: index >= 0 ? sources[index].uri : '',
+          dry_run: dryRun,
+          archived: !deleteMedia,
+          media_count: 3,
+          state_count: 2,
+          variant_count: 2,
+          deleted_files: 0,
+        }
+        if (!dryRun && index >= 0) {
+          if (deleteMedia) sources.splice(index, 1)
+          else sources[index].archived_at = 1790000000
+        }
+        sendJson(response, 200, report)
         return
       }
       if (url.pathname === '/api/v1/library/folders') {

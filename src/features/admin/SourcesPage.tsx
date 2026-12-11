@@ -138,13 +138,11 @@ export function SourcesPage() {
     )
     if (!preview) return
 
-    const choice = { deleteMedia: false }
     const ok = await confirm({
       title: t('sources.delete.title', { uri: source.uri }),
       body: (
         <div className={styles.confirmBody}>
           <p>{t('sources.delete.body', { count: preview.media_count })}</p>
-          <DeleteFilesChoice target={choice} />
         </div>
       ),
       confirmLabel: t('sources.action.delete'),
@@ -153,9 +151,13 @@ export function SourcesPage() {
     })
     if (!ok) return
 
+    // `delete_media` is what makes this a removal rather than an archive: the
+    // server keeps the rows and hides the source when it is false, which is the
+    // archive button's job. Sending true is what takes the source out of this
+    // list and its entries out of the library, exactly as the copy promises.
     await row.run(
       `delete:${source.id}`,
-      () => deleteSource(source.id, { deleteMedia: choice.deleteMedia }),
+      () => deleteSource(source.id, { deleteMedia: true }),
       () => {
         sources.reload()
         toast.push(t('sources.delete.done'), 'success')
@@ -418,22 +420,4 @@ function SourceItems({ sourceId }: { sourceId: number }) {
   )
   if (page.data) return <span>{formatNumber(page.data.total, settings.lang)}</span>
   return <span className={styles.hintLine}>{page.error ? '—' : '…'}</span>
-}
-
-function DeleteFilesChoice({ target }: { target: { deleteMedia: boolean } }) {
-  const t = useT()
-  const [checked, setChecked] = useState(false)
-  return (
-    <label className={styles.checkRow}>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={event => {
-          target.deleteMedia = event.target.checked
-          setChecked(event.target.checked)
-        }}
-      />
-      <span>{t('sources.delete.files')}</span>
-    </label>
-  )
 }

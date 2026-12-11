@@ -290,7 +290,7 @@ export const zh: Record<TranslationKey, string> = {
 
   // --- admin: sources ----------------------------------------------------
   'sources.title': '来源',
-  'sources.subtitle': '服务器读取的目录。归档只是暂时隐藏，移除只是不再收录——两者都不会删除磁盘上的文件。',
+  'sources.subtitle': '服务器读取的目录。归档只是暂时隐藏，随时可以取消归档；移除会删掉这个目录的收录记录和观看进度——两者都不会删除磁盘上的原视频。',
   'sources.add.label': '添加媒体目录',
   'sources.add.placeholder': 'D:\\Media 或 /volume1/media',
   'sources.add.kind': '类型',
@@ -324,10 +324,8 @@ export const zh: Record<TranslationKey, string> = {
   'sources.remap.apply': '应用',
   'sources.remap.moved': '移动 {moved} 条，缺失 {missing} 条',
   'sources.delete.title': '把“{uri}”从媒体库移除？',
-  'sources.delete.body': '移除只是不再收录这个目录：磁盘上的文件一个都不会动。{count} 个条目会从媒体库消失，观看进度一并清除。想重新收录，把同一个目录再添加一次即可。',
-  'sources.delete.files': '同时清除缩略图与转码缓存（原视频不动）',
-  'sources.delete.preview': '将从媒体库移除 {count} 个条目，磁盘上的文件保留。',
-  'sources.delete.done': '已从媒体库移除，磁盘文件未改动。',
+  'sources.delete.body': '移除会删除这个目录的收录记录：{count} 个条目和它们的观看进度都会消失，缩略图与转码缓存一并清除。磁盘上的原视频不会动；想重新收录，把同一个目录再添加一次即可（进度不会回来）。只想暂时藏起来，用「归档」。',
+  'sources.delete.done': '已移除该来源；磁盘上的原视频未改动。',
 
   // --- admin: accounts ---------------------------------------------------
   'accounts.title': '账户',

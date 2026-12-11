@@ -299,7 +299,7 @@ export const en = {
 
   // --- admin: sources ----------------------------------------------------
   'sources.title': 'Sources',
-  'sources.subtitle': 'The directories this server reads. Archiving hides one for now; removing stops tracking it — neither touches the files on disk.',
+  'sources.subtitle': 'The directories this server reads. Archiving hides one for now and can be undone; removing deletes its records and watch progress — neither touches the videos on disk.',
   'sources.add.label': 'Add a media folder',
   'sources.add.placeholder': 'D:\\Media or /volume1/media',
   'sources.add.kind': 'Kind',
@@ -333,10 +333,8 @@ export const en = {
   'sources.remap.apply': 'Apply',
   'sources.remap.moved': 'Moved {moved} items, {missing} missing',
   'sources.delete.title': 'Remove “{uri}” from the library?',
-  'sources.delete.body': 'Removing only stops tracking this directory: not one file on disk is touched. {count} entries leave the library and their watch progress goes with them. Add the same directory again to bring it back.',
-  'sources.delete.files': 'Also drop thumbnails and transcodes (the videos stay)',
-  'sources.delete.preview': '{count} entries will leave the library; the files on disk stay.',
-  'sources.delete.done': 'Removed from the library; nothing was deleted from disk.',
+  'sources.delete.body': 'Removing deletes this directory\'s records: {count} entries and their watch progress go, and the thumbnails and transcodes are cleared. The videos on disk are untouched; adding the same directory again re-scans it, but the progress does not come back. To hide it for now, use Archive instead.',
+  'sources.delete.done': 'Source removed; the videos on disk are untouched.',
 
   // --- admin: accounts ---------------------------------------------------
   'accounts.title': 'Accounts',
