@@ -17,6 +17,7 @@ export type RouteName =
   | 'show'
   | 'watch'
   | 'settings'
+  | 'admin.redirect'
   | 'admin.overview'
   | 'admin.sources'
   | 'admin.accounts'
@@ -43,7 +44,10 @@ export const routes: RouteDefinition[] = [
   { name: 'show', pattern: '/show/:id' },
   { name: 'watch', pattern: '/watch/:id' },
   { name: 'settings', pattern: '/settings' },
-  { name: 'admin.overview', pattern: '/admin' },
+  // The console has one path per section now; the bare `/admin` link that
+  // bookmarks and the old navigation still carry redirects to the overview.
+  { name: 'admin.redirect', pattern: '/admin' },
+  { name: 'admin.overview', pattern: '/admin/overview' },
   { name: 'admin.sources', pattern: '/admin/sources' },
   { name: 'admin.accounts', pattern: '/admin/accounts' },
   { name: 'admin.jobs', pattern: '/admin/jobs' },

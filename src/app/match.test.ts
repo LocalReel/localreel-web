@@ -17,7 +17,9 @@ test('every declared route matches its own pattern', () => {
   assert.equal(matchRoute('/library').name, 'library')
   assert.equal(matchRoute('/reels').name, 'reels')
   assert.equal(matchRoute('/settings').name, 'settings')
-  assert.equal(matchRoute('/admin').name, 'admin.overview')
+  // The console's old single path redirects; each section has its own now.
+  assert.equal(matchRoute('/admin').name, 'admin.redirect')
+  assert.equal(matchRoute('/admin/overview').name, 'admin.overview')
   assert.equal(matchRoute('/admin/sources').name, 'admin.sources')
   assert.equal(matchRoute('/plugins').name, 'plugins')
   // The console host moved out of the admin tree; the app redirects the old path.
@@ -53,6 +55,7 @@ test('routeHref builds and encodes paths', () => {
   assert.equal(routeHref('watch', { id: 42 }), '/watch/42')
   assert.equal(routeHref('show', { id: 'a b' }), '/show/a%20b')
   assert.equal(routeHref('plugins'), '/plugins')
+  assert.equal(routeHref('admin.overview'), '/admin/overview')
 })
 
 test('the plugin detail page keeps the plugins entry active', () => {

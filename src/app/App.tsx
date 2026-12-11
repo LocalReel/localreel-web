@@ -40,6 +40,13 @@ export default function App() {
     navigate(route.path.replace('/admin/plugins', '/plugins'), { replace: true })
   }, [route.name, route.path])
 
+  // `/admin` was the console's single page; each section has its own path now.
+  // The render below already shows the overview, so the address bar just has to
+  // catch up without a second paint.
+  useEffect(() => {
+    if (route.name === 'admin.redirect') navigate('/admin/overview', { replace: true })
+  }, [route.name])
+
   if (route.name === 'watch') return <WatchPage key={route.params.id} id={route.params.id} />
   if (route.name === 'reels') return <ReelsPage />
 
@@ -61,6 +68,8 @@ function render(name: string, params: Record<string, string>) {
     case 'settings':
       return <PreferencesPage />
     case 'admin.overview':
+    case 'admin.redirect':
+      return <AdminPage section="admin.overview" />
     case 'admin.sources':
     case 'admin.accounts':
     case 'admin.jobs':

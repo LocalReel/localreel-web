@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
-import { adminTabs, primaryNav, type NavItem } from './nav'
+import { consoleNav, primaryNav, type NavItem } from './nav'
 import { navigate, Link } from './router'
 import { isActive, sectionOf, type RouteMatch } from './match'
 import { useSettings } from './settings'
@@ -100,6 +100,7 @@ function Sidebar({ match }: { match: RouteMatch }) {
       </nav>
 
       <div className={styles.railFoot}>
+        {admin ? <ConsolePanel match={match} /> : null}
         <AccountMenu />
       </div>
     </aside>
@@ -167,6 +168,57 @@ function Topbar({ match }: { match: RouteMatch }) {
   )
 }
 
+/**
+ * The console in the rail's foot.
+ *
+ * One row when closed, the four sections when open. It starts open when the
+ * console is on screen, so a deep link lands with its siblings visible.
+ */
+function ConsolePanel({ match }: { match: RouteMatch }) {
+  const t = useT()
+  const inConsole = sectionOf(match) === 'admin'
+  const [open, setOpen] = useState(inConsole)
+
+  useEffect(() => {
+    if (inConsole) setOpen(true)
+  }, [inConsole])
+
+  return (
+    <div className={styles.consolePanel}>
+      <button
+        type="button"
+        className={styles.consoleToggle}
+        aria-expanded={open}
+        aria-controls="console-nav"
+        aria-label={t('nav.admin')}
+        onClick={() => setOpen(value => !value)}
+      >
+        <Icon name="console" size={18} />
+        <span>{t('nav.admin')}</span>
+        <span className={styles.consoleChevron}>
+          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} />
+        </span>
+      </button>
+      {open ? (
+        <nav id="console-nav" className={styles.consoleNav} aria-label={t('nav.admin')}>
+          {consoleNav.map(item => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={styles.consoleItem}
+              aria-label={t(item.labelKey)}
+              aria-current={isActive(match, item.route) ? 'page' : undefined}
+            >
+              <Icon name={item.icon} size={16} />
+              <span>{t(item.labelKey)}</span>
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+    </div>
+  )
+}
+
 function AccountMenu({ compact = false }: { compact?: boolean }) {
   const t = useT()
   const { user, signOut } = useAuth()
@@ -204,11 +256,6 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
       <MenuItem icon="settings" onClick={() => navigate('/settings')}>
         {t('nav.settings')}
       </MenuItem>
-      {user.role === 'admin' ? (
-        <MenuItem icon="console" onClick={() => navigate('/admin/settings')}>
-          {t('nav.admin')}
-        </MenuItem>
-      ) : null}
       <MenuItem icon="signout" onClick={() => void signOut()}>
         {t('nav.signOut')}
       </MenuItem>
@@ -221,7 +268,15 @@ function BottomNav({ match }: { match: RouteMatch }) {
   const { user } = useAuth()
   const admin = user.role === 'admin'
   const section = sectionOf(match)
-  const items = visibleNav(admin)
+  // The rail's console panel has no bottom-bar equivalent on a phone, so the
+  // console keeps a tab of its own there.
+  const consoleItem: NavItem = {
+    to: '/admin/overview',
+    route: 'admin.overview',
+    labelKey: 'nav.admin',
+    icon: 'console',
+  }
+  const items = admin ? [...visibleNav(true), consoleItem] : visibleNav(false)
 
   return (
     <nav className={styles.bottomNav} aria-label={t('nav.primary')}>
@@ -240,26 +295,6 @@ function BottomNav({ match }: { match: RouteMatch }) {
           </Link>
         )
       })}
-    </nav>
-  )
-}
-
-/** The sub-navigation inside the console. */
-export function AdminTabs({ match }: { match: RouteMatch }) {
-  const t = useT()
-  return (
-    <nav className={styles.adminTabs} aria-label={t('nav.section')}>
-      {adminTabs.map(tab => (
-        <Link
-          key={tab.to}
-          to={tab.to}
-          className={`${styles.navItem} ${styles.adminTab}`}
-          aria-current={isActive(match, tab.route) ? 'page' : undefined}
-        >
-          <Icon name={tab.icon} size={16} />
-          <span>{t(tab.labelKey)}</span>
-        </Link>
-      ))}
     </nav>
   )
 }

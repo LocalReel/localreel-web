@@ -27,6 +27,7 @@
     "test:watch-player": "node scripts/browser-watch-player.mjs",
     "test:library-folders": "node scripts/browser-library-folders.mjs",
     "test:sources-remove": "node scripts/browser-sources-remove.mjs",
+    "test:console-nav": "node scripts/browser-console-nav.mjs",
     "test:pairing-refresh": "node scripts/browser-pairing-refresh.mjs",
     "test:a11y": "node scripts/browser-a11y.mjs"
   },
