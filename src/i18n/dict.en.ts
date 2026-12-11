@@ -198,6 +198,8 @@ export const en = {
   'devices.pair.manual': 'No camera? Type this code, then the address {address}.',
   'devices.pair.expires': 'This code expires in {seconds}s.',
   'devices.pair.idle': 'A code pairs one device with your account, without typing a password.',
+  'devices.pair.paired': '{name} is paired.',
+  'devices.pair.pairedNote': 'It now sits in the device list below, and this code can no longer be used. “New code” pairs another phone.',
   'devices.list.title': 'Paired devices',
   'devices.list.body': 'Every phone holding a token from this install. Revoking one signs it out.',
   'devices.list.empty': 'No device is paired yet.',

@@ -195,6 +195,8 @@ export const zh: Record<TranslationKey, string> = {
   'devices.pair.manual': '没有相机？输入这个配对码，地址填 {address}。',
   'devices.pair.expires': '这个码还有 {seconds} 秒失效。',
   'devices.pair.idle': '配对码可以让一台手机免输密码地登录你的账号。',
+  'devices.pair.paired': '{name} 已配对。',
+  'devices.pair.pairedNote': '它已经出现在下面的设备列表里；这个码已经用过，不能再使用。「换一个」可以继续配另一台手机。',
   'devices.list.title': '已配对设备',
   'devices.list.body': '所有持有本机令牌的手机。撤销后它需要重新配对。',
   'devices.list.empty': '还没有配对任何设备。',

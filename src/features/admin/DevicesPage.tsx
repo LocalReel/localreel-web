@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { createPairing, fetchDevices, revokeDevice, type DeviceInfo, type PairingCode } from '../../data/client'
-import { useQuery } from '../../data/hooks'
+import { useInterval, useQuery } from '../../data/hooks'
 import { useT } from '../../i18n'
 import { Button } from '../../ui/Button'
 import { useConfirm } from '../../ui/Feedback'
@@ -16,6 +16,10 @@ import { useAction } from './shared'
  * console shows a QR (and the same code in text, for a phone with no camera),
  * and the phone trades it for the device token a password sign-in would have
  * produced. The code lives for two minutes and works once.
+ *
+ * The pairing happens in another device, so this page is the one place that has
+ * to notice it without being reloaded: while a code is on screen the device list
+ * is re-read every two seconds, and the first new device ends the wait.
  */
 export function DevicesPage() {
   const t = useT()
@@ -24,6 +28,10 @@ export function DevicesPage() {
   const action = useAction()
   const [pairing, setPairing] = useState<PairingCode | null>(null)
   const [remaining, setRemaining] = useState(0)
+  // The devices that existed when the code was minted: anything else in a later
+  // read is the phone that just paired.
+  const known = useRef<Set<string> | null>(null)
+  const [pairedAs, setPairedAs] = useState<string | null>(null)
 
   // The code carries its own deadline; the countdown is the only honest way to
   // show that it is not a permanent credential.
@@ -39,9 +47,32 @@ export function DevicesPage() {
     return () => clearInterval(timer)
   }, [pairing])
 
+  // A phone pairs out of band; without this the list only changes when the page
+  // is remounted, which is what forced a person to leave and come back.
+  useInterval(
+    () => devices.reload(),
+    pairing && !pairedAs ? 2000 : null,
+  )
+
+  useEffect(() => {
+    if (!pairing || pairedAs || !devices.data) return
+    // The first read after minting is the baseline, not a pairing: without this,
+    // opening the page and pressing "Show a code" before the list had arrived
+    // would report the devices that were already there as newly paired.
+    if (!known.current) {
+      known.current = new Set(devices.data.map(device => device.id))
+      return
+    }
+    const fresh = devices.data.find(device => !known.current?.has(device.id))
+    if (fresh) setPairedAs(fresh.name)
+  }, [devices.data, pairing, pairedAs])
+
   const startPairing = async () => {
     const minted = await action.run('pairing', () => createPairing())
-    if (minted) setPairing(minted)
+    if (!minted) return
+    known.current = devices.data ? new Set(devices.data.map(device => device.id)) : null
+    setPairedAs(null)
+    setPairing(minted)
   }
 
   const remove = async (device: DeviceInfo) => {
@@ -70,7 +101,16 @@ export function DevicesPage() {
           </Button>
         }
       >
-        {pairing ? (
+        {pairedAs ? (
+          <div className="grid gap-2">
+            <p className="text-sm text-[color:var(--fg)]">
+              {t('devices.pair.paired', { name: pairedAs })}
+            </p>
+            <p className="text-sm text-[color:var(--fg-muted)]">
+              {t('devices.pair.pairedNote')}
+            </p>
+          </div>
+        ) : pairing ? (
           <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-start">
             <div
               className="overflow-hidden rounded-[var(--radius-sm)] bg-white p-2"

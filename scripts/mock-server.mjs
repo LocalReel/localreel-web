@@ -76,6 +76,10 @@ const sources = [
   },
 ]
 
+/** Devices paired from this mock; a pairing minted below adds one after a beat. */
+const pairedDevices = []
+let pairingMints = 0
+
 const seriesEpisodes = [
   { ...media, id: 1, episode: 1, series_id: 'demo-series', series_title: 'Demo series' },
   {
@@ -413,6 +417,38 @@ export async function startMockServer({
           total: match ? match.count : 0,
           next_cursor: null,
         })
+        return
+      }
+      if (url.pathname === '/api/v1/pairing' && request.method === 'POST') {
+        pairingMints += 1
+        const now = Math.floor(Date.now() / 1000)
+        // The phone is not the browser: a real pairing arrives a moment later,
+        // from a different device, which is exactly what the page has to notice.
+        setTimeout(() => {
+          pairedDevices.push({
+            id: 900 + pairingMints,
+            name: 'Pixel 8',
+            username: 'owner',
+            role: 'member',
+            created_at: now,
+            expires_at: now + 2_592_000,
+            last_used_at: now,
+            user_agent: 'LocalReel · Android',
+          })
+        }, 1200)
+        sendJson(response, 200, {
+          code: 'NVEP-QUFX',
+          expires_at: now + 120,
+          url: 'http://127.0.0.1:3001',
+          address: 'http://127.0.0.1:3001',
+          user: { id: 1, username: 'owner' },
+          qr_svg:
+            '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#000"/></svg>',
+        })
+        return
+      }
+      if (url.pathname === '/api/v1/admin/devices' && request.method === 'GET') {
+        sendJson(response, 200, { items: pairedDevices })
         return
       }
       // The console's sources page: one folder, and the delete flow that has to
