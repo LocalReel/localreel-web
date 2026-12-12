@@ -159,6 +159,29 @@
   background: var(--media-void);
 }
 
+/* The player is a card on anything wider than a phone: inset from the window
+   edges, with the back control and the top bar living in the band above it.
+   A phone keeps the picture edge to edge — there is no window chrome to clear
+   and no spare pixels. */
+@media (min-width: 48rem) {
+  .frame {
+    margin: 4rem var(--space-6) 0;
+    border: var(--line-hair) solid rgb(from var(--media-pure) r g b / 0.08);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    max-height: calc(100dvh - 4rem - var(--space-6));
+  }
+
+  .video {
+    max-height: calc(100dvh - 4rem - var(--space-6));
+  }
+
+  .meta {
+    padding-right: var(--space-6);
+    padding-left: var(--space-6);
+  }
+}
+
 .status {
   position: absolute;
   inset: 0;

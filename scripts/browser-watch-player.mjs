@@ -177,15 +177,24 @@ try {
       controls: rect('[class*="controls"]'),
       bar: rect('[role="slider"]'),
       row: rect('[class*="row"]'),
+      back: rect('[class*="backButton"]'),
+      frameRadius: (() => {
+        const node = document.querySelector('[class*="frame"]')
+        return node ? getComputedStyle(node).borderRadius : null
+      })(),
       track: track ? getComputedStyle(track) : null,
     }
   })()`)
   if (!geometry.frame || !geometry.bar || !geometry.row || !geometry.controls) {
     throw new Error(`player chrome is missing: ${JSON.stringify(geometry)}`)
   }
-  const { viewport, frame, video, controls, bar, row } = geometry
-  check('the bar touches the bottom of the window', Math.abs(bar.bottom - viewport.height) <= 2, `${bar.bottom} vs ${viewport.height}`)
-  check('the controls touch the bottom of the window', Math.abs(controls.bottom - viewport.height) <= 2, `${controls.bottom} vs ${viewport.height}`)
+  const { frame, video, controls, bar, row } = geometry
+  check('the player is inset from the top of the window', Math.abs(frame.top - 64) <= 2, `${frame.top} vs 64`)
+  check('the player is inset from the left and right', Math.abs(frame.left - 24) <= 2, `${frame.left} vs 24`)
+  check('the back control sits above the picture', geometry.back != null && geometry.back.bottom <= frame.top, `${JSON.stringify(geometry.back)} vs ${frame.top}`)
+  check('the player is a rounded card', Number.parseFloat(String(geometry.frameRadius)) >= 8, String(geometry.frameRadius))
+  check('the bar sits on the card’s bottom edge', Math.abs(bar.bottom - frame.bottom) <= 2, `${bar.bottom} vs ${frame.bottom}`)
+  check('the controls sit on the card’s bottom edge', Math.abs(controls.bottom - frame.bottom) <= 2, `${controls.bottom} vs ${frame.bottom}`)
   check(
     'the bar spans the picture column',
     Math.abs(bar.left - frame.left) <= 1 && Math.abs(bar.right - frame.right) <= 1,
@@ -311,14 +320,19 @@ try {
     const row = document.querySelector('[class*="row"]')
     const bar = document.querySelector('[role="slider"]')
     const frame = document.querySelector('[class*="frame"]')
+    const box = frame ? frame.getBoundingClientRect() : null
     return {
       row: row ? { scrollWidth: row.scrollWidth, clientWidth: row.clientWidth } : null,
       barBottom: bar ? Math.round(bar.getBoundingClientRect().bottom) : null,
-      frameBottom: frame ? Math.round(frame.getBoundingClientRect().bottom) : null,
+      frameBottom: box ? Math.round(box.bottom) : null,
+      frameLeft: box ? Math.round(box.left) : null,
+      frameTop: box ? Math.round(box.top) : null,
       height: innerHeight,
     }
   })()`)
   check('the controls fit a phone width', phone.row != null && phone.row.scrollWidth <= phone.row.clientWidth + 1, JSON.stringify(phone.row))
+  // A phone has no window chrome to clear, so the picture stays edge to edge.
+  check('the picture stays edge to edge on a phone', phone.frameLeft === 0 && phone.frameTop === 0, JSON.stringify({ left: phone.frameLeft, top: phone.frameTop }))
   // On a phone the picture ends above the window bottom (a portrait clip at full
   // width is shorter than the screen); the bar follows the picture.
   check('the bar ends with the picture on a phone', phone.barBottom != null && phone.frameBottom != null && Math.abs(phone.barBottom - phone.frameBottom) <= 2, `${phone.barBottom} vs frame ${phone.frameBottom}`)
