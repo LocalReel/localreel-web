@@ -267,6 +267,15 @@ try {
     await writeFile(shot, Buffer.from(data, 'base64'))
     console.log(`  screenshot: ${shot}`)
   }
+  // The metadata column starts below the picture; a second shot is the only way
+  // to look at the title/actions row without a human scrolling for it.
+  if (process.env.SHOT_META) {
+    await evaluate('window.scrollTo(0, Math.min(900, document.body.scrollHeight))')
+    await sleep(400)
+    const { data } = await send('Page.captureScreenshot', { format: 'png' })
+    await writeFile(process.env.SHOT_META, Buffer.from(data, 'base64'))
+    console.log(`  meta screenshot: ${process.env.SHOT_META}`)
+  }
 
   // A phone is the other place this row is drawn: the chips that do not fit
   // have to leave rather than push the fullscreen button off the screen.

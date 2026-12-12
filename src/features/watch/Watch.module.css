@@ -427,6 +427,16 @@
   padding: var(--space-5) var(--space-5) var(--space-10);
 }
 
+/* The title and the share/like/save trio share a baseline: the icons used to
+   float above the title at the far right, where they read as leftovers from
+   the player instead of actions on this clip. */
+.metaHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
 /* Narrow windows reach the same three panels through the bottom sheet. */
 .mobileRail {
   display: flex;
@@ -455,6 +465,8 @@
 }
 
 .title {
+  flex: 1;
+  min-width: 0;
   font-family: var(--font-display);  font-size: var(--text-2xl);
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -475,8 +487,16 @@
 .metaActions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+/* The end of a series is news, not a disabled control. */
+.noNext {
+  padding: 0 var(--space-1);
+  color: var(--fg-faint);
+  font-size: var(--text-sm);
 }
 
 .details {
@@ -676,6 +696,6 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--space-1);
-    margin-bottom: var(--space-3);
+    flex: 0 0 auto;
   }
 }

@@ -739,10 +739,12 @@ export function WatchPage({ id }: { id: string }) {
       </div>
 
       <section className={styles.meta}>
-        <div className={styles.sideActions}>
-          <PlayerActions saved={saved} onShare={() => setShareOpen(true)} />
+        <div className={styles.metaHead}>
+          <h1 className={styles.title}>{heading}</h1>
+          <div className={styles.sideActions}>
+            <PlayerActions saved={saved} onShare={() => setShareOpen(true)} />
+          </div>
         </div>
-        <h1 className={styles.title}>{heading}</h1>
 
         <div className={styles.mobileRail}>
           <button type="button" onClick={() => openRailSheet('episodes')}>
@@ -777,9 +779,9 @@ export function WatchPage({ id }: { id: string }) {
               {t('player.next')}
             </Button>
           ) : (
-            <Button variant="ghost" disabled>
-              {t('player.noNext')}
-            </Button>
+            // Not an action: a disabled button reads as a broken control. Say it
+            // as what it is — there is nothing after this one.
+            <span className={styles.noNext}>{t('player.noNext')}</span>
           )}
           <Link to="/reels">
             <Button variant="secondary" icon="reels">
