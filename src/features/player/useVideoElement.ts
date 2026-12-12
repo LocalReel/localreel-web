@@ -313,9 +313,45 @@ export function useVideoElement(options: UseVideoOptions) {
     if (element) element.volume = Math.max(0, Math.min(1, volume))
   }, [])
 
-  const requestFullscreen = useCallback(() => {
+  const [fullscreen, setFullscreen] = useState(false)
+
+  useEffect(() => {
+    const update = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null }
+      setFullscreen(Boolean(document.fullscreenElement ?? doc.webkitFullscreenElement))
+    }
+    document.addEventListener('fullscreenchange', update)
+    document.addEventListener('webkitfullscreenchange', update)
+    update()
+    return () => {
+      document.removeEventListener('fullscreenchange', update)
+      document.removeEventListener('webkitfullscreenchange', update)
+    }
+  }, [])
+
+  /**
+   * One button, two directions.
+   *
+   * The control used to call `requestFullscreen` unconditionally, so once the
+   * player was fullscreen the button (and the `f` key, and the double click)
+   * asked for the state it was already in: the only way out was Esc. Anything
+   * that gets you in has to get you out, so this asks the document which state
+   * it is in and does the other thing.
+   */
+  const toggleFullscreen = useCallback(() => {
     const element = videoRef.current
-    const target = element?.parentElement ?? element
+    if (!element) return
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null
+      webkitExitFullscreen?: () => Promise<void>
+    }
+    const active = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null
+    if (active) {
+      const exit = document.exitFullscreen?.bind(document) ?? doc.webkitExitFullscreen?.bind(document)
+      void Promise.resolve(exit?.()).catch(() => {})
+      return
+    }
+    const target = element.parentElement ?? element
     void target?.requestFullscreen?.().catch(() => {})
   }, [])
 
@@ -329,7 +365,8 @@ export function useVideoElement(options: UseVideoOptions) {
     seek,
     setRate,
     setVolume,
-    requestFullscreen,
+    toggleFullscreen,
+    fullscreen,
     isHls,
     autoPlay,
   }

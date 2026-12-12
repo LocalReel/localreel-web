@@ -162,6 +162,7 @@ export const en = {
   'player.openExternal': 'Open in another player',
   'player.resumeAt': 'Resuming at {time}',
   'player.fullscreen': 'Fullscreen',
+  'player.exitFullscreen': 'Exit fullscreen',
   'player.speed': '{rate}× speed',
   'player.saveFailed': 'Could not save that change. Reload to see the current state.',
   'player.like': 'Like',

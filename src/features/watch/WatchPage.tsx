@@ -324,7 +324,7 @@ export function WatchPage({ id }: { id: string }) {
     } else if (event.key === 'm') {
       setMuted(value => !value)
     } else if (event.key === 'f') {
-      video.requestFullscreen()
+      video.toggleFullscreen()
     }
   }
 
@@ -417,7 +417,7 @@ export function WatchPage({ id }: { id: string }) {
               video.toggle()
               showControls()
             }}
-            onDoubleClick={video.requestFullscreen}
+            onDoubleClick={video.toggleFullscreen}
             onError={(event: SyntheticEvent<HTMLVideoElement>) => {
               // Detaching a source (navigation, episode switch) also fires
               // `error`; only a failure on a real source is the user's problem.
@@ -658,10 +658,10 @@ export function WatchPage({ id }: { id: string }) {
               <button
                 type="button"
                 className={styles.controlButton}
-                onClick={video.requestFullscreen}
-                aria-label={t('player.fullscreen')}
+                onClick={video.toggleFullscreen}
+                aria-label={t(video.fullscreen ? 'player.exitFullscreen' : 'player.fullscreen')}
               >
-                <Icon name="expand" size={18} />
+                <Icon name={video.fullscreen ? 'collapse' : 'expand'} size={18} />
               </button>
               {nextId ? (
                 <button

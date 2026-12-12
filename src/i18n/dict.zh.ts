@@ -159,6 +159,7 @@ export const zh: Record<TranslationKey, string> = {
   'player.openExternal': '用外部播放器打开',
   'player.resumeAt': '从 {time} 继续',
   'player.fullscreen': '全屏',
+  'player.exitFullscreen': '退出全屏',
   'player.speed': '{rate} 倍速',
   'player.saveFailed': '更改未能保存，刷新后以服务器状态为准。',
   'player.like': '喜欢',

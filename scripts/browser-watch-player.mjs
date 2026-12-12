@@ -196,6 +196,71 @@ try {
   check('the frame ends with the picture', Math.abs(frame.bottom - video.bottom) <= 2, `frame ${frame.bottom}, video ${video.bottom}`)
   check('a portrait clip is letterboxed, not cropped', geometry.videoSize?.height > geometry.videoSize?.width, JSON.stringify(geometry.videoSize))
 
+  // Fullscreen is a toggle: the same button that enters has to leave, or the
+  // only way out is Esc. Headless Chrome will not honour the real Fullscreen
+  // API, so the two calls are stubbed and the click is still a trusted one; what
+  // this proves is the wiring — which call the button makes in which state.
+  const clickAt = async point => {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
+    // The controls fade back in on pointer movement; wait for the render before
+    // pressing, or the click lands on the video overlay underneath.
+    await sleep(350)
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', clickCount: 1 })
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', clickCount: 1 })
+  }
+  const controlAt = label => evaluate(`(() => {
+    const button = [...document.querySelectorAll('button')].find(node => node.getAttribute('aria-label') === ${JSON.stringify(label)})
+    if (!button) return null
+    const rect = button.getBoundingClientRect()
+    return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) }
+  })()`)
+  if (await evaluate('document.fullscreenEnabled')) {
+    const stubbed = await evaluate(`(() => {
+      window.__fsCalls = []
+      window.__fsState = null
+      Element.prototype.requestFullscreen = function () {
+        window.__fsCalls.push('enter')
+        return Promise.resolve()
+      }
+      document.exitFullscreen = () => {
+        window.__fsCalls.push('exit')
+        return Promise.resolve()
+      }
+      try {
+        Object.defineProperty(document, 'fullscreenElement', {
+          configurable: true,
+          get: () => window.__fsState,
+        })
+      } catch (error) {
+        return String(error)
+      }
+      return true
+    })()`)
+    if (stubbed === true) {
+      const enter = await controlAt('全屏')
+      if (enter) {
+        await clickAt(enter)
+        await sleep(400)
+        check('the button asks for fullscreen', (await evaluate('window.__fsCalls')).includes('enter'))
+        // The browser would raise this event when it actually goes fullscreen.
+        await evaluate(`(() => {
+          window.__fsState = document.body
+          document.dispatchEvent(new Event('fullscreenchange'))
+        })()`)
+        await sleep(300)
+        const exit = await controlAt('退出全屏')
+        check('the button becomes an exit control', exit != null)
+        if (exit) {
+          await clickAt(exit)
+          await sleep(400)
+          check('the same button asks to leave fullscreen', (await evaluate('window.__fsCalls')).includes('exit'))
+        }
+      }
+    } else {
+      console.log(`  fullscreen stub unavailable: ${stubbed}`)
+    }
+  }
+
   const shot = process.env.SHOT
   if (shot) {
     const { data } = await send('Page.captureScreenshot', { format: 'png' })
