@@ -214,8 +214,7 @@ try {
     const rect = button.getBoundingClientRect()
     return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) }
   })()`)
-  if (await evaluate('document.fullscreenEnabled')) {
-    const stubbed = await evaluate(`(() => {
+  if (await evaluate('document.fullscreenEnabled')) {    const stubbed = await evaluate(`(() => {
       window.__fsCalls = []
       window.__fsState = null
       Element.prototype.requestFullscreen = function () {
@@ -259,6 +258,26 @@ try {
     } else {
       console.log(`  fullscreen stub unavailable: ${stubbed}`)
     }
+  }
+
+  // A menu opened from the player is portalled to <body>, outside the player's
+  // data-theme="dark" scope; it still has to come out dark.
+  const rateButton = await controlAt('播放倍速')
+  if (rateButton) {
+    await clickAt(rateButton)
+    await sleep(500)
+    const menuBackground = await evaluate(`(() => {
+      const menu = document.querySelector('[role="menu"]')
+      return menu ? getComputedStyle(menu).backgroundColor : null
+    })()`)
+    const channels = String(menuBackground ?? '').match(/\d+/g)?.map(Number) ?? []
+    const luminance = channels.length >= 3
+      ? (0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]) / 255
+      : 1
+    check('the rate menu is dark like the player', luminance < 0.3, String(menuBackground))
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+    await sleep(300)
   }
 
   const shot = process.env.SHOT

@@ -104,6 +104,26 @@ export function WatchPage({ id }: { id: string }) {
   const t = useT()
   const { settings } = useSettings()
   const accent = settings.accent
+
+  // The player is a dark surface — its <main> carries data-theme="dark" — but a
+  // portalled menu or dialog renders on <body>, outside that scope. The rate
+  // menu came out light on the dark player for exactly that reason. Carry the
+  // theme up to the document while this screen is mounted, and put the app's own
+  // theme back when it unmounts.
+  useEffect(() => {
+    const root = document.documentElement
+    const theme = root.dataset.theme
+    const rootAccent = root.dataset.accent
+    root.dataset.theme = 'dark'
+    root.dataset.accent = accent
+    return () => {
+      if (theme) root.dataset.theme = theme
+      else delete root.dataset.theme
+      if (rootAccent) root.dataset.accent = rootAccent
+      else delete root.dataset.accent
+    }
+  }, [accent])
+
   const [prefs] = useState(() => loadPlayerPreferences())
   const [audio, setAudio] = useState<number | null>(null)
   const [resumeAt, setResumeAt] = useState<number | null>(null)
