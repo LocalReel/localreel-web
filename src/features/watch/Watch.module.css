@@ -424,7 +424,11 @@
   display: grid;
   gap: var(--space-2);
   max-width: 62rem;
-  padding: var(--space-5) var(--space-5) var(--space-10);
+  /* The picture ends where the controls end; without a real gap the title and
+     the buttons sat right under the seek bar, as if they belonged to the
+     player. The extra top space is what separates "watching" from "about this
+     video". */
+  padding: var(--space-10) var(--space-5) var(--space-10);
 }
 
 /* The title and the share/like/save trio share a baseline: the icons used to
