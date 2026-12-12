@@ -167,6 +167,46 @@ try {
   await sleep(1600)
   check('the old /admin path redirects to the overview', (await evaluate('location.pathname')) === '/admin/overview', await evaluate('location.pathname'))
 
+  // The account menu is portalled out of the rail. On Windows the rail's drag
+  // region is resolved per window, so a portalled menu without an explicit
+  // no-drag exception is drawn over a drag region and never receives a click.
+  await evaluate("document.documentElement.dataset.shell = 'desktop'")
+  const clickAt = async point => {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
+    await sleep(200)
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', clickCount: 1 })
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', clickCount: 1 })
+  }
+  const trigger = await evaluate(`(() => {
+    const button = [...document.querySelectorAll('button')].find(node => String(node.className).includes('accountButton'))
+    if (!button) return null
+    const rect = button.getBoundingClientRect()
+    return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) }
+  })()`)
+  if (trigger) {
+    await clickAt(trigger)
+    await sleep(700)
+    const menu = await evaluate(`(() => {
+      const content = document.querySelector('[role="menu"]')
+      if (!content) return null
+      const items = [...content.querySelectorAll('[role="menuitem"]')]
+      const second = items[1]?.getBoundingClientRect()
+      return {
+        count: items.length,
+        dragExempt: content.matches('[data-shell="desktop"] [role="menu"]'),
+        second: second ? { x: Math.round(second.left + second.width / 2), y: Math.round(second.top + second.height / 2) } : null,
+      }
+    })()`)
+    check('the account menu opens', menu != null)
+    check('the portalled menu is exempt from the window drag region', menu?.dragExempt === true)
+    check('it holds language, preferences and sign out', menu?.count === 3, JSON.stringify(menu?.count))
+    if (menu?.second) {
+      await clickAt(menu.second)
+      await sleep(700)
+      check('a menu item is clickable', (await evaluate('location.pathname')) === '/settings', await evaluate('location.pathname'))
+    }
+  }
+
   const shot = process.env.SHOT
   if (shot) {
     const { data } = await send('Page.captureScreenshot', { format: 'png' })

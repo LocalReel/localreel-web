@@ -491,19 +491,25 @@
  * there. The width is a variable rather than a number because it depends on the
  * platform and on the display scale; the shell sets it when it knows.
  */
-[data-shell='desktop'] .topbar,
-[data-shell='desktop'] .rail {
+[data-shell='desktop'] .topbar {
   -webkit-app-region: drag;
 }
 
 [data-shell='desktop'] .topbar a,
 [data-shell='desktop'] .topbar button,
 [data-shell='desktop'] .topbar input,
-[data-shell='desktop'] .topbar form,
-[data-shell='desktop'] .rail a,
-[data-shell='desktop'] .rail button,
-[data-shell='desktop'] .rail nav,
-[data-shell='desktop'] .railFoot {
+[data-shell='desktop'] .topbar form {
+  -webkit-app-region: no-drag;
+}
+
+/*
+ * The rail is deliberately not a drag surface. It was, and a menu opened from
+ * its foot drew over that drag region: Windows resolves drag regions per
+ * window, not per DOM stack, so the portalled menu never received a click. The
+ * top bar is the window's drag handle; a navigation column is not.
+ */
+[data-shell='desktop'] [data-radix-popper-content-wrapper],
+[data-shell='desktop'] [role='menu'] {
   -webkit-app-region: no-drag;
 }
 
