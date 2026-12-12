@@ -149,15 +149,15 @@
   right: 0;
   left: 0;
   z-index: 6;
-  /* Centred on the card's column, not on the window: a back button in the far
-     corner of a 1440px window points at nothing. */
-  width: var(--frame-w, min(100%, var(--reel-w)));
-  margin: 0 auto;
+  /* Anchored to the window, not to the card column: the back control belongs in
+     the far left corner and the mute in the far right one, the way the watch
+     page puts its controls, even when the card is a narrow column in a wide
+     window. */
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) var(--space-3);
+  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) var(--space-3);
   background: linear-gradient(rgb(from var(--media-stage) r g b / 0.6), transparent);
   pointer-events: none;
 }

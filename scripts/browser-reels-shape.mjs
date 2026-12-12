@@ -131,6 +131,29 @@ try {
     throw new Error(`landscape title is ${windowed.titleSize}px, telephone-sized`)
   }
 
+  // The back control and the mute sit in the window's corners, not on the
+  // card's column: in a wide window the card is a centred strip and a corner
+  // control that floats at its edge looks misplaced.
+  const header = await evaluate(`(() => {
+    const back = document.querySelector('a[href="/library"]')
+    const mute = [...document.querySelectorAll('button')].find(button => {
+      const label = button.getAttribute('aria-label')
+      return label === 'Mute' || label === 'Unmute'
+    })
+    const corner = node => {
+      if (!node) return null
+      const rect = node.getBoundingClientRect()
+      return { left: Math.round(rect.left), right: Math.round(rect.right), top: Math.round(rect.top) }
+    }
+    return { back: corner(back), mute: corner(mute), viewport: innerWidth }
+  })()`)
+  if (!header.back || header.back.left > 24) {
+    throw new Error(`the back control is not at the window's left edge: ${JSON.stringify(header.back)}`)
+  }
+  if (!header.mute || header.mute.right < header.viewport - 24) {
+    throw new Error(`the mute control is not at the window's right edge: ${JSON.stringify(header.mute)}`)
+  }
+
   // The portrait gutters are the clip's blurred poster, not black.
   const backdrop = await evaluate(`(() => {
     const element = [...document.querySelectorAll('section div')].find(node =>
