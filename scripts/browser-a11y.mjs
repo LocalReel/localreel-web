@@ -211,7 +211,7 @@ try {
 
   // Every destination must be reachable by keyboard from the shell.
   const reachable = await evaluate(`(() => {
-    const wanted = ['/', '/library', '/reels', '/settings']
+    const wanted = ['/', '/library', '/reels']
     const links = [...document.querySelectorAll('a[href]')]
     const missing = wanted.filter(href => !links.some(node => node.getAttribute('href') === href))
     const focusable = [...document.querySelectorAll('a[href], button:not([disabled]), input, select, textarea')]
@@ -224,6 +224,39 @@ try {
   })()`)
   check('every destination is a real link', reachable.missing.length === 0, JSON.stringify(reachable))
   check('no focusable control is nameless', reachable.unlabelled === 0, JSON.stringify(reachable))
+
+  // Preferences and the language switch live in the account menu now, one click
+  // deeper than the old top-bar icons. They still have to be reachable.
+  const account = await evaluate(`(() => {
+    const button = [...document.querySelectorAll('button')].find(node => String(node.className).includes('accountButton'))
+    if (!button) return null
+    const rect = button.getBoundingClientRect()
+    return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) }
+  })()`)
+  if (account) {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: account.x, y: account.y })
+    await sleep(200)
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: account.x, y: account.y, button: 'left', clickCount: 1 })
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: account.x, y: account.y, button: 'left', clickCount: 1 })
+    await sleep(500)
+    const menu = await evaluate(`(() => {
+      const content = document.querySelector('[role="menu"]')
+      if (!content) return { open: false, items: [] }
+      return {
+        open: true,
+        items: [...content.querySelectorAll('[role="menuitem"]')].map(node => (node.textContent ?? '').trim()),
+      }
+    })()`)
+    check(
+      'the account menu holds preferences and the language switch',
+      menu.open && menu.items.includes('Settings') && menu.items.includes('Sign out') && menu.items.length === 3,
+      JSON.stringify(menu),
+    )
+    await key('Escape', 'Escape', 6)
+    await sleep(200)
+  } else {
+    check('the account menu has a trigger', false, 'no account button in the shell')
+  }
 
   // Tab all the way through and make sure focus never gets stuck.
   const trail = []

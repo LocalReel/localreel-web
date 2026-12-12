@@ -43,7 +43,6 @@ export const en = {
   'nav.account': 'Account',
   'nav.settings': 'Settings',
   'nav.signOut': 'Sign out',
-  'nav.language': 'Language',
   'nav.skip': 'Skip to content',
   'nav.primary': 'Primary',
   'nav.section': 'Section',

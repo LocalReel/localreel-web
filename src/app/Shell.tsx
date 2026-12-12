@@ -109,7 +109,6 @@ function Sidebar({ match }: { match: RouteMatch }) {
 
 function Topbar({ match }: { match: RouteMatch }) {
   const t = useT()
-  const { settings, update } = useSettings()
   const [query, setQuery] = useState('')
   const showSearch = match.name !== 'library'
 
@@ -141,24 +140,9 @@ function Topbar({ match }: { match: RouteMatch }) {
           </form>
         ) : null}
 
+        {/* Preferences and the language switch live in the account menu, one
+            click from the avatar, instead of as two more icons in the bar. */}
         <div className={styles.topActions}>
-          <Link
-            to="/settings"
-            className={styles.iconButton}
-            aria-label={t('nav.settings')}
-            title={t('nav.settings')}
-          >
-            <Icon name="settings" size={18} />
-          </Link>
-          <button
-            type="button"
-            className={`${styles.iconButton} ${styles.languageButton}`}
-            onClick={() => update({ lang: settings.lang === 'zh' ? 'en' : 'zh' })}
-            aria-label={t('nav.language')}
-            title={settings.lang === 'zh' ? 'English' : '中文'}
-          >
-            <Icon name="globe" size={18} />
-          </button>
           <div className={styles.mobileAccount}>
             <AccountMenu compact />
           </div>

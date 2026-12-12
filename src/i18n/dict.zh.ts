@@ -40,7 +40,6 @@ export const zh: Record<TranslationKey, string> = {
   'nav.account': '账户',
   'nav.settings': '设置',
   'nav.signOut': '退出登录',
-  'nav.language': '语言',
   'nav.skip': '跳到主要内容',
   'nav.primary': '主导航',
   'nav.section': '子导航',

@@ -433,12 +433,6 @@
     display: block;
   }
 
-  /* The language switch moved into Settings; the gear needs the slot on a
-     narrow bar. */
-  .languageButton {
-    display: none;
-  }
-
   .bottomNav {
     position: fixed;
     right: 0;
