@@ -2,6 +2,30 @@ import type { TranslationKey } from './dict.en'
 
 /** Simplified Chinese. Typed against the English key set, so parity is a type error first. */
 export const zh: Record<TranslationKey, string> = {
+  // --- Android experience packages ---------------------------------------
+  'console.experiences.capabilities': '能力',
+  'console.experiences.checking': '正在校验体验包…',
+  'console.experiences.choose': '选择 .lrexp 包',
+  'console.experiences.digest': 'SHA-256',
+  'console.experiences.emptyBody': '在上方上传一个包；它会出现在每个已登录账号的扩展中心里。',
+  'console.experiences.emptyTitle': '还没有上架任何包',
+  'console.experiences.explain': '体验包是一个声明式 zip：页面、标签、手势与策略。它不含代码，也不含 WebView。手机在扩展中心看到它，由使用者自己决定是否安装。',
+  'console.experiences.failed': '体验包被拒绝。',
+  'console.experiences.loading': '正在加载体验包…',
+  'console.experiences.permissions': '权限',
+  'console.experiences.publish': '上架到服务器',
+  'console.experiences.published': '已上架',
+  'console.experiences.publishedList': '已上架的包',
+  'console.experiences.remove': '删除',
+  'console.experiences.replace': '用不同的字节替换同版本',
+  'console.experiences.revision': '目录版本 {revision}',
+  'console.experiences.statusPublished': '已上架',
+  'console.experiences.statusWithdrawn': '已撤回',
+  'console.experiences.title': 'Android 体验包',
+  'console.experiences.uploadNote': '上传不会在任何手机上安装。',
+  'console.experiences.uploadTitle': '把体验包上架到服务器',
+  'console.experiences.withdraw': '撤回',
+
   // --- shared ------------------------------------------------------------
   'common.cancel': '取消',
   'common.save': '保存',

@@ -5,6 +5,30 @@
  * fails the type check before it reaches a test or a screenshot.
  */
 export const en = {
+  // --- Android experience packages ---------------------------------------
+  'console.experiences.capabilities': 'Capabilities',
+  'console.experiences.checking': 'Checking the package…',
+  'console.experiences.choose': 'Choose a .lrexp package',
+  'console.experiences.digest': 'SHA-256',
+  'console.experiences.emptyBody': 'Upload a package above; it will appear in the extension centre of every signed-in account.',
+  'console.experiences.emptyTitle': 'Nothing published yet',
+  'console.experiences.explain': 'An experience package is a declarative zip: pages, tabs, gestures and policies. It contains no code and no WebView. Phones see it in their extension centre and decide for themselves whether to install it.',
+  'console.experiences.failed': 'The package was refused.',
+  'console.experiences.loading': 'Loading packages…',
+  'console.experiences.permissions': 'Permissions',
+  'console.experiences.publish': 'Publish to the server',
+  'console.experiences.published': 'Published',
+  'console.experiences.publishedList': 'Published packages',
+  'console.experiences.remove': 'Delete',
+  'console.experiences.replace': 'Replace an existing version with different bytes',
+  'console.experiences.revision': 'Catalog revision {revision}',
+  'console.experiences.statusPublished': 'published',
+  'console.experiences.statusWithdrawn': 'withdrawn',
+  'console.experiences.title': 'Android experiences',
+  'console.experiences.uploadNote': 'Uploading does not install it on any phone.',
+  'console.experiences.uploadTitle': 'Put a package on the server',
+  'console.experiences.withdraw': 'Withdraw',
+
   // --- shared ------------------------------------------------------------
   'common.cancel': 'Cancel',
   'common.save': 'Save',

@@ -989,3 +989,83 @@ export async function setAutostart(enabled: boolean): Promise<AutostartState> {
     body: JSON.stringify({ enabled }),
   })
 }
+
+/** One published Android experience package, as the console sees it. */
+export interface ExperienceEntry {
+  id: string
+  version: string
+  kind: 'experience' | 'bundle'
+  digest: string
+  bytes: number
+  name: { en: string; zh?: string }
+  description?: { en: string; zh?: string } | null
+  publisher?: string | null
+  license?: string | null
+  capabilities: string[]
+  permissions: string[]
+  requires: Array<{ id: string; range: string }>
+  conflicts: string[]
+  platforms: string[]
+  host: { min: string; max: string }
+  status: 'published' | 'withdrawn'
+  published_at: number
+  published_by?: string
+}
+
+export interface ExperienceInspection {
+  id: string
+  version: string
+  kind: 'experience' | 'bundle'
+  digest: string
+  manifest: {
+    name?: { en: string; zh?: string }
+    description?: { en: string; zh?: string }
+    capabilities?: string[]
+    permissions?: string[]
+    requires?: Array<{ id: string; range: string }>
+    host?: { min: string; max: string }
+  }
+  document: { pages?: Record<string, unknown>; tabs?: unknown[]; profile?: unknown[] }
+}
+
+export function fetchExperienceCatalog(): Promise<{
+  server_id: string
+  revision: number
+  entries: ExperienceEntry[]
+}> {
+  return request('/api/v1/admin/extensions')
+}
+
+export function inspectExperiencePackage(file: File): Promise<ExperienceInspection> {
+  return request('/api/v1/admin/extensions/inspect', { method: 'POST', body: file })
+}
+
+export function publishExperiencePackage(
+  file: File,
+  replace = false,
+): Promise<{ entry: ExperienceEntry }> {
+  return request(`/api/v1/admin/extensions/publish?replace=${replace}`, {
+    method: 'POST',
+    body: file,
+  })
+}
+
+export function withdrawExperiencePackage(
+  id: string,
+  version: string,
+): Promise<{ entry: ExperienceEntry }> {
+  return request(
+    `/api/v1/admin/extensions/${encodeURIComponent(id)}/${encodeURIComponent(version)}/withdraw`,
+    { method: 'POST' },
+  )
+}
+
+export function removeExperiencePackage(
+  id: string,
+  version: string,
+): Promise<{ removed: { id: string; version: string } }> {
+  return request(
+    `/api/v1/admin/extensions/${encodeURIComponent(id)}/${encodeURIComponent(version)}`,
+    { method: 'DELETE' },
+  )
+}

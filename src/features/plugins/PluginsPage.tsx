@@ -30,6 +30,7 @@ import { Panel } from '../../ui/Panel'
 import { LoadingRow } from '../../ui/Spinner'
 import { Notice, buttonClass, pluginStateLabel, pluginStateTone, useAction } from '../admin/shared'
 import styles from '../admin/Admin.module.css'
+import { ExperienceSection } from './ExperienceSection'
 import { InstallPluginDialog } from './InstallPluginDialog'
 
 /**
@@ -424,6 +425,7 @@ export function PluginsPage() {
         </Panel>
 
         <CollectionsPanel />
+        <ExperienceSection />
       </div>
 
       <InstallPluginDialog
