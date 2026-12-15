@@ -27,7 +27,7 @@ test('only queued and running scan_source jobs appear in the strip', () => {
   const jobs = [
     job({ id: 'queued', status: 'queued' }),
     job({ id: 'running', status: 'running' }),
-    job({ id: 'done', status: 'done' }),
+    job({ id: 'done', status: 'succeeded' }),
     job({ id: 'failed', status: 'failed' }),
     job({ id: 'probe', kind: 'probe', status: 'running' }),
   ]
