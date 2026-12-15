@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { fetchLibraryFolders, fetchMedia } from '../../data/client'
+import { fetchLibraryFolders, fetchMedia, thumbnailUrl } from '../../data/client'
 import { useDebounced, useQuery } from '../../data/hooks'
 import type { Media, MediaFilter } from '../../data/types'
 import { useT } from '../../i18n'
 import { Link, useQueryParam } from '../../app/router'
+import { routeHref } from '../../app/match'
+import { formatDuration } from '../../lib/format'
+import { mediaHeading } from '../../lib/text'
 import { Button } from '../../ui/Button'
 import { Empty } from '../../ui/Empty'
 import { Icon } from '../../ui/Icons'
@@ -15,6 +18,27 @@ import { CardGrid, MediaCard } from './Cards'
 import { useProgressIndex } from './useProgress'
 
 const PAGE_SIZE = 60
+const VIEW_KEY = 'localreel.library-view'
+const ZOOM_KEY = 'localreel.library-zoom'
+const CARD_MIN_REM = [7.5, 9, 11.5] as const
+type LibraryView = 'grid' | 'list'
+
+function loadView(): LibraryView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'
+  } catch {
+    return 'grid'
+  }
+}
+
+function loadZoom(): number {
+  try {
+    const raw = Number(localStorage.getItem(ZOOM_KEY))
+    return raw === 0 || raw === 1 || raw === 2 ? raw : 1
+  } catch {
+    return 1
+  }
+}
 
 // Chip ids carry a prefix so a folder really named "all" or "root" cannot be
 // mistaken for the two built-in choices.
@@ -44,6 +68,41 @@ export function LibraryPage() {
   const [filterParam, setFilterParam] = useQueryParam('filter')
   const [archivedParam, setArchivedParam] = useQueryParam('archived')
   const [folderParam, setFolderParam] = useQueryParam('folder')
+  const [sortParam, setSortParam] = useQueryParam('sort')
+  const [view, setView] = useState<LibraryView>(loadView)
+  const [zoom, setZoom] = useState<number>(loadZoom)
+
+  useEffect(() => {
+    if (view !== 'grid' || !('localreelDesktop' in window)) return
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey || !event.deltaY || document.querySelector('[aria-modal="true"]')) return
+      event.preventDefault()
+      setZoom(current => Math.max(0, Math.min(2, current - Math.sign(event.deltaY))))
+    }
+    window.addEventListener('wheel', onWheel, { passive: false })
+    return () => window.removeEventListener('wheel', onWheel)
+  }, [view])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ZOOM_KEY, String(zoom))
+    } catch {
+      // Storage may be unavailable.
+    }
+  }, [zoom])
+
+  const chooseView = (next: LibraryView) => {
+    setView(next)
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      // A storage-denied browser still gets the in-memory view switch.
+    }
+  }
+
+  const chooseZoom = (next: number) => {
+    setZoom(next)
+  }
 
   // The library counted in one unit — clips and their running time — from the
   // same endpoint that lists the folders, so the number and the chips cannot
@@ -110,7 +169,7 @@ export function LibraryPage() {
     setQuery(next || null)
   }, [debounced, query, setQuery])
 
-  const key = `media:list:${query ?? ''}:${filter}:${includeArchived ? '1' : '0'}:${JSON.stringify(folder)}`
+  const key = `media:list:${query ?? ''}:${filter}:${includeArchived ? '1' : '0'}:${JSON.stringify(folder)}:${sortParam ?? ''}`
   const first = useQuery<{ items: Media[]; total: number; next_cursor: number | null }>(
     key,
     () =>
@@ -121,6 +180,7 @@ export function LibraryPage() {
         offset: 0,
         include_archived: includeArchived,
         folder: folder ?? undefined,
+        sort: sortParam ?? undefined,
       }),
     { staleTime: 20_000 },
   )
@@ -177,6 +237,7 @@ export function LibraryPage() {
         offset: fetched,
         include_archived: includeArchived,
         folder: folder ?? undefined,
+        sort: sortParam ?? undefined,
       })
       if (generation.current !== ticket) return
       setFetched(current => current + next.items.length)
@@ -251,6 +312,74 @@ export function LibraryPage() {
           <Icon name="folder" size={15} />
           {t('library.filter.archived')}
         </button>
+
+        <div
+          className="inline-grid min-h-[2.375rem] grid-flow-col gap-0.5 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-[3px]"
+          role="group"
+          aria-label={t('library.view')}
+        >
+          <button
+            type="button"
+            title={t('library.view.grid')}
+            aria-label={t('library.view.grid')}
+            aria-pressed={view === 'grid'}
+            className="grid size-8 place-items-center rounded-[var(--radius-xs)] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] aria-pressed:bg-[color:var(--accent-soft)] aria-pressed:text-[color:var(--accent)]"
+            onClick={() => chooseView('grid')}
+          >
+            <Icon name="library" size={15} />
+          </button>
+          <button
+            type="button"
+            title={t('library.view.list')}
+            aria-label={t('library.view.list')}
+            aria-pressed={view === 'list'}
+            className="grid size-8 place-items-center rounded-[var(--radius-xs)] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] aria-pressed:bg-[color:var(--accent-soft)] aria-pressed:text-[color:var(--accent)]"
+            onClick={() => chooseView('list')}
+          >
+            <Icon name="list" size={15} />
+          </button>
+        </div>
+
+        <div
+          className="inline-grid min-h-[2.375rem] grid-flow-col gap-0.5 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] p-[3px]"
+          role="group"
+          aria-label={t('library.zoom')}
+        >
+          <button
+            type="button"
+            title={t('library.zoom.out')}
+            aria-label={t('library.zoom.out')}
+            disabled={zoom === 0}
+            className="grid size-8 place-items-center rounded-[var(--radius-xs)] text-base text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] disabled:opacity-40"
+            onClick={() => chooseZoom(Math.max(0, zoom - 1))}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            title={t('library.zoom.in')}
+            aria-label={t('library.zoom.in')}
+            disabled={zoom === 2}
+            className="grid size-8 place-items-center rounded-[var(--radius-xs)] text-base text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] disabled:opacity-40"
+            onClick={() => chooseZoom(Math.min(2, zoom + 1))}
+          >
+            +
+          </button>
+        </div>
+
+        <select
+          value={sortParam ?? ''}
+          aria-label={t('library.sort')}
+          title={t('library.sort')}
+          className="min-h-[2.375rem] rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] px-2 text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)] outline-none focus-visible:border-[color:var(--accent-quiet)]"
+          onChange={event => setSortParam(event.target.value || null)}
+        >
+          <option value="">{t('library.sort.recent')}</option>
+          <option value="title:asc">{t('library.sort.titleAsc')}</option>
+          <option value="title:desc">{t('library.sort.titleDesc')}</option>
+          <option value="duration:desc">{t('library.sort.durationDesc')}</option>
+          <option value="duration:asc">{t('library.sort.durationAsc')}</option>
+        </select>
       </div>
 
       {hasFolders ? (
@@ -321,12 +450,57 @@ export function LibraryPage() {
         />
       ) : null}
 
-      {items.length > 0 ? (
-        <CardGrid>
+      {items.length > 0 && view === 'grid' ? (
+        <CardGrid
+          style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${CARD_MIN_REM[zoom] ?? 9}rem, 1fr))` }}
+        >
           {items.map(media => (
             <MediaCard key={media.id} media={media} progress={progress.get(media.id)} />
           ))}
         </CardGrid>
+      ) : null}
+
+      {items.length > 0 && view === 'list' ? (
+        <ul
+          className="overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)]"
+          aria-label={t('library.title')}
+        >
+          {items.map(media => {
+            const poster = thumbnailUrl(media)
+            return (
+              <li key={media.id} className="border-t border-[color:var(--line)] first:border-t-0">
+                <Link
+                  to={routeHref('watch', { id: media.id })}
+                  className="flex items-center gap-3 px-3 py-2 hover:bg-[color:var(--bg-hover)]"
+                >
+                  <span className="grid h-12 w-20 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-xs)] bg-[color:var(--bg)] text-[color:var(--fg-faint)]">
+                    {poster ? (
+                      <img src={poster} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <Icon name="film" size={18} />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-[color:var(--fg)]">
+                      {mediaHeading(media, t)}
+                    </span>
+                    <span className="block truncate text-xs text-[color:var(--fg-faint)]">
+                      {media.filename}
+                    </span>
+                  </span>
+                  {media.missing_at ? (
+                    <span className="text-xs text-[color:var(--danger)]">{t('library.missing')}</span>
+                  ) : null}
+                  {media.duration ? (
+                    <span className="font-[family-name:var(--font-mono)] text-xs text-[color:var(--fg-muted)]">
+                      {formatDuration(media.duration)}
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
       ) : null}
 
       {hasMore && items.length > 0 ? (

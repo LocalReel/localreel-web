@@ -84,13 +84,13 @@ export function openEventStream(handlers: EventStreamHandlers): () => void {
 function invalidatedByJobKind(kind: string): string[] {
   switch (kind) {
     case 'scan_source':
-      return ['media', 'series', 'feed', 'scans', 'jobs']
+      return ['media', 'library', 'series', 'feed', 'scans', 'jobs']
     case 'transcode':
     case 'hls_package':
     case 'cache_gc':
       return ['cache', 'jobs']
     case 'restore_backup':
-      return ['media', 'series', 'feed', 'scans', 'jobs', 'cache', 'admin']
+      return ['media', 'library', 'series', 'feed', 'scans', 'jobs', 'cache', 'admin']
     default:
       // probe / probe_media / thumbnail / preview_sprite / metadata_match and
       // any future per-item job: one row changed, plus its row in the job list.

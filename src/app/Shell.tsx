@@ -8,6 +8,7 @@ import { useAuth } from '../features/auth/context'
 import { useT } from '../i18n'
 import { Icon } from '../ui/Icons'
 import { Menu, MenuItem, MenuLabel } from '../ui/Menu'
+import { ScanActivityBanner } from '../features/jobs/ScanActivityBanner'
 import styles from './Shell.module.css'
 
 /** The chrome every non-immersive page shares. */
@@ -39,6 +40,56 @@ export function Shell({ match, children }: { match: RouteMatch; children: ReactN
     }
   }, [])
 
+  useEffect(() => {
+    const bridge = (
+      window as {
+        localreelDesktop?: {
+          toggleFullscreen?: () => Promise<boolean | null>
+          openWindow?: (target: string) => Promise<boolean>
+        }
+      }
+    ).localreelDesktop
+    const focusSearch = () => {
+      const input =
+        (document.getElementById('global-search') as HTMLInputElement | null) ??
+        (document.getElementById('library-search') as HTMLInputElement | null)
+      if (input) {
+        input.focus()
+        input.select()
+        return
+      }
+      navigate('/')
+      window.setTimeout(() => {
+        const next = document.getElementById('global-search') as HTMLInputElement | null
+        next?.focus()
+      }, 30)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        focusSearch()
+        return
+      }
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        event.shiftKey &&
+        event.key.toLowerCase() === 'n' &&
+        bridge?.openWindow
+      ) {
+        event.preventDefault()
+        void bridge.openWindow('/')
+        return
+      }
+      if (event.key === 'F11' && bridge?.toggleFullscreen) {
+        event.preventDefault()
+        void bridge.toggleFullscreen()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   return (
     <div className={styles.app}>
       <a className="skip-link" href="#main">
@@ -48,6 +99,7 @@ export function Shell({ match, children }: { match: RouteMatch; children: ReactN
       <div className={styles.main}>
         <Topbar match={match} />
         <main id="main" className={styles.content} tabIndex={-1}>
+          <ScanActivityBanner />
           {children}
         </main>
       </div>
@@ -111,6 +163,8 @@ function Topbar({ match }: { match: RouteMatch }) {
   const t = useT()
   const [query, setQuery] = useState('')
   const showSearch = match.name !== 'library'
+  const openWindow = (window as { localreelDesktop?: { openWindow?: (target: string) => Promise<boolean> } })
+    .localreelDesktop?.openWindow
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -143,6 +197,17 @@ function Topbar({ match }: { match: RouteMatch }) {
         {/* Preferences and the language switch live in the account menu, one
             click from the avatar, instead of as two more icons in the bar. */}
         <div className={styles.topActions}>
+          {openWindow ? (
+            <button
+              type="button"
+              aria-label={t('common.newWindow')}
+              title={t('common.newWindow')}
+              className="grid size-9 place-items-center rounded-[var(--radius-sm)] text-[color:var(--fg-muted)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--fg)]"
+              onClick={() => void openWindow('/')}
+            >
+              <Icon name="layers" size={18} />
+            </button>
+          ) : null}
           <div className={styles.mobileAccount}>
             <AccountMenu compact />
           </div>
@@ -205,9 +270,13 @@ function ConsolePanel({ match }: { match: RouteMatch }) {
 
 function AccountMenu({ compact = false }: { compact?: boolean }) {
   const t = useT()
-  const { user, signOut } = useAuth()
+  const { user, signOut, requireSignIn } = useAuth()
   const { settings, update } = useSettings()
-  const initial = user.username.slice(0, 1)
+  const displayName = requireSignIn ? user.username : t('auth.localComputer')
+  const displayRole = requireSignIn
+    ? t(user.role === 'admin' ? 'auth.role.admin' : 'auth.role.user')
+    : t('auth.localOnly')
+  const initial = displayName.slice(0, 1)
 
   return (
     <Menu
@@ -220,17 +289,19 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
           <>
             <span className={styles.avatar} aria-hidden="true">{initial}</span>
             <span className={styles.accountText}>
-              <span className={styles.accountName}>{user.username}</span>
-              <span className={styles.accountRole}>
-                {t(user.role === 'admin' ? 'auth.role.admin' : 'auth.role.user')}
-              </span>
+              <span className={styles.accountName}>{displayName}</span>
+              <span className={styles.accountRole}>{displayRole}</span>
             </span>
           </>
         )
       }
       className={compact ? styles.iconButton : styles.accountButton}
     >
-      <MenuLabel>{t('auth.signedInAs', { name: user.username })}</MenuLabel>
+      <MenuLabel>
+        {requireSignIn
+          ? t('auth.signedInAs', { name: user.username })
+          : t('auth.localNote')}
+      </MenuLabel>
       <MenuItem
         icon="globe"
         onClick={() => update({ lang: settings.lang === 'zh' ? 'en' : 'zh' })}
@@ -240,9 +311,11 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
       <MenuItem icon="settings" onClick={() => navigate('/settings')}>
         {t('nav.settings')}
       </MenuItem>
-      <MenuItem icon="signout" onClick={() => void signOut()}>
-        {t('nav.signOut')}
-      </MenuItem>
+      {requireSignIn ? (
+        <MenuItem icon="signout" onClick={() => void signOut()}>
+          {t('nav.signOut')}
+        </MenuItem>
+      ) : null}
     </Menu>
   )
 }

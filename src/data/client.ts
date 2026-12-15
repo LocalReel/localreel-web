@@ -61,6 +61,8 @@ export interface MediaPageQuery {
   offset?: number
   source_id?: number
   include_archived?: boolean
+  /** Backend sort key, for example `title:asc` or `duration:desc`. */
+  sort?: string
   /** The folder below a source root; `''` is the files in the root itself. */
   folder?: string
 }
@@ -281,6 +283,7 @@ export function fetchMedia(params: MediaPageQuery = {}): Promise<MediaPage> {
     offset: params.offset,
     source_id: params.source_id,
     include_archived: params.include_archived,
+    sort: params.sort,
   })
   // An empty folder is meaningful — the files sitting directly in a source
   // root — and the query helper drops empty values, so it is appended by hand.

@@ -7,6 +7,8 @@ export type SessionUser = User
 export interface AuthValue {
   user: User
   signOut: () => Promise<void>
+  /** False when this server treats loopback requests as the local owner. */
+  requireSignIn: boolean
 }
 
 export const AuthContext = createContext<AuthValue | null>(null)

@@ -104,6 +104,11 @@ export function WatchPage({ id }: { id: string }) {
   const t = useT()
   const { settings } = useSettings()
   const accent = settings.accent
+  const openWindow = (
+    window as {
+      localreelDesktop?: { openWindow?: (target: string) => Promise<boolean> }
+    }
+  ).localreelDesktop?.openWindow
 
   // The player is a dark surface — its <main> carries data-theme="dark" — but a
   // portalled menu or dialog renders on <body>, outside that scope. The rate
@@ -396,6 +401,22 @@ export function WatchPage({ id }: { id: string }) {
         {/* Narrow windows float these over the picture; a wide one puts them in
             the side column, where they line up with the title. */}
         <div className={styles.topActions}>
+          {openWindow ? (
+            <button
+              type="button"
+              className={styles.railToggle}
+              aria-label={t('player.openWindow')}
+              title={t('player.openWindow')}
+              onClick={async () => {
+                const player = document.querySelector('main video')
+                if (await openWindow(`${window.location.pathname}${window.location.search}`)) {
+                  if (player instanceof HTMLVideoElement) player.pause()
+                }
+              }}
+            >
+              <Icon name="external" size={18} />
+            </button>
+          ) : null}
           <button
             type="button"
             className={styles.railToggle}

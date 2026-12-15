@@ -14,6 +14,8 @@ import { Button } from '../../ui/Button'
 import { Icon, type IconName } from '../../ui/Icons'
 import { PageHeader } from '../../ui/PageHeader'
 import { Toggle } from '../../ui/Toggle'
+import { DesktopUpdateSection } from './DesktopUpdateSection'
+import { DesktopStorageSection } from './DesktopStorageSection'
 
 /**
  * The device settings page.
@@ -105,9 +107,13 @@ function SwitchRow({
 export function PreferencesPage() {
   const t = useT()
   const { settings, update, reset } = useSettings()
-  const { user, signOut } = useAuth()
+  const { user, signOut, requireSignIn } = useAuth()
   const [prefs, setPrefs] = useState<PlayerPreferences>(() => loadPlayerPreferences())
   const admin = user.role === 'admin'
+  const displayName = requireSignIn ? user.username : t('auth.localComputer')
+  const displayRole = requireSignIn
+    ? t(user.role === 'admin' ? 'auth.role.admin' : 'auth.role.user')
+    : t('auth.localOnly')
 
   const patch = (next: Partial<PlayerPreferences>) => {
     savePlayerPreferences(next)
@@ -314,12 +320,12 @@ export function PreferencesPage() {
         <div className="overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)]">
           <div className="flex items-center gap-3 p-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-md leading-[var(--leading-normal)] text-[color:var(--accent)] font-semibold uppercase" aria-hidden="true">
-              {user.username.slice(0, 1)}
+              {displayName.slice(0, 1)}
             </span>
             <div className="min-w-0 flex-1 basis-24">
-              <p className="text-base leading-[var(--leading-snug)] font-semibold">{user.username}</p>
+              <p className="text-base leading-[var(--leading-snug)] font-semibold">{displayName}</p>
               <p className="mt-0.5 text-xs leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">
-                {t(user.role === 'admin' ? 'auth.role.admin' : 'auth.role.user')}
+                {displayRole}
               </p>
             </div>
           </div>
@@ -334,13 +340,23 @@ export function PreferencesPage() {
               <Icon name="chevron-right" size={16} className="ml-auto text-[color:var(--fg-faint)]" />
             </button>
           ) : null}
-          <div className="flex border-t border-[color:var(--line)] px-4 pt-3 pb-4">
-            <Button variant="secondary" icon="signout" block onClick={() => void signOut()}>
-              {t('nav.signOut')}
-            </Button>
-          </div>
+          {requireSignIn ? (
+            <div className="flex border-t border-[color:var(--line)] px-4 pt-3 pb-4">
+              <Button variant="secondary" icon="signout" block onClick={() => void signOut()}>
+                {t('nav.signOut')}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </section>
+
+      <div className="mt-6">
+        <DesktopUpdateSection />
+      </div>
+
+      <div className="mt-6">
+        <DesktopStorageSection />
+      </div>
 
       <section className="mt-6" aria-labelledby="preferences-about">
         <h2 id="preferences-about" className="m-0 mb-2 ml-1 text-xs leading-[var(--leading-tight)] font-medium tracking-[var(--tracking-kicker)] text-[color:var(--accent)] uppercase">

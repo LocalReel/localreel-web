@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { Link } from '../app/router'
 
@@ -17,9 +17,12 @@ import { Link } from '../app/router'
  * tokens exist for.
  */
 
-export function CardGrid({ children }: { children: ReactNode }) {
+export function CardGrid({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-3 gap-y-4 max-md:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-md:gap-x-2 max-md:gap-y-3 max-sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">
+    <div
+      style={style}
+      className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-3 gap-y-4 max-md:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-md:gap-x-2 max-md:gap-y-3 max-sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]"
+    >
       {children}
     </div>
   )

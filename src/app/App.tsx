@@ -3,6 +3,8 @@ import { AdminPage } from '../features/admin/AdminPage'
 import { PluginDetailPage } from '../features/plugins/PluginDetailPage'
 import { PluginsPage } from '../features/plugins/PluginsPage'
 import { HomePage } from '../features/home/HomePage'
+import { DirectPlaybackHost } from '../features/direct/DirectPlaybackHost'
+import { LocalBrowseHost } from '../features/browse/LocalBrowseHost'
 import { LibraryPage } from '../features/library/LibraryPage'
 import { NotFound } from '../features/notfound/NotFound'
 import { PreferencesPage } from '../features/preferences/PreferencesPage'
@@ -47,13 +49,20 @@ export default function App() {
     if (route.name === 'admin.redirect') navigate('/admin/overview', { replace: true })
   }, [route.name])
 
-  if (route.name === 'watch') return <WatchPage key={route.params.id} id={route.params.id} />
-  if (route.name === 'reels') return <ReelsPage />
-
   return (
-    <Shell match={route}>
-      {render(route.name, route.params)}
-    </Shell>
+    <>
+      {route.name === 'watch' ? (
+        <WatchPage key={route.params.id} id={route.params.id} />
+      ) : route.name === 'reels' ? (
+        <ReelsPage />
+      ) : (
+        <Shell match={route}>
+          {render(route.name, route.params)}
+        </Shell>
+      )}
+      <LocalBrowseHost />
+      <DirectPlaybackHost />
+    </>
   )
 }
 

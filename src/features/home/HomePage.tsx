@@ -1,6 +1,15 @@
+import { useCallback, useEffect, useState } from 'react'
+
 import { routeHref } from '../../app/match'
-import { Link } from '../../app/router'
-import { fetchFeed, fetchMedia, fetchSeries, thumbnailUrlOf } from '../../data/client'
+import { Link, navigate } from '../../app/router'
+import {
+  addSource,
+  fetchFeed,
+  fetchMedia,
+  fetchSeries,
+  scanSource,
+  thumbnailUrlOf,
+} from '../../data/client'
 import { useQuery } from '../../data/hooks'
 import type { FeedItem } from '../../data/types'
 import { useT } from '../../i18n'
@@ -13,6 +22,8 @@ import { PageHeader, SectionTitle } from '../../ui/PageHeader'
 import { CardBadge, CardMeta, PlayedBar, PosterFrame } from '../../components/cards'
 import { CardGrid, CardRail, MediaCard, SeriesCard } from '../library/Cards'
 import { useProgressIndex } from '../library/useProgress'
+import { pickLocalFile } from '../direct/DirectPlaybackHost'
+import { openLocalBrowser } from '../browse/LocalBrowseHost'
 
 /**
  * Landing surface: keep watching, then shows, then what is new.
@@ -23,6 +34,7 @@ import { useProgressIndex } from '../library/useProgress'
  */
 export function HomePage() {
   const t = useT()
+  const [desktopSkipped, setDesktopSkipped] = useState(false)
   const progress = useProgressIndex()
   const feed = useQuery('feed:200', () => fetchFeed(200), { staleTime: 30_000 })
   const series = useQuery('series', fetchSeries, { staleTime: 60_000 })
@@ -40,6 +52,39 @@ export function HomePage() {
     !failed && !feed.loading && !recent.loading && items.length === 0 && newest.length === 0
   // Nothing was ever loaded and the read failed: say so, with a way out.
   const broken = failed && items.length === 0 && newest.length === 0
+  const bridge = desktopBridge()
+  const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
+
+  const addFolder = useCallback(async () => {
+    if (!bridge || adding) return
+    setAdding(true)
+    setAddError(null)
+    try {
+      const picked = await bridge.pickFolder()
+      if (!picked) return
+      const source = await addSource(picked)
+      await scanSource(source.id)
+      navigate('/library')
+      window.location.reload()
+    } catch (cause) {
+      setAddError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setAdding(false)
+    }
+  }, [adding, bridge])
+
+  useEffect(() => {
+    if (!bridge || emptyLibrary || broken) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') {
+        event.preventDefault()
+        void addFolder()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [addFolder, bridge, broken, emptyLibrary])
 
   if (broken) {
     return (
@@ -70,6 +115,37 @@ export function HomePage() {
   }
 
   if (emptyLibrary) {
+    if (bridge && !desktopSkipped) {
+      return <DesktopFirstRun bridge={bridge} onSkip={() => setDesktopSkipped(true)} />
+    }
+    if (bridge) {
+      return (
+        <>
+          <PageHeader title={t('home.title')} note={t('home.empty.body')} />
+          <Empty
+            title={t('home.empty.title')}
+            body={t('home.empty.body')}
+            action={
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="primary"
+                  icon="folder"
+                  onClick={() => setDesktopSkipped(false)}
+                >
+                  {t('desktop.firstRun.choose')}
+                </Button>
+                <Button variant="secondary" icon="play" onClick={pickLocalFile}>
+                  {t('desktop.openLocalFile')}
+                </Button>
+                <Button variant="secondary" icon="folder" onClick={openLocalBrowser}>
+                  {t('desktop.browseLocal')}
+                </Button>
+              </div>
+            }
+          />
+        </>
+      )
+    }
     return (
       <>
         <PageHeader title={t('home.title')} note={t('home.empty.body')} />
@@ -94,13 +170,42 @@ export function HomePage() {
         title={t('home.title')}
         note={t('home.subtitle')}
         actions={
-          <Link to="/library">
-            <Button variant="secondary" iconAfter="chevron-right">
-              {t('library.title')}
-            </Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {bridge ? (
+              <Button variant="secondary" icon="folder" onClick={openLocalBrowser}>
+                {t('desktop.browseLocal')}
+              </Button>
+            ) : null}
+            {bridge ? (
+              <Button variant="secondary" icon="play" onClick={pickLocalFile}>
+                {t('desktop.openLocalFile')}
+              </Button>
+            ) : null}
+            {bridge ? (
+              <Button
+                variant="secondary"
+                icon="folder"
+                loading={adding}
+                disabled={adding}
+                onClick={() => void addFolder()}
+              >
+                {t('desktop.addFolder')}
+              </Button>
+            ) : null}
+            <Link to="/library">
+              <Button variant="secondary" iconAfter="chevron-right">
+                {t('library.title')}
+              </Button>
+            </Link>
+          </div>
         }
       />
+
+      {addError ? (
+        <p role="alert" className="mb-4 text-sm text-[color:var(--danger)]">
+          {addError}
+        </p>
+      ) : null}
 
       {continuing.length > 0 ? (
         <section aria-labelledby="continue-heading">
@@ -153,6 +258,119 @@ export function HomePage() {
           </Button>
         </Link>
       </section>
+    </div>
+  )
+}
+
+interface DesktopBridge {
+  pickFolder: () => Promise<string | null>
+  pickFiles: () => Promise<string[]>
+}
+
+/** Present only in the trusted local desktop window (see preload.js). */
+function desktopBridge(): DesktopBridge | null {
+  const bridge = (window as { localreelDesktop?: DesktopBridge }).localreelDesktop
+  return bridge && typeof bridge.pickFolder === 'function' ? bridge : null
+}
+
+/**
+ * O01 on the local desktop: choose a folder, add it as a source, start its
+ * first scan and go to the library. Nothing is scanned before the user picks.
+ */
+function DesktopFirstRun({
+  bridge,
+  onSkip,
+}: {
+  bridge: DesktopBridge
+  onSkip: () => void
+}) {
+  const t = useT()
+  const [busy, setBusy] = useState<'idle' | 'picking' | 'indexing'>('idle')
+  const [error, setError] = useState<string | null>(null)
+  const [folder, setFolder] = useState<string | null>(null)
+
+  async function chooseFolder() {
+    setError(null)
+    setBusy('picking')
+    try {
+      const picked = await bridge.pickFolder()
+      if (!picked) {
+        setBusy('idle')
+        return
+      }
+      setFolder(picked)
+      setBusy('indexing')
+      const source = await addSource(picked)
+      await scanSource(source.id)
+      setBusy('idle')
+      navigate('/library')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+      setBusy('idle')
+    }
+  }
+
+  return (
+    <div className="mx-auto grid max-w-[640px] justify-items-center gap-5 px-6 py-16 text-center">
+      <span className="grid size-16 place-items-center rounded-full bg-[color:var(--bg-raised)] text-[color:var(--accent)]">
+        <Icon name="folder" size={28} />
+      </span>
+      <h1 className="font-[family-name:var(--font-display)] text-[length:var(--text-2xl)] font-semibold text-[color:var(--fg)]">
+        {t('desktop.firstRun.title')}
+      </h1>
+      <p className="max-w-[46ch] text-base leading-[var(--leading-relaxed)] text-[color:var(--fg-muted)]">
+        {t('desktop.firstRun.body')}
+      </p>
+      {folder ? (
+        <p className="max-w-full break-all rounded-[var(--radius-sm)] bg-[color:var(--bg-raised)] px-3 py-2 text-sm text-[color:var(--fg-muted)]">
+          {folder}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="max-w-[46ch] text-sm text-[color:var(--danger)]">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Button
+          variant="primary"
+          size="lg"
+          icon="folder"
+          loading={busy !== 'idle'}
+          disabled={busy !== 'idle'}
+          onClick={() => void chooseFolder()}
+        >
+          {busy === 'idle'
+            ? t('desktop.firstRun.choose')
+            : busy === 'picking'
+              ? t('desktop.firstRun.picking')
+              : t('desktop.firstRun.indexing')}
+        </Button>
+        <Button variant="secondary" size="lg" disabled={busy !== 'idle'} onClick={onSkip}>
+          {t('desktop.firstRun.later')}
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          icon="play"
+          disabled={busy !== 'idle'}
+          onClick={pickLocalFile}
+        >
+          {t('desktop.openLocalFile')}
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          icon="folder"
+          disabled={busy !== 'idle'}
+          onClick={openLocalBrowser}
+        >
+          {t('desktop.browseLocal')}
+        </Button>
+      </div>
+      <p className="max-w-[46ch] text-sm text-[color:var(--fg-faint)]">
+        {t('desktop.firstRun.hint')}
+      </p>
     </div>
   )
 }

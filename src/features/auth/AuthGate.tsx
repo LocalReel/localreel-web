@@ -100,7 +100,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [refresh, requireSignIn])
 
   if (phase === 'ready' && user) {
-    return <AuthContext.Provider value={{ user, signOut }}>{children}</AuthContext.Provider>
+    return (
+      <AuthContext.Provider value={{ user, signOut, requireSignIn }}>
+        {children}
+      </AuthContext.Provider>
+    )
   }
 
   return (
