@@ -190,6 +190,7 @@ export async function startMockServer({
       if (url.pathname === '/api/v1/auth/status') {
         sendJson(response, 200, {
           setup_required: false,
+            require_sign_in: true,
           authenticated: true,
           user: { id: 1, username: 'owner', role: 'admin' },
           mode: 'server',

@@ -215,6 +215,10 @@ try {
     const links = [...document.querySelectorAll('a[href]')]
     const missing = wanted.filter(href => !links.some(node => node.getAttribute('href') === href))
     const focusable = [...document.querySelectorAll('a[href], button:not([disabled]), input, select, textarea')]
+      // File pickers are driven by named buttons. Only exclude the backing
+      // inputs when they are both non-tabbable and absent from the layout.
+      .filter(node => !(node.matches('input[type="file"][aria-hidden="true"]') &&
+        node.tabIndex < 0 && node.getClientRects().length === 0))
     const unlabelled = focusable.filter(node => {
       const name = (node.getAttribute('aria-label') ?? node.textContent ?? '').trim()
       const labelled = node.getAttribute('aria-labelledby')
