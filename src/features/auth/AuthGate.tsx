@@ -108,7 +108,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center p-6 [background:radial-gradient(120%_80%_at_50%_-10%,color-mix(in_oklab,var(--accent)_9%,transparent),transparent_60%),var(--bg)]">
+    <main data-surface="auth" className="grid min-h-dvh place-items-center p-6 [background:radial-gradient(120%_80%_at_50%_-10%,color-mix(in_oklab,var(--accent)_9%,transparent),transparent_60%),var(--bg)]">
       <div className="grid w-[min(26rem,100%)] gap-8">
         <div className="grid gap-1">
           <p className="text-xs tracking-[var(--tracking-kicker)] text-[color:var(--accent)] uppercase">{t('auth.kicker')}</p>

@@ -1,3 +1,4 @@
+import { useCopy } from '../../desktop/desktop'
 import { useEffect, useState } from 'react'
 
 import { fetchAdminHealth, fetchCacheStats, runCacheGc } from '../../data/client'
@@ -30,6 +31,7 @@ function pathsBridge(): PathsBridge | null {
  */
 export function DesktopStorageSection() {
   const t = useT()
+  const c = useCopy()
   const { user, requireSignIn } = useAuth()
   const bridge = pathsBridge()
   const canManage = user.role === 'admin' || !requireSignIn
@@ -50,7 +52,7 @@ export function DesktopStorageSection() {
   )
 
   useEffect(() => {
-    if (!bridge) return
+    if (!bridge || !canManage) return
     let alive = true
     bridge
       .appPaths?.()
@@ -61,7 +63,7 @@ export function DesktopStorageSection() {
     return () => {
       alive = false
     }
-  }, [bridge])
+  }, [bridge, canManage])
 
   if (!bridge || !canManage) return null
 
@@ -89,6 +91,12 @@ export function DesktopStorageSection() {
       aria-labelledby="desktop-storage-heading"
       className="overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)]"
     >
+      {stats && <div className="lr-storage">
+        <strong>{formatBytes(stats.total_bytes)}</strong> {c('缓存占用','of cached data')}
+        <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="1" fill={stats.total_bytes ? 'var(--lr-blue)' : 'var(--line)'}/><rect width={stats.total_bytes ? 100*stats.transcode_bytes/stats.total_bytes : 0} height="1" fill="var(--accent)"/></svg>
+        <div><span>{c('转码','Transcodes')} · {formatBytes(stats.transcode_bytes)}</span><span>{c('缩略图','Thumbnails')} · {formatBytes(stats.thumbnail_bytes)}</span></div>
+      </div>}
+      {cacheStats.error ? <button className="lr-btn" onClick={()=>cacheStats.reload()}>{c('读取缓存失败，重试','Could not read cache. Retry')}</button> : null}
       <header className="flex flex-wrap items-center gap-3 border-b border-[color:var(--line)] px-4 py-3">
         <span
           className="grid size-9 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)]"
@@ -100,7 +108,7 @@ export function DesktopStorageSection() {
           id="desktop-storage-heading"
           className="text-base font-semibold text-[color:var(--fg)]"
         >
-          {t('desktop.storage.title')}
+          {c('文件位置与清理','File locations and cleanup')}
         </h2>
       </header>
       <div className="divide-y divide-[color:var(--line)]">
@@ -125,7 +133,7 @@ export function DesktopStorageSection() {
                     transcodes: stats.transcode_count,
                     thumbnails: stats.thumbnail_count,
                   })
-                : t('desktop.storage.loading')}
+                : cacheStats.error ? '—' : t('desktop.storage.loading')}
             </p>
           </div>
           <div className="flex items-center gap-3">

@@ -1,3 +1,4 @@
+import { desktop, returnPath } from '../../desktop/desktop'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
 
 import { navigate, Link } from '../../app/router'
@@ -140,7 +141,8 @@ export function WatchPage({ id }: { id: string }) {
   // browser; narrow windows keep the existing bottom sheet for the list.
   const [railOpen, setRailOpen] = useState(() => {
     try {
-      return window.localStorage.getItem('localreel.watchRail') !== '0'
+      const preference = window.localStorage.getItem('localreel.watchRail')
+      return preference === null ? !desktop : preference !== '0'
     } catch {
       return true
     }
@@ -210,7 +212,7 @@ export function WatchPage({ id }: { id: string }) {
 
   const goNext = useCallback(() => {
     setNextIn(null)
-    if (nextId) navigate(`/watch/${nextId}`)
+    if (nextId) navigate(`/watch/${nextId}${desktop ? location.search : ''}`)
   }, [nextId])
 
   const onEnded = useCallback(() => {
@@ -337,6 +339,10 @@ export function WatchPage({ id }: { id: string }) {
     const target = event.target as HTMLElement | null
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
     if (document.querySelector('[aria-modal="true"]')) return
+    if (desktop && event.key === 'Escape' && !document.fullscreenElement && !document.querySelector('[role="menu"]')) {
+      navigate(returnPath())
+      return
+    }
     if (target?.closest('input, textarea, select, button, a, [contenteditable="true"], [role="slider"], [role="menu"]')) return
     if (event.key === ' ' || event.key === 'k') {
       event.preventDefault()
@@ -390,13 +396,14 @@ export function WatchPage({ id }: { id: string }) {
 
   return (
     <main className={styles.stage} data-theme="dark" data-accent={accent}>
-      <header className={styles.top}>
+      <header className={styles.top} data-hidden={!controlsVisible && video.state.playing}>
         {/* The visible text names the link; a second, different `aria-label`
             made the accessible name disagree with what is on screen. */}
-        <Link to="/library" className={styles.backButton}>
+        <Link to={returnPath()} className={styles.backButton}>
           <Icon name="chevron-left" size={16} />
-          {t('reels.backToLibrary')}
+          {t(desktop ? 'common.back' : 'reels.backToLibrary')}
         </Link>
+        {desktop && <strong className={styles.windowTitle}>{heading}</strong>}
         <div className={styles.topSpacer} />
         {/* Narrow windows float these over the picture; a wide one puts them in
             the side column, where they line up with the title. */}
@@ -454,6 +461,8 @@ export function WatchPage({ id }: { id: string }) {
             x5-video-player-type="h5-page"
             x5-video-player-fullscreen="false"
             autoPlay
+            onPlaying={desktop ? showControls : undefined}
+            onPause={desktop ? showControls : undefined}
             onClick={() => {
               video.toggle()
               showControls()
@@ -824,7 +833,7 @@ export function WatchPage({ id }: { id: string }) {
             // as what it is — there is nothing after this one.
             <span className={styles.noNext}>{t('player.noNext')}</span>
           )}
-          <Link to="/reels">
+          <Link to={desktop ? '/reels?from=' + encodeURIComponent(returnPath()) : '/reels'}>
             <Button variant="secondary" icon="reels">
               {t('home.reelsCta')}
             </Button>
@@ -845,7 +854,7 @@ export function WatchPage({ id }: { id: string }) {
               onTab={setRailTab}
               onClose={() => setRailOpen(false)}
               onSelectEpisode={id => {
-                if (id !== mediaId) navigate(`/watch/${id}`)
+                if (id !== mediaId) navigate(`/watch/${id}${desktop ? location.search : ''}`)
               }}
             />
           </aside>
@@ -874,7 +883,7 @@ export function WatchPage({ id }: { id: string }) {
           onClose={() => setEpisodesOpen(false)}
           onSelectEpisode={id => {
             setEpisodesOpen(false)
-            if (id !== mediaId) navigate(`/watch/${id}`)
+            if (id !== mediaId) navigate(`/watch/${id}${desktop ? location.search : ''}`)
           }}
         />
       </Dialog>

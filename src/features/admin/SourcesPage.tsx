@@ -1,3 +1,4 @@
+import { desktop, useCopy } from '../../desktop/desktop'
 import { useState, type FormEvent } from 'react'
 
 import { useSettings } from '../../app/settings'
@@ -32,7 +33,16 @@ export function SourcesPage() {
   const t = useT()
   const toast = useToast()
   const confirm = useConfirm()
+  const c = useCopy()
   const add = useAction()
+  const chooseFolder = async () => {
+    try {
+      const folder = await desktop?.pickFolder()
+      if (folder) { setUri(folder); setKind('local') }
+    } catch (error) {
+      toast.push(error instanceof Error ? error.message : String(error), 'danger')
+    }
+  }
   const row = useAction()
   const remap = useAction()
 
@@ -43,7 +53,10 @@ export function SourcesPage() {
   const [report, setReport] = useState<RemapReport | null>(null)
 
   const sources = useQuery('sources:all', () => fetchSources(true), { staleTime: 15_000 })
-  const rows = sources.data ?? []
+  const [filter, setFilter] = useState('')
+  const rows = (sources.data ?? []).filter(source =>
+    source.uri.toLowerCase().includes(filter.trim().toLowerCase()),
+  )
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -53,6 +66,7 @@ export function SourcesPage() {
       'add',
       async () => {
         const created = await addSource(next, kind.trim() || undefined)
+        setFilter('')
         setUri('')
         setKind('')
         // Show the source even if the first scan fails to start; the scan has
@@ -255,7 +269,7 @@ export function SourcesPage() {
 
   return (
     <div className={styles.stack}>
-      <Panel title={t('sources.add.label')}>
+      <Panel title={t('sources.add.label')} tools={desktop && <Button variant="secondary" size="sm" icon="folder" onClick={()=>void chooseFolder()}>{c('选择文件夹','Choose folder')}</Button>}>
         <form className={styles.inlineForm} onSubmit={submit}>
           <div className={styles.fieldGrow}>
             <TextField
@@ -369,7 +383,15 @@ export function SourcesPage() {
 
       {row.error ? <Notice error={row.error} onDismiss={row.reset} /> : null}
 
-      <Panel title={t('sources.title')} note={t('sources.subtitle')} flush>
+      <Panel
+        title={t('sources.title')}
+        note={t('sources.subtitle')}
+        tools={desktop && (sources.data?.length ?? 0) > 0 && (
+          <input type="search" value={filter} onChange={event => setFilter(event.target.value)}
+            aria-label={c('筛选路径', 'Filter paths')} placeholder={c('筛选路径', 'Filter paths')} />
+        )}
+        flush
+      >
         {sources.error && sources.data === undefined ? (
           <div className={styles.pad}>
             <Notice error={sources.error} onDismiss={() => sources.reload()} />
@@ -380,7 +402,7 @@ export function SourcesPage() {
             rows={rows}
             rowKey={source => source.id}
             loading={sources.loading}
-            empty={t('sources.empty')}
+            empty={filter.trim() ? c('没有匹配的路径', 'No matching paths') : t('sources.empty')}
           />
         )}
       </Panel>

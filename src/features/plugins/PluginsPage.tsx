@@ -1,3 +1,4 @@
+import { useCopy } from '../../desktop/desktop'
 import { useState } from 'react'
 
 import { routeHref } from '../../app/match'
@@ -45,25 +46,30 @@ import { InstallPluginDialog } from './InstallPluginDialog'
  * Capabilities, secrets, logs and the audit trail belong to the plugin's own
  * page, so the card links there rather than growing a second surface.
  */
-export function PluginsPage() {
+type PluginView = 'all' | 'installed' | 'trust' | 'collections' | 'experiences'
+export function PluginsPage({view = 'all'}: {view?: PluginView}) {
+  const c = useCopy()
+  const installed = view === 'all' || view === 'installed'
+  const trust = view === 'all' || view === 'trust'
+  const [filter, setFilter] = useState('')
   const t = useT()
   const { settings } = useSettings()
   const lang = settings.lang
-  const plugins = useQuery('plugins', fetchPlugins, { staleTime: 15_000 })
-  const sandbox = useQuery('plugins:sandbox', fetchSandboxStatus, { staleTime: 60_000 })
-  const verifications = useQuery('plugins:verifications', () => fetchVerifications(10), {
+  const plugins = useQuery(installed ? 'plugins' : null, fetchPlugins, { staleTime: 15_000 })
+  const sandbox = useQuery(installed ? 'plugins:sandbox' : null, fetchSandboxStatus, { staleTime: 60_000 })
+  const verifications = useQuery((installed || trust) ? 'plugins:verifications' : null, () => fetchVerifications(10), {
     staleTime: 15_000,
   })
-  const chain = useQuery('plugins:chain', verifyVerificationChain, { staleTime: 15_000 })
-  const anchor = useQuery('plugins:anchor', fetchVerificationAnchor, { staleTime: 30_000 })
-  const audit = useQuery('plugins:package-audit', () => fetchAudit(undefined, 50), {
+  const chain = useQuery((installed || trust) ? 'plugins:chain' : null, verifyVerificationChain, { staleTime: 15_000 })
+  const anchor = useQuery(trust ? 'plugins:anchor' : null, fetchVerificationAnchor, { staleTime: 30_000 })
+  const audit = useQuery(trust ? 'plugins:package-audit' : null, () => fetchAudit(undefined, 50), {
     staleTime: 15_000,
   })
-  const schedules = useQuery('plugins:schedules', () => fetchPluginSchedules(), {
+  const schedules = useQuery(installed ? 'plugins:schedules' : null, () => fetchPluginSchedules(), {
     staleTime: 15_000,
   })
   const [installOpen, setInstallOpen] = useState(false)
-  const [trustOpen, setTrustOpen] = useState(false)
+  const [trustOpen, setTrustOpen] = useState(view === 'trust')
   const [persistNote, setPersistNote] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const action = useAction()
@@ -109,7 +115,7 @@ export function PluginsPage() {
     )
   }
 
-  const rows = plugins.data ?? []
+  const rows = (plugins.data ?? []).filter(p => (p.name + ' ' + p.id).toLowerCase().includes(filter.trim().toLowerCase()))
   const packageAuditRows = (audit.data ?? [])
     .filter(entry => entry.action.startsWith('package.'))
     .slice(0, 10)
@@ -129,7 +135,12 @@ export function PluginsPage() {
 
   return (
     <>
-      <PageHeader
+      {view === 'installed' && <div className="lr-plugin-tools">
+        <input type="search" value={filter} onChange={event=>setFilter(event.target.value)} placeholder={c('筛选扩展','Filter extensions')} aria-label={c('筛选扩展','Filter extensions')}/>
+        <Button variant="primary" icon="plus" onClick={()=>setInstallOpen(true)}>{t('plugins.install')}</Button>
+      </div>}
+      {view === 'installed' && (trustNeedsAttention || chain.error || verifications.error) ? <Link className="lr-warning" to="/plugins?panel=trust">{c('扩展验证需要检查，查看详情','Review extension verification issues')} →</Link> : null}
+      {view === 'all' && <PageHeader
         kicker={t('nav.plugins')}
         title={t('plugins.title')}
         note={t('plugins.subtitle')}
@@ -138,7 +149,7 @@ export function PluginsPage() {
             {t('plugins.install')}
           </Button>
         }
-      />
+      />}
       <div className={styles.stack}>
         {action.error ? <Notice error={action.error} onDismiss={action.reset} /> : null}
         {persistNote ? (
@@ -147,7 +158,7 @@ export function PluginsPage() {
           </p>
         ) : null}
 
-        <Panel
+        {installed && <Panel
           title={t('plugins.installed')}
           tools={
             <Button
@@ -186,7 +197,7 @@ export function PluginsPage() {
           {plugins.loading && plugins.data === undefined ? (
             <LoadingRow>{t('common.loading')}</LoadingRow>
           ) : plugins.error && plugins.data === undefined ? null : rows.length === 0 ? (
-            <Empty title={t('plugins.empty')} body={t('plugins.emptyBody')} />
+            filter.trim() ? <Empty title={c('没有匹配的扩展','No matching extensions')} /> : <Empty title={t('plugins.empty')} body={t('plugins.emptyBody')} />
           ) : (
             <div className={styles.cards}>
               {rows.map(plugin => (
@@ -275,12 +286,12 @@ export function PluginsPage() {
               ))}
             </div>
           )}
-        </Panel>
+        </Panel>}
 
         {/* Verification and package activity answer "can I trust this?", which
             nobody asks on a Tuesday: one line while it is healthy, everything
             when it is not. */}
-        <Panel
+        {trust && <Panel
           title={t('plugins.trust.title')}
           note={t('plugins.trust.note')}
           tools={
@@ -422,10 +433,9 @@ export function PluginsPage() {
               )}
             </div>
           ) : null}
-        </Panel>
-
-        <CollectionsPanel />
-        <ExperienceSection />
+        </Panel>}
+        {(view === 'all' || view === 'collections') && <CollectionsPanel />}
+        {(view === 'all' || view === 'experiences') && <ExperienceSection />}
       </div>
 
       <InstallPluginDialog

@@ -190,6 +190,83 @@ try {
     JSON.stringify(afterAll),
   )
 
+  // The installed application uses the same service with a separate workspace.
+  // Inject only the window capability here. File selection stays inside the test.
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: "window.localreelDesktop = { platform: 'win32', pickFolder: async () => null }",
+  })
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 960, height: 600, deviceScaleFactor: 1, mobile: false,
+  })
+  async function until(expression) {
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (await evaluate(expression)) return
+      await sleep(100)
+    }
+    throw new Error(`Desktop did not reach ${expression}`)
+  }
+  await send('Page.navigate', { url: `${base}/library?folder=Show&sort=title%3Aasc` })
+  await until("!!document.querySelector('.lr-library .lr-tile-link')")
+  check('desktop fits at minimum width', await evaluate('document.documentElement.scrollWidth <= innerWidth'))
+  check('native window buttons have space', await evaluate(
+    "document.querySelector('.lr-add').getBoundingClientRect().right <= innerWidth - 138",
+  ))
+  const writes = () => mock.requests.filter(r => r.method === 'PUT' && r.path.endsWith('/state')).length
+  const beforePreview = writes()
+  await evaluate("document.querySelector('.lr-peek').click()")
+  await until("document.querySelector('dialog[open] video')?.readyState >= 2")
+  check('quick look is muted', await evaluate("document.querySelector('dialog video').muted"))
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await until("!document.querySelector('dialog[open]')")
+  check('quick look does not write progress', writes() === beforePreview)
+  await evaluate("document.querySelector('.lr-heading a').click()")
+  await until("location.pathname === '/reels' && !!document.querySelector('main video')")
+  const scope = new URLSearchParams(lastMediaRequest())
+  check('reels keep the chosen folder and order', scope.get('folder') === 'Show' && scope.get('sort') === 'title:asc')
+  await evaluate("document.querySelector('main a').click()")
+  await until("!!document.querySelector('.lr-library .lr-tile-link')")
+  check('return keeps the exact library query', (await search()) === '?folder=Show&sort=title%3Aasc')
+
+  // Stay at the minimum desktop size while switching across all three areas.
+  const openDesktopPage = async path => {
+    await evaluate(`document.querySelector('a[href="${path}"]').click()`)
+    await until(`document.querySelector('.lr-controls')?.dataset.page === '${path}'`)
+    check(`${path} fits in the window`, await evaluate('document.documentElement.scrollWidth <= innerWidth'))
+  }
+  await openDesktopPage('/settings')
+  await evaluate("document.querySelector('.lr-choices button:last-child').click()")
+  check('compatible playback persists', await evaluate(
+    "JSON.parse(localStorage.getItem('localreel.player')).playbackMode === 'compatible'",
+  ))
+  await openDesktopPage('/settings?panel=appearance')
+  await evaluate("document.querySelector('.lr-themes button:last-child').click()")
+  await until("document.documentElement.dataset.theme === 'light'")
+  await openDesktopPage('/admin/overview')
+  await openDesktopPage('/admin/sources')
+  await openDesktopPage('/admin/settings?panel=danger')
+  await evaluate("document.querySelector('main [data-panel] button').click()")
+  await until("!!document.querySelector('[role=alertdialog]')")
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await until("!document.querySelector('[role=alertdialog]')")
+  check('Escape cancels shutdown', !mock.requests.some(r => r.method === 'POST' && r.path.endsWith('/shutdown')))
+  await openDesktopPage('/plugins')
+  await until("!!document.querySelector('a[href=\"/plugins/demo-storage\"]')")
+  await evaluate("document.querySelector('.lr-plugin-tools button').click()")
+  await until("!!document.querySelector('[role=dialog]')")
+  await evaluate("document.querySelector('[role=dialog] button').click()")
+  await until("!document.querySelector('[role=dialog]')")
+  await openDesktopPage('/plugins?panel=trust')
+  await evaluate("document.querySelector('#global-search').focus()")
+  await send('Input.insertText', {text:'thumbnail'})
+  await until("!!document.querySelector('.lr-results a')")
+  await evaluate("document.querySelector('.lr-results a').click()")
+  await until("location.pathname === '/admin/cache'")
+  await evaluate("document.querySelector('.lr-return').click()")
+  await until("!!document.querySelector('.lr-library .lr-tile-link')")
+  check('leaving controls preserves the library query', (await search()) === '?folder=Show&sort=title%3Aasc')
+
   if (failures.length) {
     throw new Error(`${failures.length} check(s) failed:\n${failures.join('\n')}`)
   }

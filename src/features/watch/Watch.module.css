@@ -733,3 +733,34 @@
     flex: 0 0 auto;
   }
 }
+
+/* The native caption buttons occupy the right edge even in a detached window. */
+:global([data-cinema]) .top {
+  height: 58px;
+  padding: 0 calc(var(--lr-right) + 16px) 0 calc(var(--lr-left) + 18px);
+  -webkit-app-region: drag;
+  pointer-events: auto;
+  transition: opacity .2s;
+  background: linear-gradient(#090b10db, #090b1066 70%, transparent);
+}
+:global([data-cinema]) .top[data-hidden='true']:not(:hover):not(:focus-within) { opacity: 0; }
+.windowTitle { min-width: 0; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+:global([data-cinema]) .topActions { display: flex; }
+:global([data-cinema]) .sideActions { display: none; }
+:global([data-cinema]) .railToggle { display: grid; }
+:global([data-cinema]) .frame {
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+:global([data-cinema]) .video { height: 100%; width: 100%; max-height: none; object-fit: contain; min-height: 0; }
+:global([data-cinema]) .controls { padding: 46px 24px 15px; gap: 5px; background: linear-gradient(transparent, #08090dbd 48%,#08090df0); }
+:global([data-cinema]) .bar { grid-row: 1; margin-inline: 5px; }
+:global([data-cinema]) .row { padding-inline: 0; gap: 7px; }
+:global([data-cinema]) .meta { padding: 25px 32px; }
+:global([data-cinema]) .rail { padding-top: 58px; }
+@media (max-width: 67.99rem) { :global([data-cinema]) .railToggle[aria-pressed] { display: none; } }

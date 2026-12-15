@@ -1,3 +1,4 @@
+import { StatusBoard } from '../../desktop/StatusBoard'
 import { useRef, useState } from 'react'
 
 import { useSettings } from '../../app/settings'
@@ -42,7 +43,7 @@ const INSTALL_REASON_KEY: Record<'system_msi' | 'portable', TranslationKey> = {
  * The console's front page: is the machine healthy, what is it running, and
  * what is the one thing an operator might have to do about it.
  */
-export function OverviewPage() {
+export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'system' }) {
   const t = useT()
   const { settings } = useSettings()
   const lang = settings.lang
@@ -55,11 +56,11 @@ export function OverviewPage() {
   const applyStarted = useRef(false)
 
   const health = useQuery('admin:health', fetchAdminHealth, { staleTime: 5_000 })
-  const runtime = useQuery('health', fetchHealth, { staleTime: 15_000 })
+  const runtime = useQuery(view === 'system' ? null : 'health', fetchHealth, { staleTime: 15_000 })
   // Short stale window: returning to this tab must reveal a download another
   // view may have started, while a mounted card still polls only while busy.
-  const update = useQuery('admin:update', () => fetchUpdateStatus(false), { staleTime: 1_000 })
-  const metadata = useQuery('admin:metadata', fetchMetadataStatus, { staleTime: 60_000 })
+  const update = useQuery(view === 'overview' ? null : 'admin:update', () => fetchUpdateStatus(false), { staleTime: 1_000 })
+  const metadata = useQuery(view === 'overview' ? null : 'admin:metadata', fetchMetadataStatus, { staleTime: 60_000 })
 
   const match = useAction()
   const installer = useAction()
@@ -83,7 +84,7 @@ export function OverviewPage() {
 
   // Poll only while this page is mounted and only until the server is asked to
   // stop; afterwards every request is expected to fail.
-  useInterval(() => health.reload(), 5_000)
+  useInterval(() => health.reload(), view === 'system' ? null : 5_000)
 
   // The updater runs in the background, so the card watches it once a second
   // and stops the moment it reaches a phase where more polling would be noise.
@@ -247,7 +248,9 @@ export function OverviewPage() {
 
   return (
     <div className={styles.stack}>
-      <LanCard />
+      {view === 'overview' && data && <StatusBoard health={data} uptime={runtime.data?.uptime_seconds} />}
+      {view === 'all' && <LanCard />}
+      {view !== 'system' && (
       <Panel
         title={t('overview.health')}
         tools={
@@ -266,13 +269,13 @@ export function OverviewPage() {
         {data ? (
           <>
             <div className={styles.tiles}>
-              <StatTile
+              {view === 'all' && <StatTile
                 label={t('overview.status')}
                 value={
                   data.status === 'ok' ? t('overview.status.ok') : t('overview.status.degraded')
                 }
                 tone={data.status === 'ok' ? 'success' : 'warning'}
-              />
+              />}
               <StatTile
                 label={t('overview.database')}
                 value={data.database ? t('overview.database.ok') : t('overview.database.bad')}
@@ -284,10 +287,10 @@ export function OverviewPage() {
                 note={capabilityBody}
                 tone={capability === 'full' ? 'success' : capability === 'missing' ? 'danger' : 'warning'}
               />
-              <StatTile
+              {view === 'all' && <StatTile
                 label={t('overview.media')}
                 value={formatNumber(data.media_count, lang)}
-              />
+              />}
               <StatTile
                 label={t('overview.hwaccel')}
                 value={data.hwaccel ?? t('common.none')}
@@ -348,8 +351,9 @@ export function OverviewPage() {
         ) : health.loading ? (
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
-      </Panel>
-
+      </Panel>)}
+      {view === 'overview' && <LanCard />}
+      {view !== 'overview' && <>
       <div className={styles.split}>
         <Panel
           title={t('overview.update')}
@@ -538,13 +542,14 @@ export function OverviewPage() {
         </Panel>
       </div>
 
-      <Panel title={t('overview.paths')}>
+      {view === 'all' && <Panel title={t('overview.paths')}>
         {data ? (
           <PathList health={data} />
         ) : (
           <p className={styles.muted}>{t('common.loading')}</p>
         )}
-      </Panel>
+      </Panel>}
+      </>}
     </div>
   )
 }

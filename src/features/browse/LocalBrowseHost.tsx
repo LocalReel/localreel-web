@@ -48,7 +48,12 @@ export function LocalBrowseHost() {
   }, [])
 
   useEffect(() => {
-    const onOpen = () => setOpen(true)
+    const onOpen = () => {
+      // In the installed app this action opens the system picker directly.
+      // Cancelling leaves the workspace where it was.
+      if (document.documentElement.hasAttribute('data-cinema')) inputRef.current?.click()
+      else setOpen(true)
+    }
     window.addEventListener(OPEN_LOCAL_BROWSER_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_LOCAL_BROWSER_EVENT, onOpen)
   }, [])
@@ -79,6 +84,7 @@ export function LocalBrowseHost() {
 
   const loadFiles = (files: File[]) => {
     if (files.length === 0) return
+    setOpen(true)
     const built = buildDirectoryIndex(files)
     setIndex(built)
     setPath(built.rootPath)
@@ -126,6 +132,7 @@ export function LocalBrowseHost() {
       />
       {open ? (
         <div
+          data-window="folders"
           role="dialog"
           aria-modal="true"
           aria-label={t('desktop.browse.title')}
@@ -272,6 +279,8 @@ export function LocalBrowseHost() {
                   {index.allFolders.map(folder => (
                     <button
                       key={folder.path}
+                      title={folder.path}
+                      aria-current={folder.path === path ? 'location' : undefined}
                       type="button"
                       className={`block w-full truncate rounded-[var(--radius-xs)] py-1.5 pr-2 text-left text-sm ${
                         folder.path === path

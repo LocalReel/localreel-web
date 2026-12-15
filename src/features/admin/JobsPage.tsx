@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { desktop, useCopy } from '../../desktop/desktop'
 import { useSettings } from '../../app/settings'
 import { cancelJob, fetchJobs } from '../../data/client'
 import { useInterval, useQuery } from '../../data/hooks'
@@ -54,7 +56,16 @@ export function JobsPage() {
 
   useInterval(() => jobs.reload(), 4_000)
 
-  const rows = jobs.data ?? []
+  const c = useCopy()
+  const [filter, setFilter] = useState<'all' | 'active' | 'failed' | 'done'>('all')
+  const groups = [
+    ['all', c('全部', 'All'), () => true],
+    ['active', c('进行中', 'Active'), (job: JobRecord) => job.status === 'running' || job.status === 'queued'],
+    ['failed', t('jobs.status.failed'), (job: JobRecord) => job.status === 'failed'],
+    ['done', c('已结束', 'Finished'), (job: JobRecord) => job.status === 'succeeded' || job.status === 'canceled'],
+  ] as const
+  const all = jobs.data ?? []
+  const rows = all.filter(groups.find(([key]) => key === filter)?.[2] ?? (() => true))
 
   const cancel = (job: JobRecord) => {
     void row.run(`cancel:${job.id}`, () => cancelJob(job.id), () => jobs.reload())
@@ -165,6 +176,15 @@ export function JobsPage() {
           />
         }
       >
+        {desktop && all.length > 0 && (
+          <div className="lr-filters" role="group" aria-label={t('jobs.table.status')}>
+            {groups.map(([key, label, match]) => (
+              <button key={key} aria-pressed={key === filter} onClick={() => setFilter(key)}>
+                {label}<span>{all.filter(match).length}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {jobs.error ? (
           <div className={styles.pad}>
             <Notice error={jobs.error} onDismiss={() => jobs.reload()} />
@@ -176,7 +196,7 @@ export function JobsPage() {
             rows={rows}
             rowKey={job => job.id}
             loading={jobs.loading}
-            empty={t('jobs.empty')}
+            empty={filter === 'all' ? t('jobs.empty') : c('没有符合条件的任务', 'No matching jobs')}
           />
         )}
       </Panel>

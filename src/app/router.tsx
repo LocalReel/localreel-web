@@ -67,8 +67,10 @@ export function navigate(to: string, options: NavigateOptions = {}): void {
   } else {
     window.history.pushState(null, '', next)
   }
-  if (!options.keepScroll && pathOf(before) !== pathOf(next)) {
-    scrollPositions.set(pathOf(before), window.scrollY)
+  const desktop = document.documentElement.hasAttribute('data-cinema')
+  if (!options.keepScroll && (desktop ? before !== next : pathOf(before) !== pathOf(next))) {
+    if (desktop && scrollPositions.size > 80) scrollPositions.delete(scrollPositions.keys().next().value ?? '')
+    scrollPositions.set(desktop ? before : pathOf(before), window.scrollY)
     window.scrollTo(0, 0)
   }
   window.dispatchEvent(new Event(NAVIGATE_EVENT))
@@ -79,7 +81,7 @@ export function useScrollRestoration(): void {
   const url = useLocation()
   const previous = useRef<string>('')
   useEffect(() => {
-    const path = pathOf(url)
+    const path = document.documentElement.hasAttribute('data-cinema') ? url : pathOf(url)
     if (previous.current && previous.current !== path) {
       // A fresh navigation already scrolled to the top in `navigate`; only a
       // popstate needs the remembered offset, which is stored on the way out.

@@ -853,3 +853,24 @@
   gap: var(--space-4);
   margin-top: var(--space-4);
 }
+
+/* The desktop console uses a single content column and a denser information grid. */
+:global(.lr-controls) .stack { gap: var(--lr-space); grid-template-columns:minmax(0,1fr); }
+:global(.lr-controls) .split {grid-template-columns:minmax(0,1fr); gap:var(--lr-space)}
+:global(.lr-controls) .tiles { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; }
+:global(.lr-controls) .tiles > div { padding:14px 18px; background:transparent; border:0;border-radius:0; border-left:1px solid var(--line); }
+:global(.lr-controls) .tiles > div:nth-child(3n+1) {border-left:0; padding-left:0}
+:global(.lr-controls) .tiles > div:nth-child(n+4) {border-top:1px solid var(--line)}
+:global(.lr-controls) .metaRow {gap:28px;margin-top:12px;padding-top:15px}
+:global(.lr-controls) .metaItem {display:flex;gap:12px;align-items:baseline}
+:global(.lr-controls) .lanCard {border-radius:14px;background:var(--lr-panel);border-color:var(--line);padding:20px}
+:global(.lr-controls) .cards {grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));margin-top:16px}
+:global(.lr-controls) .card {padding:16px;gap:14px;align-content:start;background:var(--lr-shade);border-radius:10px}
+:global(.lr-controls) .pluginHeader {padding:22px; border:1px solid var(--line);border-radius:14px;background:var(--lr-rail);align-items:center}
+:global(.lr-controls) .pluginName {font:600 22px/1.4 var(--font-sans)}
+:global(.lr-controls) .log {border-radius:10px;line-height:1.7}
+:global(.lr-controls) .inlineForm {gap:12px}
+:global(.lr-controls) .formActions {flex-wrap:wrap}
+:global(.lr-controls) .tableActions {gap:5px}
+:global(.lr-controls) .sessionItem {padding-block:16px}
+:global(.lr-controls) .auditItem {padding:14px 0;column-gap:15px}

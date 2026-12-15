@@ -22,7 +22,7 @@ export function Panel({
   id?: string
 }) {
   return (
-    <section
+    <section data-panel=""
       className="rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)]"
       id={id}
       aria-label={typeof title === 'string' ? title : undefined}

@@ -150,6 +150,7 @@ export function DirectPlaybackHost() {
       />
       {active ? (
         <div
+          data-window="player"
           role="dialog"
           aria-modal="true"
           aria-label={active.file.name}

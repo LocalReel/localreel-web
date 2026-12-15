@@ -94,7 +94,7 @@ export function Dialog({
             'duration-[var(--dur-base)] ease-[var(--ease)]',
           )}
         />
-        <DialogPrimitive.Content
+        <DialogPrimitive.Content data-surface="dialog"
           className={cn(
             'fixed z-[60] flex flex-col overflow-hidden',
             'border border-[color:var(--line)] bg-[color:var(--bg-raised)] shadow-[var(--shadow-3)]',

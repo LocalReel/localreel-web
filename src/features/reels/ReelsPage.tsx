@@ -1,3 +1,7 @@
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import { desktop, returnPath } from '../../desktop/desktop'
+import { useSelectionFeed } from '../../desktop/useSelectionFeed'
+import { navigate } from '../../app/router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Link } from '../../app/router'
@@ -41,7 +45,6 @@ export function ReelsPage() {
   const t = useT()
   const { settings } = useSettings()
   const accent = settings.accent
-  const feed = useQuery('feed:200', () => fetchFeed(200), { staleTime: 30_000 })
   const scroller = useRef<HTMLDivElement | null>(null)
   const [active, setActive] = useState(0)
   const [prefs] = useState(() => loadPlayerPreferences())
@@ -52,7 +55,9 @@ export function ReelsPage() {
     setMutedState(next)
   }, [])
   const [ended, setEnded] = useState(false)
-  const items = feed.data?.items ?? EMPTY_ITEMS
+  const { scoped, items: selected, page, done } = useSelectionFeed(active)
+  const feed = useQuery(scoped ? null : 'feed:200', () => fetchFeed(200), { staleTime: 30_000 })
+  const items = scoped ? selected : feed.data?.items ?? EMPTY_ITEMS
 
   useEffect(() => {
     const element = scroller.current
@@ -75,23 +80,48 @@ export function ReelsPage() {
   const goTo = useCallback((index: number) => {
     const element = scroller.current
     if (!element) return
-    element.scrollTo({ top: index * element.clientHeight, behavior: 'smooth' })
+    element.scrollTo({ top: index * element.clientHeight, behavior: document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }, [])
 
   const advance = useCallback(
     (currentIndex: number) => {
       const item = items[currentIndex]
       if (!item) return false
+      if (scoped && currentIndex + 1 < items.length) {
+        goTo(currentIndex + 1)
+        return true
+      }
       if (item.next_id == null) return false
       const nextIndex = items.findIndex(entry => entry.id === item.next_id)
       if (nextIndex < 0) return false
       goTo(nextIndex)
       return true
     },
-    [goTo, items],
+    [goTo, items, scoped],
   )
 
-  if (feed.loading && !feed.data) {
+  useEffect(() => {
+    if (!desktop) return
+    const keys = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || document.fullscreenElement) return
+      if (document.querySelector('[aria-modal="true"]')) return
+      if (event.key === 'Escape') navigate(returnPath())
+      if (event.key === ' ' && !(event.target as HTMLElement)?.closest('button, input, a, [role="slider"]')) {
+        event.preventDefault()
+        const player = scroller.current?.children[active]?.querySelector('video')
+        if (player?.paused) void player.play().catch(() => {})
+        else player?.pause()
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        goTo(Math.max(0, Math.min(items.length - 1, active + (event.key === 'ArrowDown' ? 1 : -1))))
+      }
+    }
+    window.addEventListener('keydown', keys)
+    return () => window.removeEventListener('keydown', keys)
+  }, [goTo, active, items.length])
+  const error = scoped ? page.error : feed.error
+  if (scoped ? !items.length && !error && !done : feed.loading && !feed.data) {
     return (
       <div className={styles.empty} data-theme="dark" data-accent={accent}>
         <Spinner large />
@@ -100,12 +130,13 @@ export function ReelsPage() {
     )
   }
 
-  if (feed.error && !feed.data) {
+  if (error && !items.length) {
     return (
       <div className={styles.empty} data-theme="dark" data-accent={accent}>
+        {desktop && <Link to={returnPath()} className={styles.back}>{t('common.back')}</Link>}
         <p className={styles.emptyTitle}>{t('reels.error')}</p>
-        <p>{feed.error instanceof Error ? feed.error.message : String(feed.error)}</p>
-        <button type="button" className={styles.back} onClick={() => feed.reload()}>
+        <p>{error instanceof Error ? error.message : String(error)}</p>
+        <button type="button" className={styles.back} onClick={() => scoped ? page.reload() : feed.reload()}>
           {t('common.retry')}
         </button>
       </div>
@@ -117,8 +148,8 @@ export function ReelsPage() {
       <div className={styles.empty} data-theme="dark" data-accent={accent}>
         <p className={styles.emptyTitle}>{t('reels.empty.title')}</p>
         <p>{t('reels.empty.body')}</p>
-        <Link to="/library" className={styles.back}>
-          {t('reels.backToLibrary')}
+        <Link to={returnPath()} className={styles.back}>
+          {t(desktop ? 'common.back' : 'reels.backToLibrary')}
         </Link>
       </div>
     )
@@ -129,9 +160,9 @@ export function ReelsPage() {
     // with a light theme's near-black `--fg` on top of black picture.
     <main data-theme="dark" data-accent={accent}>
       <div className={styles.top}>
-        <Link to="/library" className={styles.back}>
+        <Link to={returnPath()} className={styles.back}>
           <Icon name="chevron-left" size={15} />
-          {t('reels.backToLibrary')}
+          {t(desktop ? 'common.back' : 'reels.backToLibrary')}
         </Link>
         <button
           type="button"
@@ -144,6 +175,12 @@ export function ReelsPage() {
         </button>
       </div>
 
+      {desktop && <div className={styles.paging}>
+        <button aria-label={settings.lang === 'zh' ? '上一个视频' : 'Previous video'} disabled={!active} onClick={() => goTo(active - 1)}><ChevronUp size={20}/></button>
+        <span>{active + 1} / {items.length}</span>
+        <button aria-label={settings.lang === 'zh' ? '下一个视频' : 'Next video'} disabled={active + 1 >= items.length} onClick={() => goTo(active + 1)}><ChevronDown size={20}/></button>
+        {scoped && !!error && <button onClick={() => page.reload()}>{t('common.retry')}</button>}
+      </div>}
       <div className={styles.feed} ref={scroller}>
         {items.map((item, index) => {
           const near = Math.abs(index - active) <= PRELOAD_DISTANCE
@@ -215,9 +252,12 @@ function ReelCard({
   const [burst, setBurst] = useState(0)
   const [scrubbing, setScrubbing] = useState(false)
   const slideRef = useRef<HTMLElement | null>(null)
+  const hasPlayed = useRef(false)
 
-  const startAt = resumeTarget(item.position, item.duration)
-  const ready = playback.status === 'ready' && Boolean(playback.playback?.url)
+  const startAt = desktop && saved.state
+    ? resumeTarget(saved.state.position, saved.state.duration || item.duration)
+    : resumeTarget(item.position, item.duration)
+  const ready = playback.status === 'ready' && Boolean(playback.playback?.url) && (!desktop || !saved.loading)
 
   const video = useVideoElement({
     playback: ready ? playback.playback : null,
@@ -225,8 +265,8 @@ function ReelCard({
     muted,
     keepAwake,
     preferHlsJs: playback.hlsForced,
-    onProgress: (position, duration) => saved.save({ position, duration }),
-    onFlush: (position, duration) => saved.flush(position, duration),
+    onProgress: (position, duration) => { if (active || !desktop) saved.save({ position, duration }) },
+    onFlush: (position, duration) => { if (!desktop || hasPlayed.current) saved.flush(position, duration) },
     onEnded,
   })
 
@@ -387,6 +427,7 @@ function ReelCard({
           x5-video-player-fullscreen="false"
           muted={muted}
           autoPlay={active}
+          onPlaying={() => { hasPlayed.current = true }}
         />
 
         <div

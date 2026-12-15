@@ -1,3 +1,5 @@
+import { Desktop } from '../desktop/Workspace'
+import { desktop, useDesktopWindow } from '../desktop/desktop'
 import { useEffect } from 'react'
 import { AdminPage } from '../features/admin/AdminPage'
 import { PluginDetailPage } from '../features/plugins/PluginDetailPage'
@@ -25,6 +27,7 @@ import { Shell } from './Shell'
  */
 export default function App() {
   const route = useRoute()
+  useDesktopWindow(route.name === 'watch' || route.name === 'reels')
   useScrollRestoration()
   useServerEvents()
 
@@ -55,6 +58,8 @@ export default function App() {
         <WatchPage key={route.params.id} id={route.params.id} />
       ) : route.name === 'reels' ? (
         <ReelsPage />
+      ) : desktop ? (
+        <Desktop match={route}>{render(route.name, route.params)}</Desktop>
       ) : (
         <Shell match={route}>
           {render(route.name, route.params)}

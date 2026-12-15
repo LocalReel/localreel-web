@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react'
+import { useSettings } from '../app/settings'
+import { cache } from '../data/cache'
+import type { MediaPageQuery } from '../data/client'
+import type { FeedItem, Media } from '../data/types'
+
+export const desktop = (
+  window as {
+    localreelDesktop?: {
+      pickFolder(): Promise<string | null>
+      openWindow?(path: string): Promise<boolean>
+      toggleFullscreen?(): Promise<boolean>
+      update?: { status(): Promise<unknown> }
+      appPaths?(): Promise<unknown>
+      platform?: string
+    }
+  }
+).localreelDesktop
+
+export type Clip = Media | FeedItem
+export type Look = (item: Clip) => void
+export function useCopy() {
+  const { settings } = useSettings()
+  return (zh: string, en: string) => (settings.lang === 'zh' ? zh : en)
+}
+
+export function usePreference<T extends string>(key: string, options: readonly T[]) {
+  const [value, set] = useState<T>(() => {
+    try {
+      const saved = localStorage.getItem(key)
+      return options.find((option) => option === saved) ?? options[0]
+    } catch {
+      return options[0]
+    }
+  })
+  return [
+    value,
+    (next: T) => {
+      set(next)
+      try {
+        localStorage.setItem(key, next)
+      } catch {
+        /* Keep the current session usable. */
+      }
+    },
+  ] as const
+}
+
+export const sorts = ['', 'title:asc', 'title:desc', 'duration:desc', 'duration:asc']
+export function selection(search: string): MediaPageQuery {
+  const params = new URLSearchParams(search)
+  const folder = params.get('folder')
+  const filter = params.get('filter')
+  const sort = params.get('sort')
+  return {
+    folder: folder === '.' ? '' : (folder ?? undefined),
+    filter: filter === 'favorites' || filter === 'continue' ? filter : 'all',
+    q: params.get('q') || undefined,
+    sort: sort && sorts.includes(sort) ? sort : undefined,
+    include_archived: params.get('archived') === '1',
+  }
+}
+
+// Only in-app routes are legal return destinations. Keep the original query intact.
+export function returnPath() {
+  const from = new URLSearchParams(location.search).get('from')
+  return desktop && from && /^(?:\/|\/library|\/show\/[\w%-]+)(?:\?[^#]*)?$/.test(from) ? from : '/library'
+}
+export function watchPath(id: number) {
+  return `/watch/${id}?from=${encodeURIComponent(location.pathname + location.search)}`
+}
+export function useDesktopWindow(immersive: boolean) {
+  useEffect(() => {
+    if (!desktop) return
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.defaultPrevented ||
+        document.querySelector('[aria-modal="true"], [role="menu"], [role="alertdialog"], dialog[open]')
+      )
+        return
+      if (e.key === 'F11' && desktop.toggleFullscreen) {
+        e.preventDefault()
+        void desktop.toggleFullscreen()
+      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault()
+        void desktop.openWindow?.('/')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
+  useEffect(() => {
+    if (!desktop || !immersive) return
+    return () => {
+      cache.invalidate('desk:reels:')
+      cache.invalidate('series')
+      cache.invalidate('feed:')
+      cache.invalidate('media:desk:')
+    }
+  }, [immersive])
+}

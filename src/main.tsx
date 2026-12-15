@@ -1,3 +1,4 @@
+import { desktop } from './desktop/desktop'
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -21,6 +22,7 @@ import './ui/base.css'
 // The document was served with a CSP nonce, and the policy allows only that
 // nonce's styles. See `lib/csp.ts` for what has to be adopted and why.
 adoptCspNonce()
+if (desktop) document.documentElement.dataset.cinema = desktop.platform ?? 'win32'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root is missing from index.html')

@@ -458,3 +458,9 @@
   border: 0;
   border-radius: 0;
 }
+:global([data-cinema]) .top { height: 58px; padding: 0 calc(var(--lr-right) + 18px) 0 calc(var(--lr-left) + 18px); pointer-events: auto; -webkit-app-region: drag; }
+:global([data-cinema]) .back { font-size: 13px; min-height: 34px; padding-inline: 13px; }
+.paging { position: fixed; right: 21px; top: 50%; z-index: 5; transform: translateY(-50%); display: grid; gap: 9px; justify-items: center; color: white; font-variant-numeric: tabular-nums; font-size: 12px; text-shadow: 0 1px 5px #000; }
+.paging button { display: grid; place-items: center; width: 40px; height: 40px; background: #11141b99; border: 1px solid #ffffff26; border-radius: 50%; backdrop-filter: blur(16px); }
+.paging button:hover { background: #444751ba; }
+.paging button:disabled { opacity: .4; }

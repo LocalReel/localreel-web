@@ -40,6 +40,10 @@ export function useSavedState(mediaId: number) {
       void saveState(mediaId, patch)
         .then(next => {
           if (ticket === writeTicket.current) cache.put(key, next)
+          if (patch.favorite != null) {
+            cache.invalidate('feed:')
+            cache.invalidate('media:desk:')
+          }
         })
         .catch(() => {
           // Progress is written every few seconds and the next read corrects it,
