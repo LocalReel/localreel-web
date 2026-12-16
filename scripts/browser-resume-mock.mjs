@@ -234,9 +234,10 @@ try {
     }
     if (Math.abs(nextTime - 40) >= 3) throw new Error(`next item inherited old resume: ${nextTime}`)
     await evaluate(`document.querySelector('video').dispatchEvent(new Event('error'))`)
-    await sleep(100)
-    if (!await evaluate(`!!document.querySelector('[role="status"] button')`)) {
-      throw new Error('runtime media error has no retry UI')
+    const retryDeadline = Date.now() + 5000
+    while (!await evaluate(`!!document.querySelector('[role="status"] button')`)) {
+      if (Date.now() >= retryDeadline) throw new Error('runtime media error has no retry UI')
+      await sleep(100)
     }
 
     // The player is a dark surface whatever the app theme is: its heading must

@@ -73,16 +73,20 @@ export function DesktopUpdateSection() {
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
+  function accept(next: DesktopUpdateState) {
+    setState(current => current && current.revision > next.revision ? current : next)
+  }
+
   useEffect(() => {
     if (!bridge) return
     let alive = true
     const unsubscribe = bridge.onState(next => {
-      if (alive) setState(next)
+      if (alive) accept(next)
     })
     bridge
       .status()
       .then(next => {
-        if (alive && next) setState(next)
+        if (alive && next) accept(next)
       })
       .catch(() => {})
     return () => {
@@ -104,7 +108,7 @@ export function DesktopUpdateSection() {
     setActionError(null)
     try {
       const next = await action()
-      if (next) setState(next)
+      if (next) accept(next)
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -233,7 +237,7 @@ export function DesktopUpdateSection() {
             <Button
               variant="secondary"
               icon="close"
-              disabled={busy}
+              disabled={!state?.cancelable}
               onClick={() => void run(() => bridge.cancelDownload())}
             >
               {t('desktop.update.cancel')}
@@ -252,7 +256,7 @@ export function DesktopUpdateSection() {
           <Button
             variant={showInstall || showDownload ? 'secondary' : 'primary'}
             icon="refresh"
-            disabled={locked}
+            disabled={locked || showInstall}
             onClick={() => void run(() => bridge.check())}
           >
             {phase === 'checking' ? t('desktop.update.checking') : t('desktop.update.check')}
