@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { desktop } from '../../desktop/desktop'
+import { desktop, useCopy, type DesktopPaths, type StorageKey } from '../../desktop/desktop'
 import { fetchAdminHealth, fetchCacheStats, runCacheGc } from '../../data/client'
 import { useQuery } from '../../data/hooks'
 import type { CacheGcResult } from '../../data/types'
@@ -20,13 +20,21 @@ import styles from './Admin.module.css'
 export function CachePage() {
   const t = useT()
   const health = useQuery('admin:health', fetchAdminHealth, { staleTime: 30_000 })
-  const [paths, setPaths] = useState<{ programDir: string; dataRoot: string } | null>(null)
+  const c = useCopy()
+  const [paths, setPaths] = useState<DesktopPaths | null>(null)
+  const [choosing, setChoosing] = useState(false)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true
-    void desktop?.appPaths?.().then(value => {
+    const refresh = () => void desktop?.appPaths?.().then(value => {
       if (active) setPaths(value)
     }).catch(() => {})
-    return () => { active = false }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refresh)
+    }
   }, [])
   const stats = useQuery('cache:stats', fetchCacheStats, { staleTime: 15_000 })
   const gc = useAction()
@@ -41,6 +49,42 @@ export function CachePage() {
   }
 
   const data = stats.data
+  const editable = paths?.pending != null && desktop?.changeStorage != null
+  async function changeLocation(key: StorageKey, cancel: boolean) {
+    setChoosing(true)
+    setFailed(false)
+    try {
+      const next = await desktop?.changeStorage?.(key, cancel)
+      if (next) setPaths(next)
+      else setFailed(true)
+    } catch {
+      setFailed(true)
+    } finally {
+      setChoosing(false)
+    }
+  }
+
+  function locationRow(key: StorageKey, label: string, value?: string) {
+    const target = paths?.pending?.[key]
+    return {
+      key, label,
+      value: (
+        <div className="lr-location">
+          <div>
+            <code>{value ?? '—'}</code>
+            {target && <p role="status">{c('下次启动', 'Next launch')} → <code>{target}</code></p>}
+          </div>
+          {editable && value && (
+            <Button size="sm" disabled={choosing}
+              aria-label={target ? c('撤销更改', 'Undo change') + ' · ' + label : c('更改位置', 'Change location') + ' · ' + label}
+              onClick={() => void changeLocation(key, !!target)}>
+              {target ? c('撤销更改', 'Undo change') : c('更改位置', 'Change location')}
+            </Button>
+          )}
+        </div>
+      ),
+    }
+  }
 
   return (
     <div className={styles.stack}>
@@ -90,13 +134,20 @@ export function CachePage() {
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
       </Panel>
-      <Panel title={t('overview.paths')} note={desktop ? t('desktop.storage.hint') : undefined}>
+      <Panel title={t('overview.paths')} note={editable ? c(
+        '下次启动时会将文件复制到新位置，原文件保留。未单独设置的缓存随数据目录一起迁移。',
+        'Files are copied on next launch. Originals are kept. Caches follow the data folder unless set separately.',
+      ) : desktop ? t('desktop.storage.hint') : undefined}>
         {health.error != null && <Notice error={health.error} onDismiss={() => health.reload()} />}
+        {failed && <p role="alert" className="text-[color:var(--danger)]">{c(
+          '无法更改位置。请在程序和数据目录之外选择可写的文件夹，确保目标子目录尚不存在。',
+          'Choose a writable folder outside the app and data folders. The destination subfolder must not already exist.',
+        )}</p>}
         <FactList items={[
           ...(paths ? [{ key: 'app', label: t('desktop.storage.program'), value: paths.programDir, mono: true }] : []),
-          { key: 'data', label: t('overview.paths.data'), value: paths?.dataRoot ?? health.data?.data_dir ?? '—', mono: true },
-          { key: 'thumb', label: t('overview.paths.thumbnails'), value: health.data?.thumbnail_dir ?? '—', mono: true },
-          { key: 'video', label: t('overview.paths.transcodes'), value: health.data?.transcode_dir ?? '—', mono: true },
+          locationRow('data', t('overview.paths.data'), health.data?.data_dir ?? paths?.dataRoot),
+          locationRow('thumbnails', t('overview.paths.thumbnails'), health.data?.thumbnail_dir),
+          locationRow('transcodes', t('overview.paths.transcodes'), health.data?.transcode_dir),
         ]} />
       </Panel>
     </div>

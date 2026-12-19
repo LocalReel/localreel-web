@@ -4,6 +4,13 @@ import { cache } from '../data/cache'
 import type { MediaPageQuery } from '../data/client'
 import type { FeedItem, Media } from '../data/types'
 
+export type StorageKey = 'data' | 'thumbnails' | 'transcodes'
+export type DesktopPaths = {
+  programDir: string
+  dataRoot: string
+  pending?: Partial<Record<StorageKey, string>> | null
+}
+
 export const desktop = (
   window as {
     localreelDesktop?: {
@@ -14,7 +21,8 @@ export const desktop = (
         status(): Promise<{ phase?: string } | null>
         onState?(callback: (state: { phase?: string }) => void): () => void
       }
-      appPaths?(): Promise<{ programDir: string; dataRoot: string } | null>
+      appPaths?(): Promise<DesktopPaths | null>
+      changeStorage?(key: StorageKey, cancel: boolean): Promise<DesktopPaths | null>
       platform?: string
     }
   }

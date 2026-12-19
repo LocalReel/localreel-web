@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 
 import { useT } from '../../i18n'
 import { Button } from '../../ui/Button'
-import { Icon } from '../../ui/Icons'
 
 interface UpdateAsset {
   name: string
@@ -160,59 +159,13 @@ export function DesktopUpdateSection() {
   const showRetryDownload = phase === 'failed' && Boolean(state?.asset) && state?.errorCode !== 'update.signature_invalid'
 
   return (
-    <section
-      aria-labelledby="desktop-update-heading"
-      className="overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--line)] bg-[color:var(--bg-raised)]"
-    >
-      <header className="flex flex-wrap items-center gap-3 border-b border-[color:var(--line)] px-4 py-3">
-        <span
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)]"
-          aria-hidden="true"
-        >
-          <Icon name="download" size={17} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2
-            id="desktop-update-heading"
-            className="text-base font-semibold text-[color:var(--fg)]"
-          >
-            {t('desktop.update.title')}
-          </h2>
-          <p className="text-sm text-[color:var(--fg-muted)]">
-            {t('desktop.update.current', { version: state?.fromVersion ?? '—' })}
-          </p>
+    <section className="lr-sheet lr-update" aria-labelledby="desktop-update-heading">
+      <header className="lr-row">
+        <div>
+          <h2 id="desktop-update-heading">{t('desktop.update.title')}</h2>
+          <p>{t('desktop.update.current', { version: state?.fromVersion ?? '—' })}</p>
         </div>
-      </header>
-      <div className="grid gap-3 p-4">
-        <p className="text-sm leading-[var(--leading-relaxed)] text-[color:var(--fg)]" role="status">
-          {message}
-        </p>
-        {state?.notes && phase === 'update_available' ? (
-          <p className="max-h-40 overflow-auto rounded-[var(--radius-sm)] bg-[color:var(--bg)] p-3 text-sm whitespace-pre-wrap text-[color:var(--fg-muted)]">
-            {state.notes}
-          </p>
-        ) : null}
-        {phase === 'downloading' && percent !== null ? (
-          <div
-            className="h-2 overflow-hidden rounded-full bg-[color:var(--bg)]"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            aria-label={t('desktop.update.title')}
-          >
-            <div
-              className="h-full bg-[color:var(--accent)] transition-[width]"
-              style={{ width: `${percent}%` }}
-            />
-          </div>
-        ) : null}
-        {actionError ? (
-          <p role="alert" className="text-sm text-[color:var(--danger)]">
-            {actionError}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="lr-update-actions">
           {showDownload ? (
             <Button
               variant="primary"
@@ -270,35 +223,62 @@ export function DesktopUpdateSection() {
             {t('desktop.update.chooseOffline')}
           </Button>
         </div>
-        <p className="text-xs leading-[var(--leading-relaxed)] text-[color:var(--fg-faint)]">
-          <label htmlFor="desktop-update-frequency" className="mr-2">
-            {t('desktop.update.frequency')}
-          </label>
-          <select
-            id="desktop-update-frequency"
-            value={state?.checkFrequency ?? 'manual'}
-            disabled={phase === 'installing'}
-            className="min-h-[2rem] rounded-[var(--radius-xs)] border border-[color:var(--line)] bg-[color:var(--bg)] px-2 text-xs text-[color:var(--fg)]"
-            onChange={event =>
-              void run(() =>
-                bridge.setCheckFrequency(
-                  event.target.value as 'manual' | 'daily' | 'weekly',
-                ),
-              )
-            }
+      </header>
+      <div className="lr-update-status">
+        <p className="text-sm leading-[var(--leading-relaxed)] text-[color:var(--fg)]" role="status">
+          {message}
+        </p>
+        {state?.notes && phase === 'update_available' ? (
+          <p className="max-h-40 overflow-auto rounded-[var(--radius-sm)] bg-[color:var(--bg)] p-3 text-sm whitespace-pre-wrap text-[color:var(--fg-muted)]">
+            {state.notes}
+          </p>
+        ) : null}
+        {phase === 'downloading' && percent !== null ? (
+          <div
+            className="h-2 overflow-hidden rounded-full bg-[color:var(--bg)]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-label={t('desktop.update.title')}
           >
-            <option value="manual">{t('desktop.update.frequency.manual')}</option>
-            <option value="daily">{t('desktop.update.frequency.daily')}</option>
-            <option value="weekly">{t('desktop.update.frequency.weekly')}</option>
-          </select>
-        </p>
-        <p className="text-xs leading-[var(--leading-relaxed)] text-[color:var(--fg-faint)]">
-          {t('desktop.update.frequencyHint')}
-        </p>
-        <p className="text-xs leading-[var(--leading-relaxed)] text-[color:var(--fg-faint)]">
-          {t('desktop.update.hint')}
-        </p>
+            <div
+              className="h-full bg-[color:var(--accent)] transition-[width]"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+        ) : null}
+        {actionError ? (
+          <p role="alert" className="text-sm text-[color:var(--danger)]">
+            {actionError}
+          </p>
+        ) : null}
       </div>
+      <div className="lr-row">
+        <div>
+          <label htmlFor="desktop-update-frequency">{t('desktop.update.frequency')}</label>
+          <p id="desktop-update-frequency-hint">{t('desktop.update.frequencyHint')}</p>
+        </div>
+        <select
+          id="desktop-update-frequency"
+          aria-describedby="desktop-update-frequency-hint"
+          value={state?.checkFrequency ?? 'manual'}
+          disabled={phase === 'installing'}
+          className="min-h-[2rem] rounded-[var(--radius-xs)] border border-[color:var(--line)] bg-[color:var(--bg)] px-2 text-xs text-[color:var(--fg)]"
+          onChange={event =>
+            void run(() =>
+              bridge.setCheckFrequency(
+                event.target.value as 'manual' | 'daily' | 'weekly',
+              ),
+            )
+          }
+        >
+          <option value="manual">{t('desktop.update.frequency.manual')}</option>
+          <option value="daily">{t('desktop.update.frequency.daily')}</option>
+          <option value="weekly">{t('desktop.update.frequency.weekly')}</option>
+        </select>
+      </div>
+      <footer>{t('desktop.update.hint')}</footer>
     </section>
   )
 }

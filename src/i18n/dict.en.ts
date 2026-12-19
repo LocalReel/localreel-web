@@ -155,7 +155,7 @@ export const en = {
   // --- desktop updates ----------------------------------------------------
   'desktop.update.title': 'Desktop updates',
   'desktop.update.current': 'Installed version {version}',
-  'desktop.update.idle': 'Check for a newer offline Setup. Nothing downloads until you ask.',
+  'desktop.update.idle': 'Check for a new version or select a local installer folder.',
   'desktop.update.check': 'Check for updates',
   'desktop.update.checking': 'Checking for updates…',
   'desktop.update.noUpdate': 'No newer update is published yet.',
@@ -167,8 +167,7 @@ export const en = {
   'desktop.update.frequency.manual': 'Manually',
   'desktop.update.frequency.daily': 'Daily',
   'desktop.update.frequency.weekly': 'Weekly',
-  'desktop.update.frequencyHint':
-    'Automatic checks only look for a newer update; downloading and installing still require your action.',
+  'desktop.update.frequencyHint': 'Automatic checks only notify you. Downloads and installation require your approval.',
   'desktop.update.downloading': 'Downloading {received} of {total}',
   'desktop.update.cancel': 'Cancel download',
   'desktop.update.cancelled': 'The download was cancelled. You can try again.',
@@ -178,9 +177,8 @@ export const en = {
   'desktop.update.installing': 'Installing the update. LocalReel will close and reopen.',
   'desktop.update.failed': 'Update did not complete: {message}',
   'desktop.update.install': 'Install and restart',
-  'desktop.update.chooseOffline': 'Choose offline package folder…',
-  'desktop.update.hint':
-    'The signed manifest and Setup digest are verified before anything runs; uninstalling the app never deletes your personal data.',
+  'desktop.update.chooseOffline': 'Select offline package…',
+  'desktop.update.hint': 'LocalReel verifies the signed manifest and installer before installation. Uninstalling keeps your personal data.',
   'desktop.storage.title': 'Storage',
   'desktop.storage.program': 'Program',
   'desktop.storage.data': 'Personal data',
