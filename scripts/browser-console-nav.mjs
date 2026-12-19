@@ -1,6 +1,4 @@
-// The console lives in the rail's foot: one row when closed, four pages when
-// open, and the old standalone 管理 item is gone from the primary nav.
-//
+// Settings, management and plugins share one searchable navigation tree.
 // Run with `npm run test:console-nav` (needs `npm run build` first); set SHOT to
 // keep a PNG of the console.
 import { spawn } from 'node:child_process'
@@ -115,58 +113,35 @@ try {
   await send('Page.navigate', { url: `${base}/admin/overview` })
   await sleep(2200)
 
-  check('the overview page has its own heading', (await bodyText()).includes('这台机器正在做什么'))
-  const nav = await evaluate(`(() => {
-    const toggle = document.querySelector('button[aria-controls="console-nav"]')
-    const links = [...document.querySelectorAll('#console-nav a')]
-    const primary = [...document.querySelectorAll('nav[aria-label] a, aside a')].map(link => ({
-      href: link.getAttribute('href'),
-      text: link.textContent.trim(),
-    }))
-    return {
-      hasToggle: !!toggle,
-      expanded: toggle?.getAttribute('aria-expanded'),
-      links: links.map(link => ({ href: link.getAttribute('href'), text: link.textContent.trim() })),
-      current: links.filter(link => link.getAttribute('aria-current') === 'page').map(link => link.textContent.trim()),
-      standaloneAdmin: primary.some(entry => entry.href === '/admin'),
-    }
-  })()`)
-  check('the rail has a console toggle', nav.hasToggle)
-  check('it starts open on a console page', nav.expanded === 'true', String(nav.expanded))
-  check('the four sections are listed', nav.links.length === 4, JSON.stringify(nav.links))
-  check(
-    'the sections link to their own pages',
-    nav.links.map(link => link.href).join(',') ===
-      '/admin/overview,/admin/sources,/admin/jobs,/admin/settings',
-    JSON.stringify(nav.links.map(link => link.href)),
-  )
-  check('the current section is marked', nav.current.join(',') === '总览', nav.current.join(','))
-  check('the primary nav no longer holds a standalone 管理 item', !nav.standaloneAdmin)
-
-  // Collapse and reopen: the toggle is the only way in and out.
-  await evaluate(`document.querySelector('button[aria-controls="console-nav"]').click()`)
-  await sleep(300)
-  check('collapsing hides the sections', (await evaluate(`document.querySelectorAll('#console-nav a').length`)) === 0)
-  await evaluate(`document.querySelector('button[aria-controls="console-nav"]').click()`)
-  await sleep(300)
-  check('reopening shows them again', (await evaluate(`document.querySelectorAll('#console-nav a').length`)) === 4)
-
-  // Switching sections is a page change, not a tab.
-  await evaluate(`[...document.querySelectorAll('#console-nav a')].find(link => link.getAttribute('href') === '/admin/sources').click()`)
+  check('status has a single overview', (await bodyText()).includes('运行状态'))
+  const nav = await evaluate("Array.from(document.querySelectorAll('.lr-links a'), a => a.getAttribute('href'))")
+  check('web admin sees fifteen destinations', nav.length === 15, JSON.stringify(nav))
+  check('links are unique', new Set(nav).size === nav.length)
+  check('personal, admin and plugin links share one rail',
+    ['/settings', '/admin/sources', '/plugins', '/admin/cache'].every(path => nav.includes(path)))
+  check('no legacy section switcher', !(await evaluate("document.querySelector('.lr-areas, #console-nav') !== null")))
+  await evaluate("document.querySelector('.lr-links a[href=\"/admin/sources\"]').click()")
   await waitForPath('/admin/sources')
-  await sleep(900)
-  check('the sources page is a real destination', (await evaluate('location.pathname')) === '/admin/sources')
-  check('the sources heading is its own', (await bodyText()).includes('这台机器读取的目录'))
-  const current = await evaluate(
-    `[...document.querySelectorAll('#console-nav a')].filter(link => link.getAttribute('aria-current') === 'page').map(link => link.textContent.trim())`,
-  )
-  check('the panel light follows the page', current.join(',') === '来源', current.join(','))
+  check('sources highlighted', await evaluate("document.querySelector('.lr-links [aria-current]').pathname === '/admin/sources'"))
+  for (const [path, canonical] of [
+    ['/settings?panel=storage', '/admin/cache'],
+    ['/settings?panel=update', '/settings?panel=about'],
+    ['/admin/settings?panel=devices', '/admin/settings?panel=devices'],
+    ['/plugins?panel=trust', '/plugins?panel=trust'],
+  ]) {
+    await send('Page.navigate', { url: base + path })
+    await sleep(800)
+    check('deep link ' + path, (await evaluate("document.querySelector('[data-page]')?.dataset.page")) === canonical)
+  }
 
   // The bare `/admin` link (bookmarks, the old nav) still lands somewhere.
   await send('Page.navigate', { url: `${base}/admin` })
   await sleep(1600)
   check('the old /admin path redirects to the overview', (await evaluate('location.pathname')) === '/admin/overview', await evaluate('location.pathname'))
 
+  await send('Page.navigate', { url: base + '/' })
+  await sleep(1200)
+  check('one settings link in the primary rail', await evaluate("document.querySelectorAll('aside a[href=\"/settings\"]').length === 1"))
   // The account menu is portalled out of the rail. On Windows the rail's drag
   // region is resolved per window, so a portalled menu without an explicit
   // no-drag exception is drawn over a drag region and never receives a click.
@@ -190,7 +165,7 @@ try {
       const content = document.querySelector('[role="menu"]')
       if (!content) return null
       const items = [...content.querySelectorAll('[role="menuitem"]')]
-      const second = items[1]?.getBoundingClientRect()
+      const second = items[0]?.getBoundingClientRect()
       return {
         count: items.length,
         dragExempt: content.matches('[data-shell="desktop"] [role="menu"]'),
@@ -199,7 +174,7 @@ try {
     })()`)
     check('the account menu opens', menu != null)
     check('the portalled menu is exempt from the window drag region', menu?.dragExempt === true)
-    check('it holds language, preferences and sign out', menu?.count === 3, JSON.stringify(menu?.count))
+    check('it holds language and sign out', menu?.count === 2, JSON.stringify(menu?.count))
     if (menu?.second) {
       await clickAt(menu.second)
       await sleep(700)
@@ -217,7 +192,7 @@ try {
   if (failures.length) {
     throw new Error(`${failures.length} check(s) failed:\n${failures.join('\n')}`)
   }
-  console.log(JSON.stringify({ ok: true, links: nav.links }))
+  console.log(JSON.stringify({ ok: true, links: nav }))
 } finally {
   socket?.close()
   chrome.kill()

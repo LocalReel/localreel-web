@@ -32,6 +32,7 @@ import type {
   MediaState,
   MetadataStatus,
   Playback,
+  PlaybackNegotiationBody,
   PluginDescriptor,
   PluginSchedule,
   PluginStorage,
@@ -335,17 +336,39 @@ export function fetchMediaDetail(id: number): Promise<MediaDetail> {
 
 // --- playback ---------------------------------------------------------------
 
+export interface PreparePlaybackOptions {
+  format?: 'hls'
+  audio?: number | null
+  retry?: boolean
+  /**
+   * Optional T05 negotiation body (version 1). Omitted/`null` sends the legacy
+   * POST with no body and no `Content-Type`; provided, the same URL and query
+   * are sent with a JSON body. The server decides whether to attach a
+   * `decision`; old servers simply ignore the body and answer as before.
+   */
+  negotiate?: PlaybackNegotiationBody | null
+}
+
 export function preparePlayback(
   id: number,
-  options: { format?: 'hls'; audio?: number | null; retry?: boolean } = {},
+  options: PreparePlaybackOptions = {},
 ): Promise<Playback> {
+  const negotiation = options.negotiate ?? null
   return request<Playback>(
     `/api/v1/media/${id}/playback${query({
       format: options.format,
       audio: options.audio ?? undefined,
       retry: options.retry,
     })}`,
-    { method: 'POST' },
+    negotiation
+      ? {
+          ...json(negotiation),
+          headers: {
+            'Content-Type': 'application/json',
+            ...(options.format === 'hls' ? {} : { 'x-localreel-processing-trial': '1' }),
+          },
+        }
+      : { method: 'POST' },
     { accept: [200, 202, 404] },
   )
 }
@@ -993,42 +1016,213 @@ export async function setAutostart(enabled: boolean): Promise<AutostartState> {
   })
 }
 
-/** One published Android experience package, as the console sees it. */
+// --- experience distribution (T11) -----------------------------------------
+//
+// The console publishes both the legacy `.lrexp` experience and the unified
+// `.lrplug` package (T11). The admin endpoints are unchanged: `inspect` and
+// `publish` take the raw file body and detect the format on the server. These
+// types only add the extra fields a unified inspection/entry reports; every
+// unified field is optional so an old server response stays assignable and the
+// legacy `.lrexp` flow keeps its exact request/response shape.
+
+/** Localized text as the server sends it; `zh` is optional. */
+export interface ExperienceText {
+  en: string
+  zh?: string
+}
+
+/** One file listed by a unified `.lrplug` manifest. */
+export interface UnifiedExperienceFile {
+  path: string
+  bytes: number
+  sha256: string
+}
+
+/** One permission a unified component declares. */
+export interface UnifiedExperiencePermission {
+  name: string
+  scope?: unknown
+}
+
+/** One capability a unified component requires. */
+export interface UnifiedExperienceRequirement {
+  capability: string
+  range?: string
+  optional?: boolean
+  source?: string
+}
+
+/** One capability a unified component provides. */
+export interface UnifiedExperienceProvided {
+  capability: string
+  version?: string
+}
+
+/** The document/executable entry of a unified component. */
+export interface UnifiedExperienceEntry {
+  path?: string
+  program?: string
+  args?: string[]
+  interpreter?: string
+  transport?: string
+}
+
+/**
+ * One component of a unified `.lrplug` package (the T15 manifest schema, as
+ * validated and published by the server).
+ */
+export interface UnifiedExperienceComponent {
+  id: string
+  title?: ExperienceText | null
+  description?: ExperienceText | null
+  group?: string
+  required?: boolean
+  roles?: string[]
+  runtime?: string
+  host_api?: { min: string; max: string } | null
+  platforms?: string[] | null
+  arch?: string[] | null
+  entry?: UnifiedExperienceEntry | null
+  provides?: UnifiedExperienceProvided[]
+  requires?: UnifiedExperienceRequirement[]
+  /**
+   * Declared permissions. The inspect response carries full objects
+   * (`{name, scope}`); the catalog/admin summary flattens them to names.
+   */
+  permissions?: Array<UnifiedExperiencePermission | string>
+  /** Required capability names in the flattened summary shape. */
+  capabilities?: string[]
+  conflicts?: Array<{ id: string; range: string }>
+  icon?: string | null
+}
+
+/**
+ * Signature state reported by the T11 protocol: the T15 `SignatureStatus`
+ * tokens (`verified`, `unverified`, `invalid`, `key_unknown`, `key_revoked`,
+ * `key_expired`, `not_applicable_legacy`), a raw detached signature (hex), a
+ * report object, or absent on an old server.
+ */
+export type ExperienceSignatureState =
+  | 'verified'
+  | 'unverified'
+  | 'invalid'
+  | 'key_unknown'
+  | 'key_revoked'
+  | 'key_expired'
+  | 'not_applicable_legacy'
+  | (string & {})
+
+export interface ExperienceSignatureReport {
+  state?: string
+  status?: string
+  signature?: string | null
+  [key: string]: unknown
+}
+
+export type ExperienceSignatureValue =
+  | ExperienceSignatureState
+  | ExperienceSignatureReport
+  | null
+  | undefined
+
+/**
+ * Manifest of an experience package.
+ *
+ * A legacy `.lrexp` manifest carries only the first block. A unified
+ * `.lrplug` manifest (`format: "localreel.package"`) adds the lower fields;
+ * they are optional so old server responses stay assignable.
+ */
+export interface ExperienceManifest {
+  name?: ExperienceText
+  description?: ExperienceText
+  capabilities?: string[]
+  permissions?: string[]
+  requires?: Array<{ id: string; range: string }>
+  host?: { min: string; max: string } | null
+  // Unified additions (T11/T15).
+  format?: string
+  format_version?: number
+  id?: string
+  version?: string
+  publisher?: string | null
+  license?: string | null
+  files?: UnifiedExperienceFile[]
+  components?: UnifiedExperienceComponent[]
+  conflicts?: Array<{ id: string; range: string }>
+}
+
+/**
+ * One published experience package, as the console sees it.
+ *
+ * Legacy entries carry the old fields unchanged. Unified `.lrplug` entries add
+ * `format`, `roles`, `components` and the signature state; fields only the old
+ * shape needs are optional because a unified summary may carry fewer of them.
+ */
 export interface ExperienceEntry {
   id: string
   version: string
-  kind: 'experience' | 'bundle'
+  /** Legacy entries are `experience`/`bundle`; a unified package may be `plugin`. */
+  kind: 'experience' | 'bundle' | 'plugin'
   digest: string
-  bytes: number
-  name: { en: string; zh?: string }
-  description?: { en: string; zh?: string } | null
+  bytes?: number
+  name?: ExperienceText | null
+  description?: ExperienceText | null
   publisher?: string | null
   license?: string | null
-  capabilities: string[]
-  permissions: string[]
-  requires: Array<{ id: string; range: string }>
-  conflicts: string[]
-  platforms: string[]
-  host: { min: string; max: string }
+  capabilities?: string[]
+  permissions?: string[]
+  requires?: Array<{ id: string; range: string }>
+  conflicts?: Array<string | { id: string; range: string }>
+  platforms?: string[]
+  host?: { min: string; max: string } | null
+  // Unified additions (T11).
+  format?: string
+  format_version?: number
+  origin?: string
+  signature?: ExperienceSignatureValue
+  roles?: string[]
+  components?: UnifiedExperienceComponent[]
+  artifact_url?: string
+  document_url?: string | null
+  preview_url?: string
   status: 'published' | 'withdrawn'
+  /**
+   * Unified entries only (T11/11a): when the package was withdrawn; `null`
+   * while published and absent on legacy summaries.
+   */
+  withdrawn_at?: number | null
   published_at: number
   published_by?: string
 }
 
+/**
+ * Result of `POST /api/v1/admin/extensions/inspect`.
+ *
+ * A legacy `.lrexp` inspection has no `format`/`components`/`signature` and
+ * keeps its `manifest` and `document`. A unified `.lrplug` inspection reports
+ * `format` (e.g. `localreel.package`), `publisher`, the component list and the
+ * signature state; `document` is null because the console never renders it.
+ */
 export interface ExperienceInspection {
+  format?: string
+  format_version?: number
+  origin?: string
   id: string
   version: string
-  kind: 'experience' | 'bundle'
+  /** Legacy `.lrexp` is `experience`/`bundle`; a unified package may be `plugin`. */
+  kind: 'experience' | 'bundle' | 'plugin'
   digest: string
-  manifest: {
-    name?: { en: string; zh?: string }
-    description?: { en: string; zh?: string }
-    capabilities?: string[]
-    permissions?: string[]
-    requires?: Array<{ id: string; range: string }>
-    host?: { min: string; max: string }
-  }
-  document: { pages?: Record<string, unknown>; tabs?: unknown[]; profile?: unknown[] }
+  bytes?: number
+  publisher?: string | null
+  license?: string | null
+  signature?: ExperienceSignatureValue
+  manifest: ExperienceManifest
+  /** One entry per unified component; absent on legacy `.lrexp` inspections. */
+  components?: UnifiedExperienceComponent[]
+  /** Files declared by a unified manifest; absent on legacy inspections. */
+  files?: UnifiedExperienceFile[]
+  /** Legacy entry document; `null`/absent for unified packages. */
+  document?: { pages?: Record<string, unknown>; tabs?: unknown[]; profile?: unknown[] } | null
 }
 
 export function fetchExperienceCatalog(): Promise<{

@@ -12,20 +12,18 @@ import {
   FolderPlus,
   House,
   LibraryBig,
-  LogOut,
+  UserCircle,
   MonitorPlay,
   PanelLeft,
   Plus,
-  Puzzle,
   Search,
   Settings2,
-  SlidersHorizontal,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { Link, navigate, useLocation } from '../app/router'
 import type { RouteMatch } from '../app/match'
-import { ControlCenter } from './ControlCenter'
+import { Menu, MenuItem } from '../ui/Menu'
 import { addSource, fetchLibraryFolders, scanSource } from '../data/client'
 import { cache } from '../data/cache'
 import { useQuery } from '../data/hooks'
@@ -106,6 +104,19 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
   const [peek, setPeek] = useState<Clip | null>(null)
   const [menu, setMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const [hasUpdate, setHasUpdate] = useState(false)
+  useEffect(() => {
+    const update = desktop?.update
+    if (!update) return
+    let active = true
+    let changed = false
+    function show(state: { phase?: string } | null) {
+      if (active) setHasUpdate(state?.phase === 'update_available' || state?.phase === 'ready')
+    }
+    const unsubscribe = update.onState?.(state => { changed = true; show(state) })
+    void update.status().then(state => { if (!changed) show(state) }).catch(() => {})
+    return () => { active = false; unsubscribe?.() }
+  }, [])
   const collapse = rail === 'small'
   const local = c('浏览文件夹', 'Browse folder')
   const open = c('打开视频', 'Open video')
@@ -176,14 +187,6 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
       {count != null && <small>{count.toLocaleString()}</small>}
     </Link>
   )
-  const section = match.name.startsWith('admin.')
-  const back = useRef('/library')
-  useEffect(() => {
-    if (home || library || match.name === 'show') back.current = url
-  }, [home, library, match.name, url])
-  if (section || ['settings', 'plugins', 'plugin'].includes(match.name)) {
-    return <ControlCenter match={match} back={back.current} />
-  }
   const allFolders = folders.data?.folders ?? []
   const folderItems = allFolders.filter((item) =>
     item.path.toLocaleLowerCase().includes(folderSearch.trim().toLocaleLowerCase()),
@@ -274,25 +277,17 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
             )}
         </nav>
         <div className="lr-foot">
-          {admin &&
-            nav(
-              Puzzle,
-              c('扩展中心', 'Extensions'),
-              '/plugins',
-              match.name === 'plugins' || match.name === 'plugin',
-            )}
-          {admin && nav(SlidersHorizontal, c('管理中心', 'Manage'), '/admin/overview', section)}
-          {nav(Settings2, t('nav.settings'), '/settings', match.name === 'settings')}
+          <Link className="lr-nav lr-settings-link" to="/settings" title={t('nav.settings')} aria-label={t('nav.settings')}>
+            <Settings2 size={18} />
+            <span>{t('nav.settings')}</span>
+            {hasUpdate && <i className="lr-update-badge" role="img" aria-label={c('有可用更新', 'Update available')} />}
+          </Link>
           {requireSignIn && (
-            <button
-              className="lr-nav"
-              title={t('nav.signOut')}
-              aria-label={t('nav.signOut')}
-              onClick={() => void signOut()}
-            >
-              <LogOut size={18} />
-              <span>{t('nav.signOut')}</span>
-            </button>
+            <Menu label={t('nav.account')} side="top" align="left" className="lr-nav"
+              trigger={<><UserCircle size={18} aria-label={t('nav.account')} /><span>{user.username}</span></>}>
+              <MenuItem icon="settings" onClick={() => navigate('/settings?panel=account')}>{t('nav.account')}</MenuItem>
+              <MenuItem icon="signout" onClick={() => void signOut()}>{t('nav.signOut')}</MenuItem>
+            </Menu>
           )}
         </div>
       </aside>

@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react'
 
-import { useT } from '../i18n'
+import { useLang, useT } from '../i18n'
 import { Button } from '../ui/Button'
 
 /**
@@ -34,6 +34,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
 function Failure({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const t = useT()
+  const { lang } = useLang()
   return (
     <main className="grid min-h-dvh place-items-center bg-[color:var(--bg)] p-6 text-[color:var(--fg)]">
       <div className="w-[min(520px,100%)] rounded-[var(--radius-lg)] border border-[color:var(--line-strong)] bg-[color:var(--bg-raised)] p-7">
@@ -43,6 +44,9 @@ function Failure({ error, onRetry }: { error: Error; onRetry: () => void }) {
         <div className="flex flex-wrap gap-2.5">
           <Button variant="secondary" onClick={onRetry}>
             {t('common.retry')}
+          </Button>
+          <Button variant="secondary" onClick={() => window.location.assign('/?recover-ui=1')}>
+            {lang === 'zh' ? '恢复界面' : 'Recover interface'}
           </Button>
           <Button variant="primary" onClick={() => window.location.reload()}>
             {t('common.refresh')}

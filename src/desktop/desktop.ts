@@ -10,8 +10,11 @@ export const desktop = (
       pickFolder(): Promise<string | null>
       openWindow?(path: string): Promise<boolean>
       toggleFullscreen?(): Promise<boolean>
-      update?: { status(): Promise<unknown> }
-      appPaths?(): Promise<unknown>
+      update?: {
+        status(): Promise<{ phase?: string } | null>
+        onState?(callback: (state: { phase?: string }) => void): () => void
+      }
+      appPaths?(): Promise<{ programDir: string; dataRoot: string } | null>
       platform?: string
     }
   }

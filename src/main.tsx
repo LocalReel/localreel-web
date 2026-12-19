@@ -2,10 +2,9 @@ import { desktop } from './desktop/desktop'
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import App from './app/App'
+import { ExperienceHost } from './features/experience/ExperienceHost'
 import { ErrorBoundary } from './app/ErrorBoundary'
 import { SettingsProvider } from './app/settings'
-import { AuthGate } from './features/auth/AuthGate'
 import { PublicSharePage } from './features/share/PublicSharePage'
 import { adoptCspNonce } from './lib/csp'
 import { ConfirmProvider, ToastProvider } from './ui/Feedback'
@@ -63,9 +62,7 @@ createRoot(root).render(
               {shareToken ? (
                 <PublicSharePage token={shareToken} />
               ) : (
-                <AuthGate>
-                  <App />
-                </AuthGate>
+                <ExperienceHost />
               )}
             </ErrorBoundary>
           </ConfirmProvider>

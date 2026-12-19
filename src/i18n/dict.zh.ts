@@ -267,6 +267,8 @@ export const zh: Record<TranslationKey, string> = {
   'player.queued': '正在等待转码名额',
   'player.failed': '这个文件暂时无法播放。',
   'player.retry': '再试一次',
+  'player.authorizeOriginal': '允许尝试播放原片',
+  'player.authorizeOriginalHint': '此文件可能无法在当前浏览器正常播放；只有你希望允许这次尝试时，才重试原片。',
   'player.compatible': '试试兼容模式',
   'player.openExternal': '用外部播放器打开',
   'player.resumeAt': '从 {time} 继续',

@@ -116,8 +116,6 @@ try {
     'Running',
     'Transport: stdio',
     'OS isolated',
-    'Trust and activity',
-    'All installed packages are verified.',
     // A schedule a plugin asked the host for is visible on the card: it is the
     // one part of a plugin's behaviour an operator must be able to audit.
     'Every 1h 00m',
@@ -164,8 +162,15 @@ try {
   }
   // A plugin-proposed collection appears in the review panel, not only in the
   // consumer shelf.
+  const openSection = async path => {
+    await evaluate('Array.from(document.querySelectorAll(".lr-center a")).find(a => a.getAttribute("href") === ' + JSON.stringify(path) + ').click()')
+    await sleep(350)
+  }
+  await openSection('/plugins?panel=collections')
   await waitForText('Plugin categories')
   await waitForText('Mock picks')
+  await openSection('/plugins')
+  await waitForText('Demo storage')
   // Two dialogs can be open at once (the install one and a confirmation), so
   // pick the dialog that carries the text being answered, and prefer the enabled
   // button when the same label appears in both the body and the footer.
@@ -272,9 +277,9 @@ try {
   if (!(await clickDialogButton('Close'))) {
     throw new Error('the install dialog did not close')
   }
-  if (!(await clickButton('Show details'))) {
-    throw new Error('the trust panel had no details toggle')
-  }
+  await openSection('/plugins?panel=trust')
+  await waitForText('Trust and activity')
+  await waitForText('All installed packages are verified.')
   await waitForText('Verification log')
   await waitForText('Package activity')
   await waitForText('package.install')
@@ -283,9 +288,10 @@ try {
 
   // The plugin's own page is where its storage and its schedules live; the list
   // page is the index and must not grow a second surface for them.
-  await waitForText('Manage')
+  await openSection('/plugins')
+  await waitForText('Demo storage')
   const openedDetail = await evaluate(`(() => {
-    const link = [...document.querySelectorAll('a')].find(item =>
+    const link = [...document.querySelectorAll('main a')].find(item =>
       item.textContent.trim().startsWith('Manage'),
     )
     if (!link) return false
@@ -293,8 +299,7 @@ try {
     return true
   })()`)
   if (!openedDetail) throw new Error('the plugin card had no Manage link')
-  // Fact labels are uppercased by the stylesheet, so match what the page shows.
-  await waitForText('PLUGIN STORAGE')
+  await waitForText('Plugin storage')
   await waitForText('2.00 KB')
   await waitForText('2.00 KB')
 
@@ -392,10 +397,7 @@ try {
     }
   }
 
-  // The topbar and the page share one column. They drifted apart because the
-  // bar was padded directly while the content was centred by `--shell-max`, so
-  // measure both edges: at the default window the two paddings differ by 4px,
-  // and on a wide window the centred column moves a hundred pixels further.
+  // The settings finder sits on the right edge of the content column.
   const measureColumn = `(() => {
     const search = document.querySelector('form[role="search"]')
     const main = document.querySelector('main')
@@ -403,8 +405,8 @@ try {
     const style = getComputedStyle(main)
     const rect = main.getBoundingClientRect()
     return {
-      search: Math.round(search.getBoundingClientRect().left),
-      content: Math.round(rect.left + parseFloat(style.paddingLeft)),
+      search: Math.round(search.getBoundingClientRect().right),
+      content: Math.round(rect.right - parseFloat(style.paddingRight)),
     }
   })()`
   const checkColumn = (label, measured) => {

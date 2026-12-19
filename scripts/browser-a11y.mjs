@@ -211,7 +211,7 @@ try {
 
   // Every destination must be reachable by keyboard from the shell.
   const reachable = await evaluate(`(() => {
-    const wanted = ['/', '/library', '/reels']
+    const wanted = ['/', '/library', '/reels', '/settings']
     const links = [...document.querySelectorAll('a[href]')]
     const missing = wanted.filter(href => !links.some(node => node.getAttribute('href') === href))
     const focusable = [...document.querySelectorAll('a[href], button:not([disabled]), input, select, textarea')]
@@ -229,8 +229,7 @@ try {
   check('every destination is a real link', reachable.missing.length === 0, JSON.stringify(reachable))
   check('no focusable control is nameless', reachable.unlabelled === 0, JSON.stringify(reachable))
 
-  // Preferences and the language switch live in the account menu now, one click
-  // deeper than the old top-bar icons. They still have to be reachable.
+  // Language opens the appearance section from the account menu.
   const account = await evaluate(`(() => {
     const button = [...document.querySelectorAll('button')].find(node => String(node.className).includes('accountButton'))
     if (!button) return null
@@ -252,8 +251,8 @@ try {
       }
     })()`)
     check(
-      'the account menu holds preferences and the language switch',
-      menu.open && menu.items.includes('Settings') && menu.items.includes('Sign out') && menu.items.length === 3,
+      'the account menu links to language and sign out',
+      menu.open && menu.items.includes('Language') && menu.items.includes('Sign out') && menu.items.length === 2,
       JSON.stringify(menu),
     )
     await key('Escape', 'Escape', 6)

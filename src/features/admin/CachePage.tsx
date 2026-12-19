@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { fetchCacheStats, runCacheGc } from '../../data/client'
+import { desktop } from '../../desktop/desktop'
+import { fetchAdminHealth, fetchCacheStats, runCacheGc } from '../../data/client'
 import { useQuery } from '../../data/hooks'
 import type { CacheGcResult } from '../../data/types'
 import { useT } from '../../i18n'
@@ -8,7 +9,7 @@ import { formatBytes } from '../../lib/format'
 import { Button } from '../../ui/Button'
 import { Panel } from '../../ui/Panel'
 import { LoadingRow } from '../../ui/Spinner'
-import { FactList, Notice, StatTile, useAction } from './shared'
+import { FactList, Notice, useAction } from './shared'
 import styles from './Admin.module.css'
 
 /**
@@ -18,6 +19,15 @@ import styles from './Admin.module.css'
  */
 export function CachePage() {
   const t = useT()
+  const health = useQuery('admin:health', fetchAdminHealth, { staleTime: 30_000 })
+  const [paths, setPaths] = useState<{ programDir: string; dataRoot: string } | null>(null)
+  useEffect(() => {
+    let active = true
+    void desktop?.appPaths?.().then(value => {
+      if (active) setPaths(value)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
   const stats = useQuery('cache:stats', fetchCacheStats, { staleTime: 15_000 })
   const gc = useAction()
   const [result, setResult] = useState<CacheGcResult | null>(null)
@@ -54,27 +64,17 @@ export function CachePage() {
 
         {data ? (
           <div className={styles.stackTight}>
-            <StatTile label={t('cache.total')} value={formatBytes(data.total_bytes)} />
-            <FactList
-              items={[
-                {
-                  key: 'transcodes',
-                  label: t('cache.transcodes'),
-                  value: t('cache.count', {
-                    count: data.transcode_count,
-                    size: formatBytes(data.transcode_bytes),
-                  }),
-                },
-                {
-                  key: 'thumbnails',
-                  label: t('cache.thumbnails'),
-                  value: t('cache.count', {
-                    count: data.thumbnail_count,
-                    size: formatBytes(data.thumbnail_bytes),
-                  }),
-                },
-              ]}
-            />
+            <div className="lr-storage">
+              <strong>{formatBytes(data.total_bytes)}</strong> {t('cache.total')}
+              <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+                <rect width="100" height="1" fill={data.total_bytes ? 'var(--lr-blue)' : 'var(--line)'} />
+                <rect width={data.total_bytes ? 100 * data.transcode_bytes / data.total_bytes : 0} height="1" fill="var(--accent)" />
+              </svg>
+              <div>
+                <span>{t('cache.transcodes')} · {t('cache.count', { count: data.transcode_count, size: formatBytes(data.transcode_bytes) })}</span>
+                <span>{t('cache.thumbnails')} · {t('cache.count', { count: data.thumbnail_count, size: formatBytes(data.thumbnail_bytes) })}</span>
+              </div>
+            </div>
             {result ? (
               <p className={styles.ok}>
                 {t('cache.gc.done', {
@@ -89,6 +89,15 @@ export function CachePage() {
         ) : stats.loading ? (
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
+      </Panel>
+      <Panel title={t('overview.paths')} note={desktop ? t('desktop.storage.hint') : undefined}>
+        {health.error != null && <Notice error={health.error} onDismiss={() => health.reload()} />}
+        <FactList items={[
+          ...(paths ? [{ key: 'app', label: t('desktop.storage.program'), value: paths.programDir, mono: true }] : []),
+          { key: 'data', label: t('overview.paths.data'), value: paths?.dataRoot ?? health.data?.data_dir ?? '—', mono: true },
+          { key: 'thumb', label: t('overview.paths.thumbnails'), value: health.data?.thumbnail_dir ?? '—', mono: true },
+          { key: 'video', label: t('overview.paths.transcodes'), value: health.data?.transcode_dir ?? '—', mono: true },
+        ]} />
       </Panel>
     </div>
   )

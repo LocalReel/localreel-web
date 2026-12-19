@@ -14,7 +14,7 @@ import {
 import { useInterval, useQuery } from '../../data/hooks'
 import type { UpdateDownload, UpdateInstallKind } from '../../data/types'
 import { useT, type TranslationKey } from '../../i18n'
-import { formatBytes, formatDateTime, formatNumber, formatSpan } from '../../lib/format'
+import { formatBytes, formatDateTime } from '../../lib/format'
 import { Badge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import { useToast } from '../../ui/Feedback'
@@ -22,8 +22,7 @@ import { Icon } from '../../ui/Icons'
 import { Panel } from '../../ui/Panel'
 import { Progress } from '../../ui/Progress'
 import { LoadingRow } from '../../ui/Spinner'
-import { FactList, Notice, PathList, StatTile, buttonClass, type Fact, useAction } from './shared'
-import { LanCard } from './LanCard'
+import { FactList, Notice, StatTile, buttonClass, type Fact, useAction } from './shared'
 import styles from './Admin.module.css'
 import updateStyles from './UpdateCard.module.css'
 
@@ -43,7 +42,7 @@ const INSTALL_REASON_KEY: Record<'system_msi' | 'portable', TranslationKey> = {
  * The console's front page: is the machine healthy, what is it running, and
  * what is the one thing an operator might have to do about it.
  */
-export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'system' }) {
+export function OverviewPage({ view }: { view: 'update' | 'overview' | 'system' }) {
   const t = useT()
   const { settings } = useSettings()
   const lang = settings.lang
@@ -55,12 +54,12 @@ export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'sy
   const [pollError, setPollError] = useState<unknown>(null)
   const applyStarted = useRef(false)
 
-  const health = useQuery('admin:health', fetchAdminHealth, { staleTime: 5_000 })
-  const runtime = useQuery(view === 'system' ? null : 'health', fetchHealth, { staleTime: 15_000 })
+  const health = useQuery(view === 'overview' ? 'admin:health' : null, fetchAdminHealth, { staleTime: 5_000 })
+  const runtime = useQuery(view === 'overview' ? 'health' : null, fetchHealth, { staleTime: 15_000 })
   // Short stale window: returning to this tab must reveal a download another
   // view may have started, while a mounted card still polls only while busy.
-  const update = useQuery(view === 'overview' ? null : 'admin:update', () => fetchUpdateStatus(false), { staleTime: 1_000 })
-  const metadata = useQuery(view === 'overview' ? null : 'admin:metadata', fetchMetadataStatus, { staleTime: 60_000 })
+  const update = useQuery(view === 'update' ? 'admin:update' : null, () => fetchUpdateStatus(false), { staleTime: 1_000 })
+  const metadata = useQuery(view === 'system' ? 'admin:metadata' : null, fetchMetadataStatus, { staleTime: 60_000 })
 
   const match = useAction()
   const installer = useAction()
@@ -84,7 +83,7 @@ export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'sy
 
   // Poll only while this page is mounted and only until the server is asked to
   // stop; afterwards every request is expected to fail.
-  useInterval(() => health.reload(), view === 'system' ? null : 5_000)
+  useInterval(() => health.reload(), view === 'overview' ? 5_000 : null)
 
   // The updater runs in the background, so the card watches it once a second
   // and stops the moment it reaches a phase where more polling would be noise.
@@ -169,7 +168,6 @@ export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'sy
       : capability === 'probe-only'
         ? t('overview.ffmpeg.probeBody')
         : undefined
-  const watched = data ? data.watchers.active + data.watchers.skipped.length : 0
   const providerConfigured =
     metadata.data != null && metadata.data.configured !== '' && metadata.data.configured !== 'none'
   const providerLabel = metadata.data
@@ -249,8 +247,7 @@ export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'sy
   return (
     <div className={styles.stack}>
       {view === 'overview' && data && <StatusBoard health={data} uptime={runtime.data?.uptime_seconds} />}
-      {view === 'all' && <LanCard />}
-      {view !== 'system' && (
+      {view === 'overview' && (
       <Panel
         title={t('overview.health')}
         tools={
@@ -269,13 +266,6 @@ export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'sy
         {data ? (
           <>
             <div className={styles.tiles}>
-              {view === 'all' && <StatTile
-                label={t('overview.status')}
-                value={
-                  data.status === 'ok' ? t('overview.status.ok') : t('overview.status.degraded')
-                }
-                tone={data.status === 'ok' ? 'success' : 'warning'}
-              />}
               <StatTile
                 label={t('overview.database')}
                 value={data.database ? t('overview.database.ok') : t('overview.database.bad')}
@@ -287,74 +277,24 @@ export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'sy
                 note={capabilityBody}
                 tone={capability === 'full' ? 'success' : capability === 'missing' ? 'danger' : 'warning'}
               />
-              {view === 'all' && <StatTile
-                label={t('overview.media')}
-                value={formatNumber(data.media_count, lang)}
-              />}
               <StatTile
                 label={t('overview.hwaccel')}
                 value={data.hwaccel ?? t('common.none')}
               />
-              <StatTile
-                label={t('overview.watchers')}
-                value={data.watchers.enabled ? `${data.watchers.active}/${watched}` : t('common.disabled')}
-                note={t('overview.watchers.body', {
-                  active: data.watchers.active,
-                  total: watched,
-                })}
-                alert={
-                  data.watchers.skipped.length > 0
-                    ? t('overview.watchers.skipped', { list: data.watchers.skipped.join(', ') })
-                    : undefined
-                }
-              />
-              <StatTile
-                label={t('overview.transcodes')}
-                value={`${data.transcodes.running}/${data.transcodes.limit}`}
-                note={t('overview.transcodes.body', {
-                  running: data.transcodes.running,
-                  queued: data.transcodes.queued,
-                  limit: data.transcodes.limit,
-                })}
-                // A queued transcode has two causes that need different
-                // answers: a full budget waits for a slot to free up, while an
-                // idle budget means the workers are busy with scans or there is
-                // not enough memory to start one. Claiming "the limit is
-                // reached" next to a 0/2 tile is simply wrong.
-                alert={
-                  data.transcodes.queued > 0
-                    ? data.transcodes.running >= data.transcodes.limit
-                      ? t('overview.queued')
-                      : t('overview.queued.workers')
-                    : undefined
-                }
-              />
+              {data.watchers.skipped.length > 0 && (
+                <p role="status">{t('overview.watchers.skipped', { list: data.watchers.skipped.join(', ') })}</p>
+              )}
+              {data.transcodes.queued > 0 && <p role="status">
+                {data.transcodes.running >= data.transcodes.limit ? t('overview.queued') : t('overview.queued.workers')}
+              </p>}
             </div>
 
-            <div className={styles.metaRow}>
-              <div className={styles.metaItem}>
-                <span className={styles.metaLabel}>{t('overview.version')}</span>
-                <span className={styles.metaValue}>{data.version}</span>
-              </div>
-              <div className={styles.metaItem}>
-                <span className={styles.metaLabel}>{t('overview.mode')}</span>
-                <span className={styles.metaValue}>{data.mode}</span>
-              </div>
-              <div className={styles.metaItem}>
-                <span className={styles.metaLabel}>{t('overview.uptime')}</span>
-                <span className={styles.metaValue}>
-                  {runtime.data ? formatSpan(runtime.data.uptime_seconds) : t('common.unknown')}
-                </span>
-              </div>
-            </div>
           </>
         ) : health.loading ? (
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
       </Panel>)}
-      {view === 'overview' && <LanCard />}
-      {view !== 'overview' && <>
-      <div className={styles.split}>
+      {view === 'update' && (
         <Panel
           title={t('overview.update')}
           tools={
@@ -509,7 +449,8 @@ export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'sy
             <LoadingRow>{t('common.loading')}</LoadingRow>
           ) : null}
         </Panel>
-
+      )}
+      {view === 'system' && (
         <Panel
           title={t('overview.metadata')}
           note={t('overview.metadata.body')}
@@ -540,16 +481,7 @@ export function OverviewPage({ view = 'all' }: { view?: 'all' | 'overview' | 'sy
             <LoadingRow>{t('common.loading')}</LoadingRow>
           ) : null}
         </Panel>
-      </div>
-
-      {view === 'all' && <Panel title={t('overview.paths')}>
-        {data ? (
-          <PathList health={data} />
-        ) : (
-          <p className={styles.muted}>{t('common.loading')}</p>
-        )}
-      </Panel>}
-      </>}
+      )}
     </div>
   )
 }

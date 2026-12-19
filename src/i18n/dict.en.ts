@@ -276,6 +276,8 @@ export const en = {
   'player.queued': 'Waiting for a transcode slot',
   'player.failed': 'This file cannot be played right now.',
   'player.retry': 'Try again',
+  'player.authorizeOriginal': 'Allow trying the original',
+  'player.authorizeOriginalHint': 'This file may not play correctly in this browser. Only retry the original if you want to allow that attempt.',
   'player.compatible': 'Try compatible mode',
   'player.openExternal': 'Open in another player',
   'player.resumeAt': 'Resuming at {time}',

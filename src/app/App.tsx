@@ -1,21 +1,18 @@
+import { ControlCenter } from '../desktop/ControlCenter'
 import { Desktop } from '../desktop/Workspace'
 import { desktop, useDesktopWindow } from '../desktop/desktop'
-import { useEffect } from 'react'
-import { AdminPage } from '../features/admin/AdminPage'
-import { PluginDetailPage } from '../features/plugins/PluginDetailPage'
-import { PluginsPage } from '../features/plugins/PluginsPage'
+import { useEffect, useRef } from 'react'
 import { HomePage } from '../features/home/HomePage'
 import { DirectPlaybackHost } from '../features/direct/DirectPlaybackHost'
 import { LocalBrowseHost } from '../features/browse/LocalBrowseHost'
 import { LibraryPage } from '../features/library/LibraryPage'
 import { NotFound } from '../features/notfound/NotFound'
-import { PreferencesPage } from '../features/preferences/PreferencesPage'
 import { ReelsPage } from '../features/reels/ReelsPage'
 import { ShowPage } from '../features/show/ShowPage'
 import { WatchPage } from '../features/watch/WatchPage'
 import { cache } from '../data/cache'
 import { invalidatedBy, openEventStream } from '../data/events'
-import { useRoute, useScrollRestoration, navigate } from './router'
+import { useLocation, useRoute, useScrollRestoration, navigate } from './router'
 import { Shell } from './Shell'
 
 /**
@@ -30,6 +27,12 @@ export default function App() {
   useDesktopWindow(route.name === 'watch' || route.name === 'reels')
   useScrollRestoration()
   useServerEvents()
+  const url = useLocation()
+  const back = useRef('/library')
+  const center = route.name.startsWith('admin.') || ['settings', 'plugin', 'plugins'].includes(route.name)
+  useEffect(() => {
+    if (['home', 'library', 'show'].includes(route.name)) back.current = url
+  }, [route.name, url])
 
   // `/watch` was the vertical feed before this release and is still in a few
   // bookmarks; keep it working instead of answering with a 404 page.
@@ -58,6 +61,8 @@ export default function App() {
         <WatchPage key={route.params.id} id={route.params.id} />
       ) : route.name === 'reels' ? (
         <ReelsPage />
+      ) : center ? (
+        <ControlCenter match={route} back={back.current} />
       ) : desktop ? (
         <Desktop match={route}>{render(route.name, route.params)}</Desktop>
       ) : (
@@ -79,36 +84,9 @@ function render(name: string, params: Record<string, string>) {
       return <LibraryPage />
     case 'show':
       return <ShowPage id={params.id} />
-    case 'settings':
-      return <PreferencesPage />
-    case 'admin.overview':
-    case 'admin.redirect':
-      return <AdminPage section="admin.overview" />
-    case 'admin.sources':
-    case 'admin.accounts':
-    case 'admin.jobs':
-    case 'admin.scans':
-    case 'admin.cache':
-    case 'admin.backup':
-    case 'admin.audit':
-    case 'admin.settings':
-      return <AdminPage section={name} />
-    case 'plugins':
-    case 'plugin':
-      return <PluginsRoute name={name} id={params.id} />
     default:
       return <NotFound />
   }
-}
-
-/**
- * The plugin module lives outside the console from 0.5.7 on: it has its own
- * destination in the rail, so it owns the whole content column instead of
- * sitting under the console's sub-navigation.
- */
-function PluginsRoute({ name, id }: { name: string; id?: string }) {
-  if (name === 'plugin') return <PluginDetailPage pluginId={id ?? ''} />
-  return <PluginsPage />
 }
 
 /**

@@ -1,3 +1,4 @@
+import { Link } from '../../app/router'
 import { useEffect, useState } from 'react'
 
 import { cancelJob, fetchJobs } from '../../data/client'
@@ -64,7 +65,7 @@ export function ScanActivityBanner() {
           <Icon name="refresh" size={17} />
         </span>
         <div className="min-w-0 flex-1 basis-48">
-          <p className="text-sm font-medium text-[color:var(--fg)]">{t('scan.banner.title')}</p>
+          <p className="text-sm font-medium text-[color:var(--fg)]">{user.role === 'admin' ? <Link to="/admin/jobs" className="hover:underline">{t('scan.banner.title')} →</Link> : t('scan.banner.title')}</p>
           {active.map(job => {
             const percent = Math.round(
               Math.max(0, Math.min(1, Number.isFinite(job.progress) ? job.progress : 0)) * 100,

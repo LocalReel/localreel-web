@@ -446,7 +446,7 @@ export function WatchPage({ id }: { id: string }) {
         <div className={styles.mainColumn}>
       <div
         ref={frameRef}
-        className={styles.frame}
+        className={!ready || failed ? `${styles.frame} ${styles.frameStatus}` : styles.frame}
         onPointerMove={showControls}
         onPointerLeave={() => setHoverRatio(null)}
       >
@@ -494,7 +494,15 @@ export function WatchPage({ id }: { id: string }) {
                     <pre>{playback.error.detail}</pre>
                   </details>
                 ) : null}
+                {playback.needsAuthorization ? (
+                  <p className={styles.statusBody}>{t('player.authorizeOriginalHint')}</p>
+                ) : null}
                 <div className={styles.statusActions}>
+                  {playback.needsAuthorization ? (
+                    <Button variant="secondary" icon="play" onClick={playback.authorizeOriginal}>
+                      {t('player.authorizeOriginal')}
+                    </Button>
+                  ) : null}
                   <Button variant="secondary" icon="refresh" onClick={playback.retry}>
                     {t('player.retry')}
                   </Button>

@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import {
   Check,
-  ChevronRight,
   CirclePlay,
   Monitor,
   RefreshCw,
@@ -9,7 +8,6 @@ import {
   Video,
   type LucideIcon,
 } from 'lucide-react'
-import { Link } from '../app/router'
 import { useSettings } from '../app/settings'
 import { fetchHealth } from '../data/client'
 import { useQuery } from '../data/hooks'
@@ -293,54 +291,36 @@ function Identity({
 }
 export function Account() {
   const { user, requireSignIn, signOut } = useAuth(),
-    t = useT(),
-    c = useCopy()
-  const admin = user.role === 'admin'
+    t = useT()
   return (
     <div className="lr-sheet">
       <Identity
         icon={requireSignIn ? UserRound : Monitor}
         name={requireSignIn ? user.username : t('auth.localComputer')}
-        description={requireSignIn ? t(admin ? 'auth.role.admin' : 'auth.role.user') : t('auth.localOnly')}
+        description={requireSignIn ? t(user.role === 'admin' ? 'auth.role.admin' : 'auth.role.user') : t('auth.localOnly')}
       />
-      {admin && (
-        <>
-          <Link to="/admin/accounts">
-            {c('管理用户', 'Manage users')}
-            <ChevronRight size={16} />
-          </Link>
-          <Link to="/admin/settings">
-            {c('登录与访问权限', 'Sign-in and access')}
-            <ChevronRight size={16} />
-          </Link>
-        </>
-      )}
       {requireSignIn && <button onClick={() => void signOut()}>{t('nav.signOut')}</button>}
     </div>
   )
 }
 export function About() {
+  const { user } = useAuth()
+  const showVersion = desktop ? !desktop.update : user.role !== 'admin'
   const t = useT(),
     c = useCopy(),
-    health = useQuery('health', fetchHealth, { staleTime: 15000 })
+    health = useQuery(!showVersion ? null : 'health', fetchHealth, { staleTime: 15000 })
   return (
     <div className="lr-sheet">
-      <Identity icon={CirclePlay} name="LocalReel" description={c('桌面版', 'Desktop')} />
-      <Row label={c('服务版本', 'Server version')}>
+      <Identity icon={CirclePlay} name="LocalReel" description={desktop ? c('桌面版', 'Desktop') : c('网页版', 'Web')} />
+      {showVersion && <Row label={c('服务版本', 'Server version')}>
         <code>{health.data?.version ?? '—'}</code>
-      </Row>
+      </Row>}
       <Row label={t('preferences.about.server')}>
         <code>{location.origin}</code>
       </Row>
       <Row label={t('preferences.about.local')}>
         <span>{t('preferences.about.localValue')}</span>
       </Row>
-      {desktop?.update?.status && (
-        <Link to="/settings?panel=update">
-          {t('desktop.update.title')}
-          <ChevronRight size={16} />
-        </Link>
-      )}
     </div>
   )
 }

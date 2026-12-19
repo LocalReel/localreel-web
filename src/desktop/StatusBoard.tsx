@@ -9,10 +9,10 @@ export function StatusBoard({ health, uptime }: { health: AdminHealth; uptime?: 
   const ready = health.status === 'ok'
   const links = [
     ['/admin/sources', LibraryBig, c('媒体文件', 'Media files'), health.media_count.toLocaleString()],
-    ['/admin/scans', Radio, c('监视中的目录', 'Watched folders'), health.watchers.active],
+    ['/admin/scans', Radio, c('监视中的目录', 'Watched folders'), health.watchers.enabled ? health.watchers.active + '/' + (health.watchers.active + health.watchers.skipped.length) : c('关闭', 'Off')],
     ['/admin/jobs', ListChecks, c('转码排队', 'Queued transcodes'), health.transcodes.queued],
     [
-      '/admin/cache',
+      '/admin/jobs',
       MonitorPlay,
       c('正在转码', 'Active transcodes'),
       `${health.transcodes.running} / ${health.transcodes.limit}`,
@@ -27,13 +27,13 @@ export function StatusBoard({ health, uptime }: { health: AdminHealth; uptime?: 
             {ready ? c('服务运行正常', 'Server is healthy') : c('服务需要检查', 'Server needs attention')}
           </h2>
           <p>
-            LocalReel {health.version}
+            LocalReel · {health.mode}
             {uptime != null && ` · ${c('已运行', 'Uptime')} ${formatSpan(uptime)}`}
           </p>
         </div>
-        <Link to="/admin/settings?panel=system">
+        <Link to="/admin/settings">
           <Database size={15} />
-          {c('服务信息', 'Server information')}
+          {c('网络与访问', 'Network & access')}
           <ArrowUpRight size={14} />
         </Link>
       </header>

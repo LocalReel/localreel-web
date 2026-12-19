@@ -139,6 +139,142 @@ export interface SeriesDetail {
 
 export type PlaybackMode = 'direct' | 'ready' | 'preparing' | 'failed'
 
+/**
+ * T05 playback negotiation (protocol version 1).
+ *
+ * Shapes mirror the T04 `ClientPlaybackCapabilities` / `PlaybackDecision`
+ * serde JSON exactly; the server is the source of truth for the decision.
+ */
+export type SupportValue = 'supported' | 'unsupported' | 'unknown'
+
+/**
+ * A declared value dimension.
+ *
+ * `supported` lists every value the client claims, so a value outside the list
+ * is unsupported by that declaration. `unknown` means nothing was declared and
+ * must never be read as unsupported.
+ */
+export type SupportList =
+  | { state: 'supported'; values: string[] }
+  | { state: 'unsupported' }
+  | { state: 'unknown' }
+
+/** A declared numeric ceiling: an explicit value, no ceiling, or undeclared. */
+export type DeclaredLimit =
+  | { state: 'known'; value: number }
+  | { state: 'unlimited' }
+  | { state: 'unknown' }
+
+/** T04 `ClientPlaybackCapabilities` JSON. */
+export interface ClientPlaybackCapabilities {
+  containers: SupportList
+  video_codecs: SupportList
+  audio_codecs: SupportList
+  /** Supported non-SDR HDR formats; SDR is always implicitly supported. */
+  hdr: SupportList
+  max_width: DeclaredLimit
+  max_height: DeclaredLimit
+  max_bit_depth: DeclaredLimit
+  max_bitrate_bps: DeclaredLimit
+  /** Client can display subtitles embedded in the container. */
+  embedded_subtitles: SupportValue
+  /** Client can display sidecar subtitle files. */
+  sidecar_subtitles: SupportValue
+  /** Client can play HLS directly (native or through hls.js/MSE). */
+  hls: SupportValue
+}
+
+/**
+ * Preferences subset accepted in the version-1 negotiation body.
+ *
+ * Omitted fields fall back to T04 `PlaybackPreferences::default()` on the
+ * server; `requested_audio_track` travels as the old `audio` query parameter.
+ * `null` on a limit means "no explicit user limit".
+ */
+export interface PlaybackNegotiationPreferences {
+  allow_try_original_on_unknown?: boolean
+  allow_direct?: boolean
+  allow_remux?: boolean
+  allow_audio_transcode?: boolean
+  allow_video_transcode?: boolean
+  allow_burn_in?: boolean
+  degrade_acceptance?: 'never' | 'quality_only' | 'allow_audio_only'
+  save_data?: boolean
+  max_width?: number | null
+  max_height?: number | null
+  max_video_bitrate_bps?: number | null
+}
+
+/** Measured network conditions; `null` bandwidth means unknown. */
+export interface PlaybackNetworkConditions {
+  bandwidth_bps?: number | null
+}
+
+/** Optional JSON body for `POST /api/v1/media/:id/playback`. */
+export interface PlaybackNegotiationBody {
+  version: 1
+  capabilities: ClientPlaybackCapabilities
+  preferences?: PlaybackNegotiationPreferences
+  network?: PlaybackNetworkConditions
+}
+
+export type PlaybackDecisionStatus =
+  | 'executable'
+  | 'needs_authorization'
+  | 'needs_probe'
+  | 'blocked'
+
+export type PlaybackDecisionAction =
+  | 'direct'
+  | 'remux'
+  | 'audio_transcode_only'
+  | 'video_transcode'
+  | 'degrade'
+
+export type PlaybackSubtitleDelivery = 'none' | 'embedded' | 'sidecar' | 'burn_in'
+
+/** T04 `PlaybackTarget`; every field is present, `null` when not applicable. */
+export interface PlaybackTarget {
+  container: string | null
+  video_codec: string | null
+  audio_codec: string | null
+  audio_stream: number | null
+  video_bitrate_bps: number | null
+  max_width: number | null
+  max_height: number | null
+  max_bit_depth: number | null
+  hdr: string | null
+  hardware_acceleration: boolean
+}
+
+/** T04 `DegradeConstraint`, adjacently tagged (`kind`/`value`). */
+export type PlaybackDegradeConstraint =
+  | { kind: 'max_video_bitrate'; value: { max_bps: number } }
+  | {
+      kind: 'max_resolution'
+      value: { max_width: number | null; max_height: number | null }
+    }
+  | { kind: 'max_bit_depth'; value: { max_bit_depth: number } }
+  | { kind: 'tone_map_to_sdr' }
+  | { kind: 'audio_only' }
+
+/** T04 `PlaybackDecision`, attached only to negotiated responses. */
+export interface PlaybackDecision {
+  status: PlaybackDecisionStatus
+  action: PlaybackDecisionAction
+  target: PlaybackTarget | null
+  legacy_preset: 'h264_aac' | 'remux_h264' | 'remux_h264_aac' | null
+  /** Stable snake_case reason codes, sorted and deduplicated by the server. */
+  reasons: string[]
+  /** Unknown dimensions, sorted and deduplicated by the server. */
+  unknowns: string[]
+  constraints: PlaybackDegradeConstraint[]
+  requires_authorization: boolean
+  requires_new_job: boolean
+  subtitle: PlaybackSubtitleDelivery
+  subtitle_stream: number | null
+}
+
 export interface Playback {
   mode: PlaybackMode
   url?: string
@@ -148,6 +284,8 @@ export interface Playback {
   detail?: string
   /** Why it failed, for the console to translate. */
   code?: string
+  /** T05 negotiation report; absent on old servers and on requests without a body. */
+  decision?: PlaybackDecision
 }
 
 export interface Track {

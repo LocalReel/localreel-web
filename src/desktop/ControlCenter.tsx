@@ -4,10 +4,8 @@ import {
   ArrowLeft,
   ArrowRight,
   ArchiveRestore,
-  Boxes,
   ChevronLeft,
   CircleHelp,
-  Database,
   Film,
   FolderCog,
   HardDrive,
@@ -22,13 +20,11 @@ import {
   Power,
   Puzzle,
   Search,
-  Settings2,
   ShieldCheck,
   SlidersHorizontal,
   UserCircle,
   Users,
   X,
-  ArrowDownToLine,
   ScanLine,
   type LucideIcon,
 } from 'lucide-react'
@@ -45,203 +41,97 @@ import { OverviewPage } from '../features/admin/OverviewPage'
 import { ScansPage } from '../features/admin/ScansPage'
 import { SettingsPage } from '../features/admin/SettingsPage'
 import { SourcesPage } from '../features/admin/SourcesPage'
+import { pickLocalFile } from '../features/direct/DirectPlaybackHost'
 import { ScanActivityBanner } from '../features/jobs/ScanActivityBanner'
 import { PluginDetailPage } from '../features/plugins/PluginDetailPage'
 import { PluginsPage } from '../features/plugins/PluginsPage'
-import { DesktopStorageSection } from '../features/preferences/DesktopStorageSection'
 import { DesktopUpdateSection } from '../features/preferences/DesktopUpdateSection'
 import { useT } from '../i18n'
 import { desktop, useCopy } from './desktop'
 import { About, Account, Appearance, Playback, Shortcuts } from './Preferences'
 import './controls.css'
 
-type Area = 'settings' | 'admin' | 'plugins'
 type Destination = {
-  area: Area
   group: string
   to: string
   title: string
   icon: LucideIcon
   tags: string
   content: ReactNode
+  parent?: string
 }
 
+// Secondary views stay addressable and searchable without occupying another rail row.
 function useDestinations() {
-  const { user, requireSignIn } = useAuth()
+  const { user } = useAuth()
   const admin = user.role === 'admin'
   const c = useCopy()
   const items: Destination[] = []
-  function group(area: Area, group: string) {
-    return (to: string, title: string, icon: LucideIcon, tags: string, content: ReactNode) =>
-      items.push({ area, group, to, title, icon, tags, content })
+  function group(group: string) {
+    return (to: string, title: string, icon: LucideIcon, tags: string, content: ReactNode, parent?: string) =>
+      items.push({ group, to, title, icon, tags, content, parent })
   }
-  const personal = group('settings', c('使用偏好', 'Preferences'))
-  personal(
-    '/settings',
-    c('播放', 'Playback'),
-    Film,
-    '声音 静音 连播 解码 速度 倍速 防休眠 转码 volume sound mute next speed hls awake',
-    <Playback />,
-  )
-  personal(
-    '/settings?panel=appearance',
-    c('外观与语言', 'Appearance & language'),
-    Paintbrush,
-    '界面 主题 深色 浅色 颜色 强调色 动效 密度 中文 英文 亮色 暗色 theme light dark motion color density english',
-    <Appearance />,
-  )
-  personal(
-    '/settings?panel=shortcuts',
-    c('快捷键', 'Keyboard shortcuts'),
-    Keyboard,
-    '键盘 操作 热键 keys hotkeys',
-    <Shortcuts />,
-  )
-  const device = group('settings', c('此设备', 'This device'))
-  if (desktop?.appPaths && (admin || !requireSignIn))
-    device(
-      '/settings?panel=storage',
-      c('本机存储', 'Local storage'),
-      HardDrive,
-      '目录 路径 缓存 空间 清理 data cache path disk',
-      <DesktopStorageSection />,
-    )
-  if (desktop?.update?.status)
-    device(
-      '/settings?panel=update',
-      c('软件更新', 'Software updates'),
-      ArrowDownToLine,
-      '离线 升级 版本 检查 下载 version offline download',
-      <DesktopUpdateSection />,
-    )
-  device(
-    '/settings?panel=account',
-    c('账户与登录', 'Account & sign-in'),
-    UserCircle,
-    '用户 身份 退出 登录 logout user',
-    <Account />,
-  )
-  device(
-    '/settings?panel=about',
-    c('关于 LocalReel', 'About LocalReel'),
-    CircleHelp,
-    '版本 地址 version server',
-    <About />,
-  )
-  if (!admin) return items
-  const library = group('admin', c('媒体库', 'Library'))
-  library(
-    '/admin/overview',
-    c('运行概览', 'Overview'),
-    Activity,
-    '监控 健康 数据库 状态 转码 ffmpeg status health dashboard',
-    <OverviewPage view="overview" />,
-  )
-  library(
-    '/admin/sources',
-    c('媒体来源', 'Media sources'),
-    FolderCog,
-    '文件夹 目录 添加 路径 源 folder add path hls',
-    <SourcesPage />,
-  )
-  library(
-    '/admin/jobs',
-    c('任务队列', 'Job queue'),
-    ListChecks,
-    '后台 进度 失败 重试 jobs progress failed',
-    <JobsPage />,
-  )
-  library(
-    '/admin/scans',
-    c('扫描计划', 'Library scans'),
-    ScanLine,
-    '索引 定时 周期 schedule indexing',
-    <ScansPage />,
-  )
-  library(
-    '/admin/cache',
-    c('缓存管理', 'Cache management'),
-    Database,
-    '缩略图 转码 清理 空间 thumbnails transcodes cleanup',
-    <CachePage />,
-  )
-  const access = group('admin', c('连接与权限', 'Access'))
-  access(
-    '/admin/settings',
-    c('服务与访问', 'Server & access'),
-    Network,
-    '局域网 地址 端口 开机自启 启动 远程 登录 网络 lan port autostart sign-in remote',
-    <SettingsPage parts={['server', 'access', 'autostart']} />,
-  )
-  access(
-    '/admin/settings?panel=devices',
-    c('已连接设备', 'Connected devices'),
-    MonitorSmartphone,
-    '会话 撤销 session revoke',
-    <DevicesPage />,
-  )
-  access(
-    '/admin/accounts',
-    c('用户管理', 'Users'),
-    Users,
-    '账号 账户 密码 管理员 权限 accounts password roles',
-    <AccountsPage />,
-  )
-  const ops = group('admin', c('系统维护', 'Maintenance'))
-  ops(
-    '/admin/backup',
-    c('备份与恢复', 'Backup & restore'),
-    ArchiveRestore,
-    '导出 导入 数据库 export import database',
-    <BackupPage />,
-  )
-  ops('/admin/audit', c('操作日志', 'Audit log'), History, '记录 审计 活动 history events', <AuditPage />)
-  ops(
-    '/admin/settings?panel=system',
-    c('服务信息', 'Server information'),
-    Boxes,
-    '元数据 匹配 更新 版本 路径 软件 metadata match update version paths',
-    <>
-      <OverviewPage view="system" />
-      <SettingsPage parts={['about']} />
-    </>,
-  )
-  ops(
-    '/admin/settings?panel=danger',
-    c('关闭服务', 'Shut down server'),
-    Power,
-    '停止 危险 stop shutdown',
-    <SettingsPage parts={['danger']} />,
-  )
-  const extensions = group('plugins', c('扩展中心', 'Extensions'))
-  extensions(
-    '/plugins',
-    c('已安装扩展', 'Installed extensions'),
-    Puzzle,
-    '插件 运行 沙箱 权限 安装 启用 plugins sandbox install',
-    <PluginsPage view="installed" />,
-  )
-  extensions(
-    '/plugins?panel=trust',
-    c('签名与验证', 'Trust & verification'),
-    ShieldCheck,
-    '插件 签名 信任 包 审计 signature audit package',
-    <PluginsPage view="trust" />,
-  )
-  extensions(
-    '/plugins?panel=collections',
-    c('推荐合集', 'Collections'),
-    Layers,
-    '分类 片单 审核 shelves categories',
-    <PluginsPage view="collections" />,
-  )
-  extensions(
-    '/plugins?panel=experiences',
-    c('体验包', 'Experiences'),
-    PanelsTopLeft,
-    '发布 上传 界面 upload publish',
-    <PluginsPage view="experiences" />,
-  )
+
+  const personal = group(c('使用偏好', 'Preferences'))
+  personal('/settings', c('播放设置', 'Playback'), Film,
+    '声音 静音 连播 解码 速度 倍速 防休眠 转码 volume sound mute next speed hls awake', <Playback />)
+  personal('/settings?panel=appearance', c('外观与语言', 'Appearance & language'), Paintbrush,
+    '界面 主题 深色 浅色 颜色 强调色 动效 密度 中文 英文 亮色 暗色 theme light dark motion color density english', <Appearance />)
+  if (desktop) personal('/settings?panel=shortcuts', c('快捷键', 'Keyboard shortcuts'), Keyboard,
+    '键盘 操作 热键 keys hotkeys', <Shortcuts />)
+  personal('/settings?panel=account', c('我的账户', 'My account'), UserCircle,
+    '身份 退出 logout profile', <Account />)
+
+  if (admin) {
+    const library = group(c('媒体库', 'Library'))
+    library('/admin/sources', c('媒体来源', 'Media sources'), FolderCog,
+      '文件夹 目录 添加 路径 源 folder add path hls', <SourcesPage />)
+    library('/admin/scans', c('扫描记录', 'Scan history'), ScanLine,
+      '索引 扫描计划 问题 错误 失败 schedule indexing issues', <ScansPage />)
+    library('/admin/jobs', c('后台任务', 'Background jobs'), ListChecks,
+      '任务队列 转码 进度 失败 重试 queue progress failed', <JobsPage />)
+    library('/admin/cache', c('存储与缓存', 'Storage & cache'), HardDrive,
+      '本机存储 缓存管理 目录 路径 缩略图 转码 清理 空间 thumbnails transcodes cleanup data disk',
+      <CachePage />)
+
+    const access = group(c('服务与安全', 'Server & security'))
+    access('/admin/settings', c('网络与访问', 'Network & access'), Network,
+      '服务与访问 局域网 地址 端口 远程 登录 网络 lan port sign-in remote',
+      <SettingsPage parts={['server', 'access']} />)
+    access('/admin/accounts', c('用户与设备', 'Users & devices'), Users,
+      '用户管理 账号 账户 密码 管理员 权限 accounts password roles', <AccountsPage />)
+    access('/admin/settings?panel=devices', c('已连接设备', 'Connected devices'), MonitorSmartphone,
+      '会话 撤销 session revoke', <DevicesPage />, '/admin/accounts')
+    access('/admin/backup', c('备份与恢复', 'Backup & restore'), ArchiveRestore,
+      '导出 导入 数据库 export import database', <BackupPage />)
+
+    const extensions = group(c('扩展', 'Extensions'))
+    extensions('/plugins', c('扩展管理', 'Manage extensions'), Puzzle,
+      '已安装扩展 插件 运行 沙箱 权限 安装 启用 plugins sandbox install', <PluginsPage view="installed" />)
+    extensions('/plugins?panel=trust', c('签名与验证', 'Trust & verification'), ShieldCheck,
+      '插件 签名 信任 包 审计 signature audit package', <PluginsPage view="trust" />, '/plugins')
+    extensions('/plugins?panel=experiences', c('体验包', 'Experiences'), PanelsTopLeft,
+      '发布 上传 界面 upload publish', <PluginsPage view="experiences" />, '/plugins')
+    extensions('/plugins?panel=collections', c('推荐合集', 'Collections'), Layers,
+      '分类 片单 审核 shelves categories', <PluginsPage view="collections" />)
+  }
+
+  const system = group(c('系统', 'System'))
+  if (admin) {
+    system('/admin/overview', c('运行状态', 'Status'), Activity,
+      '运行概览 监控 健康 数据库 状态 转码 ffmpeg health dashboard overview', <OverviewPage view="overview" />)
+    system('/admin/settings?panel=system', c('高级设置', 'Advanced'), SlidersHorizontal,
+      '服务信息 元数据 匹配 开机自启 启动 metadata match autostart',
+      <><SettingsPage parts={['autostart']} /><OverviewPage view="system" /></>)
+    system('/admin/audit', c('操作日志', 'Audit log'), History,
+      '记录 审计 活动 history events', <AuditPage />, '/admin/settings?panel=system')
+    system('/admin/settings?panel=danger', c('关闭服务', 'Shut down server'), Power,
+      '停止 危险 stop shutdown', <SettingsPage parts={['danger']} />, '/admin/settings?panel=system')
+  }
+  const canUpdate = desktop ? !!desktop.update?.status : admin
+  system('/settings?panel=about', canUpdate ? c('关于与更新', 'About & updates') : c('关于 LocalReel', 'About LocalReel'),
+    CircleHelp, '软件更新 桌面更新 离线 升级 版本 检查 下载 地址 version offline download server',
+    <><About />{desktop ? (canUpdate && <DesktopUpdateSection />) : (admin && <OverviewPage view="update" />)}</>)
   return items
 }
 
@@ -250,7 +140,7 @@ function FindSetting({ items }: { items: Destination[] }) {
     t = useT()
   const [query, setQuery] = useState('')
   const matches = items.filter((item) =>
-    `${item.title} ${item.group} ${item.tags} ${item.to}`
+    `${item.title} ${item.group} ${item.tags}`
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   )
@@ -316,26 +206,45 @@ export function ControlCenter({ match, back }: { match: RouteMatch; back: string
     t = useT(),
     url = useLocation()
   const items = useDestinations()
-  const area: Area =
-    match.name === 'settings' ? 'settings' : match.name.startsWith('admin.') ? 'admin' : 'plugins'
-  const pages = items.filter((item) => item.area === area)
+  const pages = items.filter(item => !item.parent)
   const panel = new URLSearchParams(location.search).get('panel')
   const path = match.path.replace(/\/$/, '')
-  const current =
-    pages.find((item) => item.to === `${path}?panel=${panel}`) ??
-    pages.find((item) => item.to === path) ??
-    pages[0]
-  const sections = [
-    ['settings', t('nav.settings'), Settings2],
-    ['admin', c('管理', 'Manage'), SlidersHorizontal],
-    ['plugins', c('扩展', 'Extensions'), Puzzle],
-  ] as const
   const detail = match.name === 'plugin'
+  const target = detail ? '/plugins' : path + (panel ? '?panel=' + panel : '')
+  const aliases: Record<string, string> = {
+    '/settings?panel=update': '/settings?panel=about',
+    '/settings?panel=storage': '/admin/cache',
+    '/admin': '/admin/overview',
+  }
+  const current = items.find(item => item.to === (aliases[target] ?? target)) ??
+    (!aliases[target] ? items.find(item => item.to === path) : undefined)
+  const active = current?.parent ?? current?.to
+  const related = items.filter(item => active && item.parent === active)
+  const root = pages.find(item => item.to === active)
+  const firstLabel = active === '/plugins' ? c('已安装', 'Installed') :
+    active === '/admin/accounts' ? c('用户管理', 'Users') : c('常规', 'General')
+  useEffect(() => {
+    function search(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.defaultPrevented ||
+          document.querySelector('[aria-modal="true"], [role="menu"], dialog[open]')) return
+      if (desktop && event.key.toLowerCase() === 'o') {
+        event.preventDefault()
+        pickLocalFile()
+      } else if (event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        const input = document.querySelector<HTMLInputElement>('#global-search')
+        input?.focus()
+        input?.select()
+      }
+    }
+    window.addEventListener('keydown', search)
+    return () => window.removeEventListener('keydown', search)
+  }, [])
   useEffect(() => {
     document.querySelector('.lr-center .lr-links [aria-current]')?.scrollIntoView({ block: 'nearest' })
   }, [url])
   return (
-    <div className="lr-desk lr-center" data-area={area}>
+    <div className="lr-desk lr-center" data-area={active?.startsWith('/settings') ? 'settings' : 'admin'}>
       <a href="#main" className="skip-link">
         {t('nav.skip')}
       </a>
@@ -350,7 +259,7 @@ export function ControlCenter({ match, back }: { match: RouteMatch; back: string
           {pages.map(({ group, to, title, icon: Icon }, index) => (
             <div key={to}>
               {pages[index - 1]?.group !== group && <p className="lr-group">{group}</p>}
-              <Link className="lr-nav" to={to} aria-current={current.to === to ? 'page' : undefined}>
+              <Link className="lr-nav" to={to} aria-current={active === to ? 'page' : undefined}>
                 <Icon size={17} />
                 <span>{title}</span>
               </Link>
@@ -366,26 +275,35 @@ export function ControlCenter({ match, back }: { match: RouteMatch; back: string
           <button className="lr-icon" aria-label={c('前进', 'Forward')} onClick={() => history.forward()}>
             <ArrowRight size={17} />
           </button>
-          <nav className="lr-areas" aria-label={t('nav.primary')}>
-            {sections.map(([key, label, Icon]) => {
-              const first = items.find((i) => i.area === key)
-              return (
-                first && (
-                  <Link key={key} to={first.to} aria-current={key === area ? 'page' : undefined}>
-                    <Icon size={16} />
-                    {label}
-                  </Link>
-                )
-              )
-            })}
-          </nav>
+          <strong className="lr-center-title">{t('nav.settings')}</strong>
+          <Link to={back} className="lr-mobile-back" aria-label={c('返回片库', 'Back to library')}>
+            <ChevronLeft size={20} />
+          </Link>
+          <select className="lr-mobile-pages" aria-label={t('nav.settings')} value={active ?? ''}
+            onChange={event => navigate(event.target.value)}>
+            {!active && <option value="" disabled>{t('nav.settings')}</option>}
+            {[...new Set(pages.map(item => item.group))].map(group =>
+              <optgroup key={group} label={group}>
+                {pages.filter(item => item.group === group).map(item =>
+                  <option key={item.to} value={item.to}>{item.title}</option>)}
+              </optgroup>)}
+          </select>
           <FindSetting items={items} key={url} />
         </header>
         <main id="main" tabIndex={-1} className="lr-content">
-          <ScanActivityBanner />
+          {match.name !== 'admin.jobs' && <ScanActivityBanner />}
           {current ? (
             <div className="lr-controls" key={current.to} data-page={current.to}>
-              <h1>{detail ? c('扩展详情', 'Extension details') : current.title}</h1>
+              <h1>{detail ? c('扩展详情', 'Extension details') : root?.title}</h1>
+              {!detail && root && related.length > 0 && (
+                <nav className="lr-subpages" aria-label={root.title}>
+                  {[root, ...related].map(item => (
+                    <Link key={item.to} to={item.to} aria-current={current === item ? 'page' : undefined}>
+                      {item === root ? firstLabel : item.title}
+                    </Link>
+                  ))}
+                </nav>
+              )}
               {detail ? (
                 <PluginDetailPage key={match.params.id} pluginId={match.params.id} />
               ) : (

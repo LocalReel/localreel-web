@@ -149,6 +149,12 @@
   background: var(--media-void);
 }
 
+/* Preparing/failed states have no video to give the frame its aspect height;
+   without a floor their centred status overlay collapses behind the metadata. */
+.frameStatus {
+  min-height: min(56.25vw, 62dvh);
+}
+
 .video {
   width: 100%;
   height: auto;

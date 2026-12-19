@@ -1,8 +1,6 @@
 import { useState } from 'react'
 
-import { useSettings } from '../../app/settings'
 import {
-  fetchAdminHealth,
   fetchAutostart,
   fetchServerConfig,
   setAutostart,
@@ -16,31 +14,16 @@ import { Button } from '../../ui/Button'
 import { useConfirm } from '../../ui/Feedback'
 import { Panel } from '../../ui/Panel'
 import { LoadingRow } from '../../ui/Spinner'
-import { ChoiceGroup, FactList, Notice, PathList, useAction } from './shared'
+import { FactList, Notice, useAction } from './shared'
 import styles from './Admin.module.css'
 
-/** The cards this page can show: the console's rail asks for one group at a time. */
-/**
- * Appearance is a browser preference, not server state: it is written straight
- * through the settings context, which applies it to the document and stores it
- * locally. Everything below is read-only facts about this install.
- */
-export type SettingsPart =
-  | 'appearance'
-  | 'server'
-  | 'access'
-  | 'autostart'
-  | 'about'
-  | 'danger'
-export function SettingsPage({ parts }: { parts?: SettingsPart[] }) {
+type SettingsPart = 'server' | 'access' | 'autostart' | 'danger'
+
+export function SettingsPage({ parts }: { parts: SettingsPart[] }) {
   const t = useT()
-  // No `parts` means "everything", which is what a direct visit to the old
-  // settings URL got before the console grew a rail.
-  const show = (part: SettingsPart) => !parts || parts.includes(part)
-  const { settings, update, reset } = useSettings()
-  const health = useQuery('admin:health', fetchAdminHealth, { staleTime: 15_000 })
-  const config = useQuery('admin:config', fetchServerConfig, { staleTime: 60_000 })
-  const startup = useQuery('admin:autostart', fetchAutostart, { staleTime: 15_000 })
+  const show = (part: SettingsPart) => parts.includes(part)
+  const config = useQuery(show('server') || show('access') ? 'admin:config' : null, fetchServerConfig, { staleTime: 60_000 })
+  const startup = useQuery(show('autostart') ? 'admin:autostart' : null, fetchAutostart, { staleTime: 15_000 })
   const confirm = useConfirm()
   const stop = useAction()
   const remote = useAction()
@@ -106,67 +89,6 @@ export function SettingsPage({ parts }: { parts?: SettingsPart[] }) {
 
   return (
     <div className={styles.stack}>
-      {show('appearance') ? (
-      <Panel title={t('settings.appearance')} note={t('settings.appearance.body')}>
-        <div className={styles.settingsGrid}>
-          <ChoiceGroup
-            label={t('settings.theme')}
-            value={settings.theme}
-            onChange={theme => update({ theme })}
-            options={[
-              { value: 'dark', label: t('settings.theme.dark') },
-              { value: 'light', label: t('settings.theme.light') },
-            ]}
-          />
-          <ChoiceGroup
-            label={t('settings.accent')}
-            value={settings.accent}
-            onChange={accent => update({ accent })}
-            options={[
-              { value: 'tungsten', label: t('settings.accent.tungsten') },
-              { value: 'mint', label: t('settings.accent.mint') },
-              { value: 'rose', label: t('settings.accent.rose') },
-              { value: 'steel', label: t('settings.accent.steel') },
-            ]}
-          />
-          <ChoiceGroup
-            label={t('settings.density')}
-            value={settings.density}
-            onChange={density => update({ density })}
-            options={[
-              { value: 'comfortable', label: t('settings.density.comfortable') },
-              { value: 'compact', label: t('settings.density.compact') },
-            ]}
-          />
-          <ChoiceGroup
-            label={t('settings.motion')}
-            value={settings.motion}
-            onChange={motion => update({ motion })}
-            options={[
-              { value: 'full', label: t('settings.motion.full') },
-              { value: 'reduced', label: t('settings.motion.reduced') },
-            ]}
-          />
-          <ChoiceGroup
-            label={t('settings.language')}
-            value={settings.lang}
-            onChange={lang => update({ lang })}
-            hint={t('settings.language.body')}
-            options={[
-              { value: 'en', label: 'English' },
-              { value: 'zh', label: '中文' },
-            ]}
-          />
-        </div>
-
-        <div className={styles.formFoot}>
-          <Button variant="secondary" icon="refresh" onClick={reset}>
-            {t('settings.reset')}
-          </Button>
-        </div>
-      </Panel>
-      ) : null}
-
       {show('server') ? (
       <Panel title={t('settings.server')} note={t('settings.server.body')}>
         {config.error ? <Notice error={config.error} onDismiss={() => config.reload()} /> : null}
@@ -203,20 +125,6 @@ export function SettingsPage({ parts }: { parts?: SettingsPart[] }) {
                       },
                     ]
                   : []),
-                {
-                  key: 'watch',
-                  label: t('settings.server.watch'),
-                  value: config.data.scan_watch
-                    ? t('settings.server.on')
-                    : t('settings.server.off'),
-                },
-                {
-                  key: 'update',
-                  label: t('settings.server.update'),
-                  value: config.data.update_check
-                    ? t('settings.server.on')
-                    : t('settings.server.off'),
-                },
               ]}
             />
             <p className={styles.muted}>{t('settings.server.hint')}</p>
@@ -301,31 +209,6 @@ export function SettingsPage({ parts }: { parts?: SettingsPart[] }) {
             </div>
           </>
         ) : startup.loading ? (
-          <LoadingRow>{t('common.loading')}</LoadingRow>
-        ) : null}
-      </Panel>
-      ) : null}
-
-      {show('about') ? (
-      <Panel title={t('settings.about')} note={t('settings.about.body')}>
-        {health.error ? <Notice error={health.error} onDismiss={() => health.reload()} /> : null}
-        {health.data ? (
-          <>
-            <FactList
-              items={[
-                {
-                  key: 'version',
-                  label: t('overview.version'),
-                  value: health.data.version,
-                  mono: true,
-                },
-                { key: 'mode', label: t('overview.mode'), value: health.data.mode, mono: true },
-              ]}
-            />
-            <h3 className={styles.subHead}>{t('overview.paths')}</h3>
-            <PathList health={health.data} />
-          </>
-        ) : health.loading ? (
           <LoadingRow>{t('common.loading')}</LoadingRow>
         ) : null}
       </Panel>

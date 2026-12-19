@@ -120,7 +120,9 @@ try {
   await send('Page.navigate', { url: `${base}/admin/settings` })
   await sleep(2200)
 
-  if (!(await clickByText('Devices'))) throw new Error('the settings rail has no Devices group')
+  if (!(await clickByText('Users & devices'))) throw new Error('missing user management')
+  await sleep(350)
+  if (!(await clickByText('Connected devices'))) throw new Error('the settings rail has no Devices group')
   await sleep(800)
   if (!(await clickByText('Show a code'))) throw new Error('no pairing button on the Devices pane')
   await sleep(1200)

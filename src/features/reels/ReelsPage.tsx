@@ -467,6 +467,14 @@ function ReelCard({
                 {playback.error?.message && playback.error.message !== 'busy' ? (
                   <p>{playbackErrorText(playback.playback, t)}</p>
                 ) : null}
+                {playback.needsAuthorization ? (
+                  <>
+                    <p>{t('player.authorizeOriginalHint')}</p>
+                    <button type="button" className={styles.back} onClick={playback.authorizeOriginal}>
+                      {t('player.authorizeOriginal')}
+                    </button>
+                  </>
+                ) : null}
               </>
             ) : (
               <>
