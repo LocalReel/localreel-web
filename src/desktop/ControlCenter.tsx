@@ -150,7 +150,7 @@ function useDestinations() {
     system('/admin/overview', c('运行状态', 'Status'), Activity,
       '运行概览 监控 健康 数据库 状态 转码 ffmpeg health dashboard overview', <OverviewPage view="overview" />)
     system('/admin/settings?panel=system', c('高级设置', 'Advanced'), SlidersHorizontal,
-      '服务信息 元数据 匹配 开机自启 启动 metadata match autostart',
+      '服务信息 元数据 匹配 开机自启 启动 后台运行 托盘 隐藏图标 metadata match autostart tray background',
       <><SettingsPage parts={['autostart']} /><OverviewPage view="system" /></>)
     system('/admin/audit', c('操作日志', 'Audit log'), History,
       '记录 审计 活动 history events', <AuditPage />, '/admin/settings?panel=system')

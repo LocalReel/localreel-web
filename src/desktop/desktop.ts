@@ -22,6 +22,7 @@ export const desktop = (
         status(): Promise<{ phase?: string } | null>
         onState?(callback: (state: { phase?: string }) => void): () => void
       }
+      background?(enabled?: boolean): Promise<boolean | null>
       appPaths?(): Promise<DesktopPaths | null>
       changeStorage?(key: StorageKey, cancel: boolean): Promise<DesktopPaths | null>
       platform?: string

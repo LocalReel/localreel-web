@@ -420,6 +420,14 @@ export async function startMockServer({
         })
         return
       }
+      if (url.pathname === '/api/v1/admin/config' && request.method === 'GET') {
+        sendJson(response, 200, {
+          host: '0.0.0.0', port: 3001, mode: 'server', allow_remote: true,
+          require_sign_in: true, require_sign_in_forced: true,
+          lan: true, loopback_only: false, lan_address: '192.0.2.7:3001',
+        })
+        return
+      }
       if (url.pathname === '/api/v1/pairing' && request.method === 'POST') {
         pairingMints += 1
         const now = Math.floor(Date.now() / 1000)
@@ -440,8 +448,8 @@ export async function startMockServer({
         sendJson(response, 200, {
           code: 'NVEP-QUFX',
           expires_at: now + 120,
-          url: 'http://127.0.0.1:3001',
-          address: 'http://127.0.0.1:3001',
+          url: 'http://192.0.2.7:3001',
+          address: 'http://192.0.2.7:3001',
           user: { id: 1, username: 'owner' },
           qr_svg:
             '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#000"/></svg>',

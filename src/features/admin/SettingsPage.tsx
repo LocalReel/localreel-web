@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
+  fetchAuthStatus,
   fetchAutostart,
+  setupOwner,
   fetchServerConfig,
   setAutostart,
   setRemoteAccess,
@@ -9,6 +11,8 @@ import {
   shutdown,
 } from '../../data/client'
 import { useQuery } from '../../data/hooks'
+import { desktop } from '../../desktop/desktop'
+import { TextField } from '../../ui/Field'
 import { useT } from '../../i18n'
 import { Button } from '../../ui/Button'
 import { useConfirm } from '../../ui/Feedback'
@@ -23,6 +27,10 @@ export function SettingsPage({ parts }: { parts: SettingsPart[] }) {
   const t = useT()
   const show = (part: SettingsPart) => parts.includes(part)
   const config = useQuery(show('server') || show('access') ? 'admin:config' : null, fetchServerConfig, { staleTime: 60_000 })
+  const auth = useQuery(show('server') ? 'admin:owner' : null, fetchAuthStatus)
+  const [username, setUsername] = useState('owner')
+  const [password, setPassword] = useState('')
+  const needsOwner = auth.data?.needs_owner && !config.data?.allow_remote
   const startup = useQuery(show('autostart') ? 'admin:autostart' : null, fetchAutostart, { staleTime: 15_000 })
   const confirm = useConfirm()
   const stop = useAction()
@@ -59,13 +67,18 @@ export function SettingsPage({ parts }: { parts: SettingsPart[] }) {
   const toggleRemote = async (current: boolean) => {
     const ok = await confirm({
       title: current ? t('settings.server.remote.offConfirm') : t('settings.server.remote.onConfirm'),
-      body: t('settings.server.remote.confirmBody'),
+      body: t(current ? 'settings.server.remote.stopBody' : 'settings.server.remote.confirmBody'),
       confirmLabel: current ? t('settings.server.remote.off') : t('settings.server.remote.on'),
       cancelLabel: t('common.cancel'),
       danger: !current,
     })
     if (!ok) return
     await remote.run('remote', async () => {
+      if (!current && needsOwner) {
+        await setupOwner(username.trim(), password)
+        setPassword('')
+        auth.reload()
+      }
       await setRemoteAccess(!current)
       setSavedNotice(t('settings.server.remote.saved'))
       await config.reload()
@@ -115,7 +128,7 @@ export function SettingsPage({ parts }: { parts: SettingsPart[] }) {
                     ? t('settings.server.lan.on')
                     : t('settings.server.lan.off'),
                 },
-                ...(config.data.lan_address
+                ...(config.data.lan && !config.data.loopback_only && config.data.lan_address
                   ? [
                       {
                         key: 'lanAddress',
@@ -128,12 +141,27 @@ export function SettingsPage({ parts }: { parts: SettingsPart[] }) {
               ]}
             />
             <p className={styles.muted}>{t('settings.server.hint')}</p>
+            {auth.error ? <Notice error={auth.error} onDismiss={() => auth.reload()} /> : null}
+            {needsOwner ? (
+              <div className="grid gap-3">
+                <p className={styles.muted}>{t('settings.server.owner')}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <TextField label={t('auth.field.username')} autoComplete="username"
+                    value={username} onChange={event => setUsername(event.target.value)} />
+                  <TextField type="password" label={t('auth.field.password')} autoComplete="new-password"
+                    hint={t('auth.hint.password')} value={password} onChange={event => setPassword(event.target.value)} />
+                </div>
+              </div>
+            ) : null}
+            {remote.error ? <Notice error={remote.error} onDismiss={remote.reset} /> : null}
 
             <div className={styles.formFoot}>
               <Button
                 variant={config.data.allow_remote ? 'secondary' : 'primary'}
                 icon={config.data.allow_remote ? 'close' : 'globe'}
                 loading={remote.pending === 'remote'}
+                disabled={!!savedNotice || signInSaved || (!config.data.allow_remote &&
+                  (!auth.data || !!auth.error || !!needsOwner && (!username.trim() || password.length < 8)))}
                 onClick={() => void toggleRemote(config.data!.allow_remote)}
               >
                 {config.data.allow_remote
@@ -164,7 +192,7 @@ export function SettingsPage({ parts }: { parts: SettingsPart[] }) {
                 variant={config.data.require_sign_in ? 'secondary' : 'primary'}
                 icon={config.data.require_sign_in ? 'close' : 'user'}
                 loading={signIn.pending === 'signin'}
-                disabled={config.data.require_sign_in_forced}
+                disabled={config.data.require_sign_in_forced || !!savedNotice || signInSaved}
                 onClick={() => void toggleSignIn(config.data!.require_sign_in)}
               >
                 {config.data.require_sign_in
@@ -182,6 +210,8 @@ export function SettingsPage({ parts }: { parts: SettingsPart[] }) {
         ) : null}
       </Panel>
       ) : null}
+
+      {show('autostart') && desktop?.background ? <BackgroundSettings readWrite={desktop.background} /> : null}
 
       {show('autostart') ? (
       <Panel title={t('settings.autostart')} note={t('settings.autostart.body')}>
@@ -234,5 +264,41 @@ export function SettingsPage({ parts }: { parts: SettingsPart[] }) {
       </Panel>
       ) : null}
     </div>
+  )
+}
+
+function BackgroundSettings({ readWrite }: { readWrite: (enabled?: boolean) => Promise<boolean | null> }) {
+  const t = useT()
+  const [enabled, setEnabled] = useState<boolean | null>()
+  const change = useAction()
+  useEffect(() => {
+    let active = true
+    const refresh = () => void readWrite().then(value => {
+      if (active) setEnabled(value)
+    }).catch(() => { if (active) setEnabled(null) })
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refresh)
+    }
+  }, [readWrite])
+
+  return (
+    <Panel title={t('settings.background')} note={t('settings.background.body')}>
+      {enabled === null || change.error ? <p role="alert">{t('settings.background.error')}</p> : null}
+      <div className={styles.formFoot}>
+        <Button
+          role="switch"
+          aria-checked={!!enabled}
+          disabled={typeof enabled !== 'boolean'}
+          variant={enabled ? 'secondary' : 'primary'}
+          loading={change.pending !== null}
+          onClick={() => void change.run('background', async () => setEnabled(await readWrite(!enabled)))}
+        >
+          {t(enabled ? 'settings.background.disable' : 'settings.background.enable')}
+        </Button>
+      </div>
+    </Panel>
   )
 }

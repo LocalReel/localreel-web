@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { createPairing, fetchDevices, revokeDevice, type DeviceInfo, type PairingCode } from '../../data/client'
+import { Link } from '../../app/router'
+import { createPairing, fetchDevices, fetchServerConfig, revokeDevice, type DeviceInfo, type PairingCode } from '../../data/client'
 import { useInterval, useQuery } from '../../data/hooks'
 import { useT } from '../../i18n'
 import { Button } from '../../ui/Button'
 import { useConfirm } from '../../ui/Feedback'
 import { Panel } from '../../ui/Panel'
 import { LoadingRow } from '../../ui/Spinner'
-import { useAction } from './shared'
+import { Notice, useAction } from './shared'
 
 /**
  * Devices, and the code that pairs one.
@@ -24,6 +25,9 @@ import { useAction } from './shared'
 export function DevicesPage() {
   const t = useT()
   const devices = useQuery('admin:devices', fetchDevices, { staleTime: 15_000 })
+  const config = useQuery('admin:config', fetchServerConfig)
+  const lan = config.data?.lan && !config.data.loopback_only
+  const ready = lan && config.data?.lan_address && !config.error
   const confirm = useConfirm()
   const action = useAction()
   const [pairing, setPairing] = useState<PairingCode | null>(null)
@@ -68,6 +72,7 @@ export function DevicesPage() {
   }, [devices.data, pairing, pairedAs])
 
   const startPairing = async () => {
+    if (!ready) return
     const minted = await action.run('pairing', () => createPairing())
     if (!minted) return
     known.current = devices.data ? new Set(devices.data.map(device => device.id)) : null
@@ -96,12 +101,22 @@ export function DevicesPage() {
         title={t('devices.pair.title')}
         note={t('devices.pair.body')}
         tools={
-          <Button variant="secondary" onClick={() => void startPairing()} loading={action.pending === 'pairing'}>
+          <Button variant="secondary" disabled={!ready} onClick={() => void startPairing()} loading={action.pending === 'pairing'}>
             {pairing ? t('devices.pair.again') : t('devices.pair.action')}
           </Button>
         }
       >
-        {pairedAs ? (
+        {action.error ? <Notice error={action.error} onDismiss={action.reset} /> : null}
+        {config.error ? (
+          <Notice error={config.error} onDismiss={() => config.reload()} />
+        ) : config.loading ? (
+          <LoadingRow>{t('common.loading')}</LoadingRow>
+        ) : !ready ? (
+          <div className="grid justify-items-start gap-3 text-sm">
+            <p>{t(lan ? 'devices.pair.noAddress' : 'devices.pair.localOnly')}</p>
+            <Link className="font-medium underline" to="/admin/settings">{t('devices.pair.network')}</Link>
+          </div>
+        ) : pairedAs ? (
           <div className="grid gap-2">
             <p className="text-sm text-[color:var(--fg)]">
               {t('devices.pair.paired', { name: pairedAs })}
