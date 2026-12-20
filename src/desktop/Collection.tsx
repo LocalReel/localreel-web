@@ -23,6 +23,7 @@ import { fetchFeed, fetchMedia, fetchSeries, fetchSeriesDetail } from '../data/c
 import { useQuery } from '../data/hooks'
 import { openLocalBrowser } from '../features/browse/LocalBrowseHost'
 import { pickLocalFile } from '../features/direct/DirectPlaybackHost'
+import { pageAllowsSection, useExperienceComposition } from '../features/experience/composition'
 import { useProgressIndex } from '../features/library/useProgress'
 import { useT } from '../i18n'
 import { formatDuration } from '../lib/format'
@@ -216,6 +217,8 @@ function Shelf({ title, to, clips, look }: { title: string; to: string; clips: C
 export function Home({ look, add, adding }: HomeProps) {
   const c = useCopy()
   const t = useT()
+  const composition = useExperienceComposition()
+  const home = (section: string) => pageAllowsSection(composition, 'home', section, 'desktop')
   const feed = useQuery('feed:200', () => fetchFeed(200), { staleTime: 30_000 })
   const recent = useQuery('media:desk:recent', () => fetchMedia({ limit: 16 }))
   const latest = (recent.data?.items ?? []).filter((item) => item.missing_at == null)
@@ -246,14 +249,18 @@ export function Home({ look, add, adding }: HomeProps) {
   )
   return (
     <>
-      <Spotlight items={featured} look={look} />
-      <Shelf
-        title={t('library.filter.continue')}
-        to="/library?filter=continue"
-        clips={ongoing.slice(1, 6)}
-        look={look}
-      />
-      <Shelf title={c('最近添加', 'Recently added')} to="/library" clips={remaining} look={look} />
+      {home('spotlight') && <Spotlight items={featured} look={look} />}
+      {home('continue') && (
+        <Shelf
+          title={t('library.filter.continue')}
+          to="/library?filter=continue"
+          clips={ongoing.slice(1, 6)}
+          look={look}
+        />
+      )}
+      {home('recent') && (
+        <Shelf title={c('最近添加', 'Recently added')} to="/library" clips={remaining} look={look} />
+      )}
       {items.length === 1 && (
         <div className="lr-single">
           <button className="lr-btn" onClick={pickLocalFile}>
@@ -326,6 +333,8 @@ const pageCounts = new Map<string, number>()
 function Videos({ look }: { look: Look }) {
   const c = useCopy()
   const t = useT()
+  const composition = useExperienceComposition()
+  const library = (section: string) => pageAllowsSection(composition, 'library', section)
   const search = location.search
   const query = selection(search)
   const [view, setView] = usePreference('localreel.desktop.view', ['grid', 'list'] as const)
@@ -367,7 +376,7 @@ function Videos({ look }: { look: Look }) {
   const count = first.data?.total
   return (
     <div className="lr-library" data-size={size} data-view={view}>
-      <div className="lr-heading">
+      {library('header') && <div className="lr-heading">
         <h1 title={title}>{title}</h1>
         <small>{count?.toLocaleString()}</small>
         {(query.q || query.folder != null) && (
@@ -388,8 +397,8 @@ function Videos({ look }: { look: Look }) {
             {c('沉浸浏览', 'Play as reels')}
           </Link>
         ) : null}
-      </div>
-      <div className="lr-tools">
+      </div>}
+      {library('filters') && <div className="lr-tools">
         <label className="lr-sort">
           <ArrowDownWideNarrow size={16} />
           <select
@@ -457,7 +466,8 @@ function Videos({ look }: { look: Look }) {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
+      {library('results') && <>
       {first.data?.items.length ? (
         <>
           <div
@@ -500,6 +510,7 @@ function Videos({ look }: { look: Look }) {
           empty={first.data ? c('这里还没有符合条件的视频', 'No matching videos') : undefined}
         />
       )}
+      </>}
     </div>
   )
 }
@@ -517,6 +528,9 @@ function More({ page, search, look }: { page: number; search: string; look: Look
 export function Episodes({ id, look }: { id: string; look: Look }) {
   const t = useT()
   const c = useCopy()
+  const composition = useExperienceComposition()
+  const showDetails = pageAllowsSection(composition, 'show', 'details')
+  const showEpisodes = pageAllowsSection(composition, 'show', 'episodes')
   const progress = useProgressIndex()
   const detail = useQuery(`series:${id}`, () => fetchSeriesDetail(id), { staleTime: 60_000 })
   if (!detail.data) return <Message retry={detail.error ? detail.reload : undefined} />
@@ -535,7 +549,7 @@ export function Episodes({ id, look }: { id: string; look: Look }) {
         <ChevronLeft size={16} />
         {c('系列', 'Series')}
       </Link>
-      <section className="lr-feature">
+      {showDetails && <section className="lr-feature">
         <div className="lr-landscape">
           <Artwork clip={series.thumbnail_path ? series : (next ?? series)} eager />
         </div>
@@ -559,18 +573,22 @@ export function Episodes({ id, look }: { id: string; look: Look }) {
             </div>
           )}
         </div>
-      </section>
-      <div className="lr-heading lr-episodes">
-        <h1>{t('show.episodes')}</h1>
-      </div>
-      {episodes.length ? (
-        <div className="lr-grid">
-          {episodes.map((clip) => (
-            <Tile key={clip.id} clip={clip} look={look} progress={progress.get(clip.id)} />
-          ))}
-        </div>
-      ) : (
-        <Message empty={t('show.empty')} />
+      </section>}
+      {showEpisodes && (
+        <>
+          <div className="lr-heading lr-episodes">
+            <h1>{t('show.episodes')}</h1>
+          </div>
+          {episodes.length ? (
+            <div className="lr-grid">
+              {episodes.map((clip) => (
+                <Tile key={clip.id} clip={clip} look={look} progress={progress.get(clip.id)} />
+              ))}
+            </div>
+          ) : (
+            <Message empty={t('show.empty')} />
+          )}
+        </>
       )}
     </>
   )

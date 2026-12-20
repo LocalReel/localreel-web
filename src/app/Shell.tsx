@@ -4,6 +4,13 @@ import { primaryNav, type NavItem } from './nav'
 import { navigate, Link } from './router'
 import { isActive, sectionOf, type RouteMatch } from './match'
 import { useAuth } from '../features/auth/context'
+import {
+  landingPath,
+  navAllowed,
+  searchDestination,
+  useExperienceComposition,
+  visibleNavItems,
+} from '../features/experience/composition'
 import { useT } from '../i18n'
 import { Icon } from '../ui/Icons'
 import { Menu, MenuItem, MenuLabel } from '../ui/Menu'
@@ -13,6 +20,8 @@ import styles from './Shell.module.css'
 /** The chrome every non-immersive page shares. */
 export function Shell({ match, children }: { match: RouteMatch; children: ReactNode }) {
   const t = useT()
+  const composition = useExperienceComposition()
+  const destination = landingPath(composition?.start)
 
   // The desktop shell hides the OS title bar, so the app has to draw one and
   // say where a window may be dragged from. Detected here rather than injected,
@@ -57,9 +66,11 @@ export function Shell({ match, children }: { match: RouteMatch; children: ReactN
         input.select()
         return
       }
-      navigate('/')
+      navigate(searchDestination(composition?.routes, composition?.start))
       window.setTimeout(() => {
-        const next = document.getElementById('global-search') as HTMLInputElement | null
+        const next =
+          (document.getElementById('global-search') as HTMLInputElement | null) ??
+          (document.getElementById('library-search') as HTMLInputElement | null)
         next?.focus()
       }, 30)
     }
@@ -77,7 +88,7 @@ export function Shell({ match, children }: { match: RouteMatch; children: ReactN
         bridge?.openWindow
       ) {
         event.preventDefault()
-        void bridge.openWindow('/')
+        void bridge.openWindow(destination)
         return
       }
       if (event.key === 'F11' && bridge?.toggleFullscreen) {
@@ -87,7 +98,7 @@ export function Shell({ match, children }: { match: RouteMatch; children: ReactN
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [composition?.routes, composition?.start, destination])
 
   return (
     <div className={styles.app}>
@@ -107,16 +118,18 @@ export function Shell({ match, children }: { match: RouteMatch; children: ReactN
   )
 }
 
-function visibleNav(admin: boolean): NavItem[] {
-  return primaryNav.filter(item => !item.adminOnly || admin)
+function visibleNav(admin: boolean, routes: readonly string[] | undefined): NavItem[] {
+  return visibleNavItems(primaryNav, routes, admin)
 }
 
 function Sidebar({ match }: { match: RouteMatch }) {
   const t = useT()
   const { user } = useAuth()
+  const composition = useExperienceComposition()
   const admin = user.role === 'admin'
   const section = sectionOf(match)
-  const items = visibleNav(admin)
+  const items = visibleNav(admin, composition?.routes)
+  const destination = landingPath(composition?.start)
 
   return (
     <aside className={styles.rail} aria-label={t('nav.primary')}>
@@ -125,7 +138,7 @@ function Sidebar({ match }: { match: RouteMatch }) {
           hand-written label here said "LocalReel" while the link visibly read
           "Screening room LocalReel", which is a WCAG 2.5.3 mismatch — someone
           using voice control says what they see, and it did not match. */}
-      <Link to="/" className={styles.brand}>
+      <Link to={destination} className={styles.brand}>
         <span className={styles.brandKicker}>{t('home.kicker')}</span>
         <span className={styles.brandWord}>LocalReel</span>
         {/* Shown instead of the wordmark when the rail collapses to icons. The
@@ -160,7 +173,10 @@ function Sidebar({ match }: { match: RouteMatch }) {
 function Topbar({ match }: { match: RouteMatch }) {
   const t = useT()
   const [query, setQuery] = useState('')
-  const showSearch = match.name !== 'library'
+  const composition = useExperienceComposition()
+  const destination = landingPath(composition?.start)
+  const libraryAllowed = navAllowed(composition?.routes, 'library')
+  const showSearch = match.name !== 'library' && libraryAllowed
   const openWindow = (window as { localreelDesktop?: { openWindow?: (target: string) => Promise<boolean> } })
     .localreelDesktop?.openWindow
 
@@ -173,7 +189,7 @@ function Topbar({ match }: { match: RouteMatch }) {
   return (
     <header className={styles.topbar}>
       <div className={styles.topbarInner}>
-        <Link to="/" className={styles.mobileBrand} aria-label="LocalReel">
+        <Link to={destination} className={styles.mobileBrand} aria-label="LocalReel">
           LocalReel
         </Link>
 
@@ -201,7 +217,7 @@ function Topbar({ match }: { match: RouteMatch }) {
               aria-label={t('common.newWindow')}
               title={t('common.newWindow')}
               className="grid size-9 place-items-center rounded-[var(--radius-sm)] text-[color:var(--fg-muted)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--fg)]"
-              onClick={() => void openWindow('/')}
+              onClick={() => void openWindow(destination)}
             >
               <Icon name="layers" size={18} />
             </button>
@@ -263,9 +279,10 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
 function BottomNav({ match }: { match: RouteMatch }) {
   const t = useT()
   const { user } = useAuth()
+  const composition = useExperienceComposition()
   const admin = user.role === 'admin'
   const section = sectionOf(match)
-  const items = visibleNav(admin)
+  const items = visibleNav(admin, composition?.routes)
 
   return (
     <nav className={styles.bottomNav} aria-label={t('nav.primary')}>

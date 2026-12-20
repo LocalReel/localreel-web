@@ -10,6 +10,7 @@ import { Empty } from '../../ui/Empty'
 import { Icon } from '../../ui/Icons'
 import { Spinner } from '../../ui/Spinner'
 import { playedRatio, useProgressIndex } from '../library/useProgress'
+import { pageAllowsSection, useExperienceComposition } from '../experience/composition'
 
 /**
  * One show: every episode the scanner grouped under the same folder, plus a
@@ -30,6 +31,9 @@ const TILE_STATE = {
 } as const
 export function ShowPage({ id }: { id: string }) {
   const t = useT()
+  const composition = useExperienceComposition()
+  const showDetails = pageAllowsSection(composition, 'show', 'details')
+  const showEpisodes = pageAllowsSection(composition, 'show', 'episodes')
   const detail = useQuery(`series:${id}`, () => fetchSeriesDetail(id), { staleTime: 60_000 })
   const progress = useProgressIndex()
 
@@ -80,7 +84,7 @@ export function ShowPage({ id }: { id: string }) {
         {t('show.back')}
       </Link>
 
-      <header className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] items-start gap-6 mb-8 max-[40rem]:grid-cols-1">
+      {showDetails && <header className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] items-start gap-6 mb-8 max-[40rem]:grid-cols-1">
         <div className="relative aspect-[3/4] overflow-hidden rounded-[var(--radius-md)] bg-[color:var(--bg-sunken)] shadow-[inset_0_0_0_1px_var(--line)] max-[40rem]:max-w-64">
           {poster ? (
             <img src={poster} alt="" className="h-full w-full object-cover" />
@@ -119,9 +123,9 @@ export function ShowPage({ id }: { id: string }) {
             </Button>
           </div>
         </div>
-      </header>
+      </header>}
 
-      <section aria-label={t('show.episodes')}>
+      {showEpisodes && <section aria-label={t('show.episodes')}>
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="font-[family-name:var(--font-display)] text-xl leading-[var(--leading-tight)] font-medium">{t('show.episodes')}</h2>
           <span className="text-xs leading-[var(--leading-normal)] text-[color:var(--fg-faint)]">
@@ -173,7 +177,7 @@ export function ShowPage({ id }: { id: string }) {
             )
           })}
         </div>
-      </section>
+      </section>}
     </>
   )
 }

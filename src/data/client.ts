@@ -1266,3 +1266,85 @@ export function removeExperiencePackage(
     { method: 'DELETE' },
   )
 }
+
+// --- runtime viewer experience catalog ---------------------------
+
+/**
+ * One published unified experience returned by the viewer catalog. This is the
+ * public summary only: entry documents are fetched per selected component.
+ */
+export interface RuntimeExperienceEntry {
+  id: string
+  version: string
+  format?: string
+  format_version?: number
+  kind?: string
+  digest: string
+  bytes?: number
+  name?: ExperienceText | string | null
+  description?: ExperienceText | string | null
+  publisher?: string | null
+  status?: string
+  published_at?: number
+  roles?: string[]
+  components?: UnifiedExperienceComponent[]
+  artifact_url?: string
+  preview_url?: string
+}
+
+export interface RuntimeExperienceCatalog {
+  server_id?: string
+  revision?: number
+  unified?: RuntimeExperienceEntry[]
+  unified_withdrawn?: Array<{ id: string; version: string; at?: number | null }>
+}
+
+export interface RuntimePreviewReport {
+  status: string
+  blocked_reasons?: string[]
+  package?: { id?: string; version?: string; digest?: string }
+  selected?: Array<{ component: string; runtime?: string; group?: string }>
+  skipped?: Array<{ component: string; reason: string }>
+  rejected?: unknown[]
+}
+
+export interface RuntimePreviewEnvironment {
+  role: 'web' | 'desktop'
+  platform: string
+  arch: string
+  host_api: string
+}
+
+/** Viewer catalog opt-in to unified packages; the device names its role/platform. */
+export function fetchRuntimeExperienceCatalog(
+  platform: string,
+  hostApi = '1.0.0',
+): Promise<RuntimeExperienceCatalog> {
+  return request(
+    `/api/v1/extensions/catalog?include=unified&platform=${encodeURIComponent(platform)}&host_api=${encodeURIComponent(hostApi)}`,
+  )
+}
+
+/** Pure preview of a published unified package for this device; writes nothing. */
+export function previewRuntimeExperience(
+  id: string,
+  version: string,
+  environment: RuntimePreviewEnvironment,
+): Promise<RuntimePreviewReport> {
+  return request('/api/v1/extensions/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, version, environment }),
+  })
+}
+
+/** Declarative Web document of the component the caller is about to render. */
+export function fetchRuntimeComponentDocument(
+  id: string,
+  version: string,
+  component: string,
+): Promise<unknown> {
+  return request(
+    `/api/v1/extensions/${encodeURIComponent(id)}/${encodeURIComponent(version)}/components/${encodeURIComponent(component)}/document`,
+  )
+}

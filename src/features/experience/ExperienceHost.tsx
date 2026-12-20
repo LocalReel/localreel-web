@@ -1,12 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 
-import catalog from '../../../vendor/experiences/catalog.json'
-import { choose, deviceSelection, selected, type Selection, type Slot } from '../../../vendor/experiences/selection'
+import bundledCatalog from '../../../vendor/experiences/catalog.json'
+import previousCatalog from '../../../vendor/experiences/previous.json'
+import { choose, deviceCatalog, deviceSelection, selected, type Selection, type Slot } from '../../../vendor/experiences/selection'
 import { navigate, useLocation, useRoute } from '../../app/router'
 import { desktop } from '../../desktop/desktop'
 import { useLang } from '../../i18n'
 import { Button } from '../../ui/Button'
-import { ExperienceContext, initialLanding } from './composition'
+import { ExperienceContext, initialLanding, type ExperiencePages } from './composition'
+import { loadRuntimeCatalog, offlineRuntimeCatalog, type RuntimeBundle, type RuntimeCatalogResult } from './runtimeCatalog'
+import { webRuntimeTransports } from './runtimeTransport'
 import {
   applyWorkspaceSelection,
   exportSelectionWorkspace,
@@ -17,7 +20,9 @@ import {
   type WorkspacePreview,
 } from './workspace'
 
-// Recovery has no dependency on a session, the plugin catalog API or the main UI.
+// Recovery stays host-owned; runtime packages influence it only as optional choices.
+const installed = offlineRuntimeCatalog('', bundledCatalog).catalog
+const previous = offlineRuntimeCatalog('', previousCatalog).catalog
 const Product = lazy(() => import('./Product'))
 const key = `localreel.interface.${desktop ? 'desktop' : 'web'}`
 const startAtHome = window.location.pathname === '/' && !window.location.search
@@ -49,7 +54,7 @@ async function write(expected: string | null, next: string) {
   return true
 }
 
-async function readDevice() {
+async function readDevice(catalog: readonly RuntimeBundle[]) {
   const raw = native ? await native.read() : localStorage.getItem(key)
   if (raw !== null) return raw
   const defaults = JSON.stringify(deviceSelection(null, catalog))
@@ -69,13 +74,16 @@ function subscribe(update: () => void) {
 
 export function ExperienceHost() {
   const [raw, setRaw] = useState<string>()
+  const [runtime, setRuntime] = useState<RuntimeCatalogResult | null>(null)
+  const [catalogAttempt, setCatalogAttempt] = useState(0)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
   const [workspaceText, setWorkspaceText] = useState('')
   const [workspaceNotice, setWorkspaceNotice] = useState<string | null>(null)
   const [workspacePreview, setWorkspacePreview] = useState<WorkspacePreview | null>(null)
-  const selection = deviceSelection(raw ?? '', catalog)
+  const selection = deviceSelection(raw ?? '', installed)
+  const catalog = deviceCatalog(installed, previous, runtime?.catalog ?? [], selection)
   const { lang } = useLang()
   const zh = lang === 'zh'
   const route = useRoute()
@@ -91,10 +99,24 @@ export function ExperienceHost() {
   const recover = editing || manage || !main || !allowed
 
   useEffect(() => {
+    let live = true
+    setRaw(undefined)
+    setRuntime(null)
+    loadRuntimeCatalog(Boolean(desktop), webRuntimeTransports, bundledCatalog).then(result => {
+      if (live) setRuntime(result)
+    }).catch(error => {
+      if (live) setRuntime(offlineRuntimeCatalog(`server catalog unavailable: ${String(error)}`, bundledCatalog))
+    })
+    return () => { live = false }
+  }, [catalogAttempt])
+
+  useEffect(() => {
+    if (!runtime) return
     let revision = 0
+    const activeCatalog = installed
     const refresh = () => {
       const current = ++revision
-      readDevice().then(value => {
+      readDevice(activeCatalog).then(value => {
         if (revision === current) { setRaw(value); setFailed(false) }
       }).catch(() => {
         if (revision === current) { setFailed(true); setRaw('') }
@@ -103,7 +125,22 @@ export function ExperienceHost() {
     const unsubscribe = subscribe(refresh)
     refresh()
     return () => { revision++; unsubscribe() }
-  }, [])
+  }, [runtime])
+
+  useEffect(() => {
+    if (!runtime) return
+    const saved = deviceSelection(raw ?? '', installed)
+    const choices = deviceCatalog(installed, previous, runtime.catalog, saved)
+    const mainDoc = selected(choices, saved, 'main')
+    const centerDoc = selected(choices, saved, 'extensions')
+    const root = document.documentElement.dataset
+    root.experienceSource = mainDoc && (installed.includes(mainDoc) || previous.includes(mainDoc)) ? 'installed' : runtime.source
+    root.experienceRevision = runtime.revision === null ? '' : String(runtime.revision)
+    root.experienceMain = mainDoc?.id ?? ''
+    root.experienceMainDigest = mainDoc?.digest ?? ''
+    root.experienceCenter = centerDoc?.id ?? ''
+    root.experienceCenterDigest = centerDoc?.digest ?? ''
+  }, [runtime, raw])
 
   useEffect(() => {
     let live = true
@@ -119,7 +156,7 @@ export function ExperienceHost() {
     setBusy(true)
     try {
       const saved = await write(raw, JSON.stringify(next))
-      setRaw(await readDevice())
+      setRaw(await readDevice(catalog))
       setFailed(!saved)
     } catch {
       setFailed(true)
@@ -138,8 +175,21 @@ export function ExperienceHost() {
 
   if (raw === undefined || redirect) return null
   if (!recover) {
+    // Both slot documents may contribute their own host-rendered page sections.
+    // A package without `pages` contributes nothing and keeps complete defaults.
+    const centerPages = (center?.web as { pages?: ExperiencePages } | undefined)?.pages
+    const pages: ExperiencePages = {
+      ...((main.web as { pages?: ExperiencePages }).pages ?? {}),
+      ...(centerPages?.plugins ? { plugins: centerPages.plugins } : {}),
+    }
     return (
-      <ExperienceContext.Provider value={{ routes: main.web.routes, start: main.web.start ?? 'home' }}>
+      <ExperienceContext.Provider value={{
+        routes: main.web.routes,
+        mediaFlow: main.web.mediaFlow,
+        start: main.web.start ?? 'home',
+        extensions: center ? center.web.routes : null,
+        pages,
+      }}>
         <Suspense fallback={null}><Product /></Suspense>
         {main.web.start === 'reels' && route.name === 'reels' && (
           <div className="fixed right-4 top-4 z-50">
@@ -224,6 +274,31 @@ export function ExperienceHost() {
           'Device storage is unavailable. Allow storage and try again.'}</p>}
         {!selection && !failed && <p role="alert">{zh ? '无法读取已保存的选择，请重新选择。' :
           'Saved selection is unreadable. Choose a layout to recover.'}</p>}
+        {runtime && (
+          <p role="status" data-catalog-source={runtime.source} className="mt-3 text-sm text-[color:var(--fg-muted)]">
+            {runtime.source === 'server'
+              ? (zh
+                  ? `运行时目录 · 修订 ${runtime.revision ?? '?'} · ${runtime.catalog.length} 个兼容包`
+                  : `Runtime catalog · revision ${runtime.revision ?? '?'} · ${runtime.catalog.length} compatible package${runtime.catalog.length === 1 ? '' : 's'}`)
+              : (zh
+                  ? '服务器目录暂不可用 · 使用离线内置包恢复'
+                  : 'Server catalog unavailable · using offline bundled packages for recovery')}
+          </p>
+        )}
+        {runtime?.source === 'server' && runtime.catalog.length === 0 && (
+          <p role="alert" className="mt-3 text-sm">
+            {zh ? '服务器没有发布兼容的体验包。仍可选择本机自带的界面。' :
+              'No compatible experience is published on this server. Installed layouts are available below.'}
+          </p>
+        )}
+        {runtime && runtime.diagnostics.length > 0 && runtime.source === 'server' && (
+          <details className="mt-2 text-xs text-[color:var(--fg-muted)]">
+            <summary>{zh ? '目录诊断' : 'Catalog diagnostics'} ({runtime.diagnostics.length})</summary>
+            <ul className="mt-1 list-disc pl-5">
+              {runtime.diagnostics.map((message, index) => <li key={index}>{message}</li>)}
+            </ul>
+          </details>
+        )}
         {(['main', 'extensions'] as const).map(slot => (
           <section key={slot} className="mt-7">
             <h2 className="mb-2 text-sm font-semibold text-[color:var(--fg-muted)]">
@@ -236,7 +311,7 @@ export function ExperienceHost() {
                 const action = active ? (zh ? '移除' : 'Remove') :
                   slot === 'main' && main ? (zh ? '切换' : 'Switch') : (zh ? '安装' : 'Install')
                 return (
-                  <li key={item.id} className="flex items-center justify-between gap-4 p-4">
+                  <li key={item.digest} className="flex items-center justify-between gap-4 p-4">
                     <div>
                       <strong>{label}</strong>
                       <p className="mt-1 text-sm text-[color:var(--fg-muted)]">
@@ -255,6 +330,9 @@ export function ExperienceHost() {
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Button disabled={!main || busy} onClick={() => window.location.replace('/')}>
             {zh ? '进入 LocalReel' : 'Open LocalReel'}
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={() => setCatalogAttempt(value => value + 1)}>
+            {zh ? '刷新运行时目录' : 'Refresh runtime catalog'}
           </Button>
           {!main && <span role="status">{zh ? '请选择一个主体验。' : 'Choose a main interface to continue.'}</span>}
         </div>

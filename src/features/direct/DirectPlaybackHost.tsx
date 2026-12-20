@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import type { MediaFlow } from '../../../vendor/experiences/flow'
 import { useT } from '../../i18n'
 import { Icon } from '../../ui/Icons'
 import { isVideoName } from '../browse/directory'
@@ -42,7 +43,8 @@ function isVideoFile(file: File): boolean {
  * keyed by name+size+lastModified restores the position next time the same
  * file is opened this way. Closing the overlay releases the object URL.
  */
-export function DirectPlaybackHost() {
+export function DirectPlaybackHost({ player }: { player?: MediaFlow['watch'] }) {
+  const [paused, setPaused] = useState(true)
   const t = useT()
   const [active, setActive] = useState<ActiveFile | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -151,6 +153,11 @@ export function DirectPlaybackHost() {
       {active ? (
         <div
           data-window="player"
+          data-presentation={player?.presentation}
+          style={player?.presentation === 'inline' ? {
+            inset: '6vh 5vw', borderRadius: 'var(--radius-lg)', overflow: 'hidden',
+            boxShadow: '0 0 0 100vmax rgb(0 0 0 / 65%)',
+          } : undefined}
           role="dialog"
           aria-modal="true"
           aria-label={active.file.name}
@@ -211,7 +218,9 @@ export function DirectPlaybackHost() {
                 lastSavedAt.current = now
                 saveDirectProgress(active.file, video.currentTime, video.duration, window.localStorage)
               }}
+              onPlay={() => setPaused(false)}
               onPause={() => {
+                setPaused(true)
                 const video = videoRef.current
                 if (video) {
                   saveDirectProgress(active.file, video.currentTime, video.duration, window.localStorage)
@@ -220,9 +229,30 @@ export function DirectPlaybackHost() {
               onEnded={() => {
                 clearDirectProgress(active.file, window.localStorage)
                 if (queue[position + 1]) openFile(queue[position + 1])
+                else if (player) close()
               }}
               onError={() => setError(t('directPlayback.error'))}
             />
+          )}
+          {player && !error && (
+            <div className="flex justify-center gap-4 py-2" data-flow-controls>
+              {player.controls.map(control => (
+                <button key={control} type="button" className="rounded-md px-4 py-2 hover:bg-white/10"
+                  onClick={() => {
+                    const video = videoRef.current
+                    if (!video) return
+                    if (control === 'toggle') {
+                      if (video.paused) void video.play().catch(() => setError(t('directPlayback.error')))
+                      else video.pause()
+                    } else if (Number.isFinite(video.duration)) {
+                      const delta = control === 'rewind' ? -10 : 10
+                      video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + delta))
+                    }
+                  }}>
+                  {control === 'toggle' ? t(paused ? 'player.play' : 'player.pause') : control === 'rewind' ? '−10' : '+10'}
+                </button>
+              ))}
+            </div>
           )}
         </div>
       ) : null}

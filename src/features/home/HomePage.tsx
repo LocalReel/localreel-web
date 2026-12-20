@@ -24,6 +24,7 @@ import { CardGrid, CardRail, MediaCard, SeriesCard } from '../library/Cards'
 import { useProgressIndex } from '../library/useProgress'
 import { pickLocalFile } from '../direct/DirectPlaybackHost'
 import { openLocalBrowser } from '../browse/LocalBrowseHost'
+import { pageAllowsSection, useExperienceComposition } from '../experience/composition'
 
 /**
  * Landing surface: keep watching, then shows, then what is new.
@@ -34,6 +35,8 @@ import { openLocalBrowser } from '../browse/LocalBrowseHost'
  */
 export function HomePage() {
   const t = useT()
+  const composition = useExperienceComposition()
+  const home = (section: string) => pageAllowsSection(composition, 'home', section)
   const [desktopSkipped, setDesktopSkipped] = useState(false)
   const progress = useProgressIndex()
   const feed = useQuery('feed:200', () => fetchFeed(200), { staleTime: 30_000 })
@@ -207,7 +210,7 @@ export function HomePage() {
         </p>
       ) : null}
 
-      {continuing.length > 0 ? (
+      {home('continue') && continuing.length > 0 ? (
         <section aria-labelledby="continue-heading">
           <SectionTitle title={<span id="continue-heading">{t('home.continue')}</span>} />
           <CardRail>
@@ -218,7 +221,7 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {shows.length > 0 ? (
+      {home('shows') && shows.length > 0 ? (
         <section aria-labelledby="shows-heading">
           <SectionTitle
             title={<span id="shows-heading">{t('home.shows')}</span>}
@@ -236,7 +239,7 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {newest.length > 0 ? (
+      {home('newest') && newest.length > 0 ? (
         <section aria-labelledby="recent-heading">
           <SectionTitle title={<span id="recent-heading">{t('home.recent')}</span>} />
           <CardGrid>
@@ -247,7 +250,7 @@ export function HomePage() {
         </section>
       ) : null}
 
-      <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[color:var(--line)] p-6 [background:radial-gradient(120%_140%_at_100%_0%,color-mix(in_oklab,var(--accent)_12%,transparent),transparent_55%),var(--bg-raised)]" aria-label={t('home.reelsCta')}>
+      {home('reels') && <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[color:var(--line)] p-6 [background:radial-gradient(120%_140%_at_100%_0%,color-mix(in_oklab,var(--accent)_12%,transparent),transparent_55%),var(--bg-raised)]" aria-label={t('home.reelsCta')}>
         <div className="grid gap-1">
           <p className="font-[family-name:var(--font-display)] text-xl leading-[var(--leading-normal)] font-medium">{t('home.reelsCta')}</p>
           <p className="text-sm leading-[var(--leading-normal)] text-[color:var(--fg-muted)]">{t('home.reelsHint')}</p>
@@ -257,7 +260,7 @@ export function HomePage() {
             {t('home.reelsCta')}
           </Button>
         </Link>
-      </section>
+      </section>}
     </div>
   )
 }

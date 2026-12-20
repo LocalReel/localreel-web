@@ -30,6 +30,12 @@ import { useQuery } from '../data/hooks'
 import { useAuth } from '../features/auth/context'
 import { openLocalBrowser } from '../features/browse/LocalBrowseHost'
 import { pickLocalFile } from '../features/direct/DirectPlaybackHost'
+import {
+  landingPath,
+  navAllowed,
+  searchDestination,
+  useExperienceComposition,
+} from '../features/experience/composition'
 import { ScanActivityBanner } from '../features/jobs/ScanActivityBanner'
 import { useT } from '../i18n'
 import { useToast } from '../ui/Feedback'
@@ -91,6 +97,13 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
   const t = useT()
   const c = useCopy()
   const toast = useToast()
+  const composition = useExperienceComposition()
+  const routes = composition?.routes
+  const destination = landingPath(composition?.start)
+  const canHome = navAllowed(routes, 'home')
+  const canLibrary = navAllowed(routes, 'library')
+  const canReels = navAllowed(routes, 'reels')
+  const canSettings = navAllowed(routes, 'settings')
   const url = useLocation()
   const home = match.name === 'home'
   const library = match.name === 'library'
@@ -122,7 +135,7 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
   const open = c('打开视频', 'Open video')
   const add = t('desktop.addFolder')
   const addFolder = async () => {
-    if (!desktop || adding || !admin) return
+    if (!desktop || adding || !admin || !canLibrary) return
     setAdding(true)
     try {
       const path = await desktop.pickFolder()
@@ -154,8 +167,16 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
         e.preventDefault()
         setMenu(false)
         const input = document.querySelector<HTMLInputElement>('#global-search')
-        input?.focus()
-        input?.select()
+        if (input) {
+          input.focus()
+          input.select()
+          return
+        }
+        navigate(searchDestination(routes, composition?.start))
+        window.setTimeout(() => {
+          const next = document.querySelector<HTMLInputElement>('#library-search')
+          next?.focus()
+        }, 30)
       } else if (e.key.toLowerCase() === 'o') {
         e.preventDefault()
         pickLocalFile()
@@ -172,7 +193,7 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
       window.removeEventListener('pointerdown', outside)
       window.removeEventListener('focusin', outside)
     }
-  }, [])
+  }, [composition?.start, routes])
   const nav = (Icon: LucideIcon, label: string, to: string, active: boolean, count?: number) => (
     <Link
       className="lr-nav"
@@ -200,7 +221,7 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
       </a>
       <aside className="lr-sidebar">
         <div className="lr-brand">
-          <Link to="/" aria-label="LocalReel">
+          <Link to={destination} aria-label="LocalReel">
             <svg width="33" height="33" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
               <path d="M12 23Q13 18 18 18H28L17 79Q16 83 12 83H2ZM35 23Q36 18 41 18H51L40 79Q39 83 35 83H25ZM58 22Q59 16 65 20L96 46Q101 50 95 54L53 81Q46 85 48 77Z" />
             </svg>
@@ -208,84 +229,99 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
           </Link>
         </div>
         <nav className="lr-links" aria-label={t('nav.primary')}>
-          {nav(House, t('nav.home'), '/', home)}
-          {nav(
-            Compass,
-            c('发现', 'Discover'),
-            '/reels?from=' + encodeURIComponent(home || library ? url : '/library'),
-            false,
-          )}
-          {nav(
-            LibraryBig,
-            c('全部视频', 'All videos'),
-            '/library',
-            library && !series && query.folder === undefined && query.filter === 'all',
-            folders.data?.total.clips,
-          )}
-          <p className="lr-group">{c('我的片库', 'My library')}</p>
-          {nav(
-            Clock3,
-            t('library.filter.continue'),
-            '/library?filter=continue',
-            library && query.filter === 'continue',
-          )}
-          {nav(
-            Bookmark,
-            c('我的收藏', 'Saved'),
-            '/library?filter=favorites',
-            library && query.filter === 'favorites',
-          )}
-          {nav(Clapperboard, c('系列', 'Series'), '/library?series=1', match.name === 'show' || series)}
-          <div className="lr-group lr-folders">
-            <button
-              onClick={() => setExpanded(expanded === 'open' ? 'closed' : 'open')}
-              aria-expanded={expanded === 'open'}
-            >
-              {c('文件夹', 'Folders')}
-              <ChevronDown size={13} />
-            </button>
-            {admin && (
-              <button disabled={adding} onClick={addFolder} title={add} aria-label={add}>
-                <Plus size={16} />
-              </button>
+          {canHome && nav(House, t('nav.home'), '/', home)}
+          {canReels &&
+            nav(
+              Compass,
+              c('发现', 'Discover'),
+              '/reels?from=' +
+                encodeURIComponent(canHome || canLibrary ? url : destination),
+              false,
             )}
-          </div>
+          {canLibrary && (
+            <>
+              {nav(
+                LibraryBig,
+                c('全部视频', 'All videos'),
+                '/library',
+                library && !series && query.folder === undefined && query.filter === 'all',
+                folders.data?.total.clips,
+              )}
+              <p className="lr-group">{c('我的片库', 'My library')}</p>
+              {nav(
+                Clock3,
+                t('library.filter.continue'),
+                '/library?filter=continue',
+                library && query.filter === 'continue',
+              )}
+              {nav(
+                Bookmark,
+                c('我的收藏', 'Saved'),
+                '/library?filter=favorites',
+                library && query.filter === 'favorites',
+              )}
+              {nav(
+                Clapperboard,
+                c('系列', 'Series'),
+                '/library?series=1',
+                match.name === 'show' || series,
+              )}
+              <div className="lr-group lr-folders">
+                <button
+                  onClick={() => setExpanded(expanded === 'open' ? 'closed' : 'open')}
+                  aria-expanded={expanded === 'open'}
+                >
+                  {c('文件夹', 'Folders')}
+                  <ChevronDown size={13} />
+                </button>
+                {admin && (
+                  <button disabled={adding} onClick={addFolder} title={add} aria-label={add}>
+                    <Plus size={16} />
+                  </button>
+                )}
+              </div>
+              {expanded === 'open' && !collapse && allFolders.length > 8 && (
+                <input
+                  className="lr-folder-search"
+                  type="search"
+                  placeholder={c('筛选文件夹', 'Filter folders')}
+                  aria-label={c('筛选文件夹', 'Filter folders')}
+                  value={folderSearch}
+                  onChange={(e) => setFolderSearch(e.target.value)}
+                />
+              )}
+              {expanded === 'open' &&
+                !collapse &&
+                folderItems.map((item) =>
+                  nav(
+                    Folder,
+                    item.path || c('根目录', 'Root folder'),
+                    `/library?folder=${encodeURIComponent(item.path || '.')}`,
+                    library && query.folder === item.path,
+                    item.count,
+                  ),
+                )}
+            </>
+          )}
           <button className="lr-nav" onClick={openLocalBrowser} title={local} aria-label={local}>
             <FolderOpen size={18} />
             <span>{local}</span>
           </button>
-          {expanded === 'open' && !collapse && allFolders.length > 8 && (
-            <input
-              className="lr-folder-search"
-              type="search"
-              placeholder={c('筛选文件夹', 'Filter folders')}
-              aria-label={c('筛选文件夹', 'Filter folders')}
-              value={folderSearch}
-              onChange={(e) => setFolderSearch(e.target.value)}
-            />
-          )}
-          {expanded === 'open' &&
-            !collapse &&
-            folderItems.map((item) =>
-              nav(
-                Folder,
-                item.path || c('根目录', 'Root folder'),
-                `/library?folder=${encodeURIComponent(item.path || '.')}`,
-                library && query.folder === item.path,
-                item.count,
-              ),
-            )}
         </nav>
         <div className="lr-foot">
-          <Link className="lr-nav lr-settings-link" to="/settings" title={t('nav.settings')} aria-label={t('nav.settings')}>
-            <Settings2 size={18} />
-            <span>{t('nav.settings')}</span>
-            {hasUpdate && <i className="lr-update-badge" role="img" aria-label={c('有可用更新', 'Update available')} />}
-          </Link>
+          {canSettings && (
+            <Link className="lr-nav lr-settings-link" to="/settings" title={t('nav.settings')} aria-label={t('nav.settings')}>
+              <Settings2 size={18} />
+              <span>{t('nav.settings')}</span>
+              {hasUpdate && <i className="lr-update-badge" role="img" aria-label={c('有可用更新', 'Update available')} />}
+            </Link>
+          )}
           {requireSignIn && (
-            <Menu label={t('nav.account')} side="top" align="left" className="lr-nav"
+          <Menu label={t('nav.account')} side="top" align="left" className="lr-nav"
               trigger={<><UserCircle size={18} aria-label={t('nav.account')} /><span>{user.username}</span></>}>
-              <MenuItem icon="settings" onClick={() => navigate('/settings?panel=account')}>{t('nav.account')}</MenuItem>
+              {canSettings && (
+                <MenuItem icon="settings" onClick={() => navigate('/settings?panel=account')}>{t('nav.account')}</MenuItem>
+              )}
               <MenuItem icon="signout" onClick={() => void signOut()}>{t('nav.signOut')}</MenuItem>
             </Menu>
           )}
@@ -318,7 +354,7 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
           >
             <ArrowRight size={18} />
           </button>
-          <SearchBox key={url} initial={query.q ?? ''} />
+          {canLibrary && <SearchBox key={url} initial={query.q ?? ''} />}
           <div className="lr-add" ref={menuRef}>
             <button className="lr-btn" aria-expanded={menu} onClick={() => setMenu(!menu)} title={addLabel}>
               <Plus size={17} />
@@ -336,7 +372,7 @@ export function Desktop({ match, children }: { match: RouteMatch; children: Reac
                   <FolderOpen size={17} />
                   {local}
                 </button>
-                {admin && (
+                {admin && canLibrary && (
                   <button disabled={adding} onClick={addFolder}>
                     <FolderPlus size={17} />
                     {add}

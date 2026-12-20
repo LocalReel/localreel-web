@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { desktop, returnPath } from '../../desktop/desktop'
+import { desktop, useReturnPath } from '../../desktop/desktop'
+import { navAllowed, pageAllowsSection, useExperienceComposition } from '../experience/composition'
 import { useSelectionFeed } from '../../desktop/useSelectionFeed'
 import { navigate } from '../../app/router'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -43,6 +44,12 @@ const TAP_SLOP_PX = 12
  */
 export function ReelsPage() {
   const t = useT()
+  const back = useReturnPath()
+  const composition = useExperienceComposition()
+  const canLibrary = navAllowed(composition?.routes, 'library')
+  const reelsFeed = pageAllowsSection(composition, 'reels', 'feed')
+  const reelsNavigation = pageAllowsSection(composition, 'reels', 'navigation')
+  const backLabel = t(desktop || !canLibrary ? 'common.back' : 'reels.backToLibrary')
   const { settings } = useSettings()
   const accent = settings.accent
   const scroller = useRef<HTMLDivElement | null>(null)
@@ -105,7 +112,7 @@ export function ReelsPage() {
     const keys = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || document.fullscreenElement) return
       if (document.querySelector('[aria-modal="true"]')) return
-      if (event.key === 'Escape') navigate(returnPath())
+      if (event.key === 'Escape') navigate(back)
       if (event.key === ' ' && !(event.target as HTMLElement)?.closest('button, input, a, [role="slider"]')) {
         event.preventDefault()
         const player = scroller.current?.children[active]?.querySelector('video')
@@ -119,7 +126,7 @@ export function ReelsPage() {
     }
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
-  }, [goTo, active, items.length])
+  }, [back, goTo, active, items.length])
   const error = scoped ? page.error : feed.error
   if (scoped ? !items.length && !error && !done : feed.loading && !feed.data) {
     return (
@@ -133,7 +140,7 @@ export function ReelsPage() {
   if (error && !items.length) {
     return (
       <div className={styles.empty} data-theme="dark" data-accent={accent}>
-        {desktop && <Link to={returnPath()} className={styles.back}>{t('common.back')}</Link>}
+        {desktop && reelsNavigation && <Link to={back} className={styles.back}>{backLabel}</Link>}
         <p className={styles.emptyTitle}>{t('reels.error')}</p>
         <p>{error instanceof Error ? error.message : String(error)}</p>
         <button type="button" className={styles.back} onClick={() => scoped ? page.reload() : feed.reload()}>
@@ -148,9 +155,11 @@ export function ReelsPage() {
       <div className={styles.empty} data-theme="dark" data-accent={accent}>
         <p className={styles.emptyTitle}>{t('reels.empty.title')}</p>
         <p>{t('reels.empty.body')}</p>
-        <Link to={returnPath()} className={styles.back}>
-          {t(desktop ? 'common.back' : 'reels.backToLibrary')}
-        </Link>
+        {reelsNavigation && (
+          <Link to={back} className={styles.back}>
+            {backLabel}
+          </Link>
+        )}
       </div>
     )
   }
@@ -159,10 +168,10 @@ export function ReelsPage() {
     // The feed is always dark; pin the palette so the controls are not painted
     // with a light theme's near-black `--fg` on top of black picture.
     <main data-theme="dark" data-accent={accent}>
-      <div className={styles.top}>
-        <Link to={returnPath()} className={styles.back}>
+      {reelsNavigation && <div className={styles.top}>
+        <Link to={back} className={styles.back}>
           <Icon name="chevron-left" size={15} />
-          {t(desktop ? 'common.back' : 'reels.backToLibrary')}
+          {backLabel}
         </Link>
         <button
           type="button"
@@ -173,15 +182,15 @@ export function ReelsPage() {
         >
           <Icon name={muted ? 'mute' : 'volume'} size={16} />
         </button>
-      </div>
+      </div>}
 
-      {desktop && <div className={styles.paging}>
+      {desktop && reelsNavigation && <div className={styles.paging}>
         <button aria-label={settings.lang === 'zh' ? '上一个视频' : 'Previous video'} disabled={!active} onClick={() => goTo(active - 1)}><ChevronUp size={20}/></button>
         <span>{active + 1} / {items.length}</span>
         <button aria-label={settings.lang === 'zh' ? '下一个视频' : 'Next video'} disabled={active + 1 >= items.length} onClick={() => goTo(active + 1)}><ChevronDown size={20}/></button>
         {scoped && !!error && <button onClick={() => page.reload()}>{t('common.retry')}</button>}
       </div>}
-      <div className={styles.feed} ref={scroller}>
+      {reelsFeed && <div className={styles.feed} ref={scroller}>
         {items.map((item, index) => {
           const near = Math.abs(index - active) <= PRELOAD_DISTANCE
           return near ? (
@@ -206,7 +215,7 @@ export function ReelsPage() {
             </div>
           )
         })}
-      </div>
+      </div>}
     </main>
   )
 }

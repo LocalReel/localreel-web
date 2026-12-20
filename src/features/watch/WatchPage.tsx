@@ -1,4 +1,4 @@
-import { desktop, returnPath } from '../../desktop/desktop'
+import { desktop, useReturnPath } from '../../desktop/desktop'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
 
 import { navigate, Link } from '../../app/router'
@@ -12,6 +12,7 @@ import {
 import { useQuery } from '../../data/hooks'
 import type { Playback } from '../../data/types'
 import { useSettings } from '../../app/settings'
+import { landingPath, navAllowed, pageAllowsSection, useExperienceComposition } from '../experience/composition'
 import { useT } from '../../i18n'
 import { playbackErrorText } from '../../i18n/api-error'
 import { formatDuration } from '../../lib/format'
@@ -102,6 +103,13 @@ function PlayerActions({
 
 export function WatchPage({ id }: { id: string }) {
   const mediaId = Number(id)
+  const defaultBack = useReturnPath()
+  const composition = useExperienceComposition()
+  const canReels = navAllowed(composition?.routes, 'reels')
+  const flow = composition?.mediaFlow
+  const flowPlayer = flow?.watch
+  const showMeta = flowPlayer ? flowPlayer.presentation === 'inline' : pageAllowsSection(composition, 'watch', 'meta')
+  const showRail = !flowPlayer && pageAllowsSection(composition, 'watch', 'rail')
   const t = useT()
   const { settings } = useSettings()
   const accent = settings.accent
@@ -196,11 +204,15 @@ export function WatchPage({ id }: { id: string }) {
     () => feed.data?.items.find(item => item.id === mediaId),
     [feed.data, mediaId],
   )
-  const nextId = feedItem?.next_id ?? null
+  const nextId = flowPlayer ? null : feedItem?.next_id ?? null
 
   // The episode list belongs to the series, not to the item, so it is fetched
   // from the same endpoint the show page uses and only when there is a series.
   const seriesId = detail.data?.series_id ?? null
+  const destination = (target: 'detail' | 'start') => target === 'detail' && seriesId
+    ? '/show/' + encodeURIComponent(seriesId) : landingPath(flow?.start)
+  const back = flowPlayer ? destination(flowPlayer.back) : defaultBack
+  const endPath = flowPlayer ? destination(flowPlayer.ended) : null
   const series = useQuery(
     `series:${seriesId}`,
     () => fetchSeriesDetail(seriesId as string),
@@ -216,8 +228,9 @@ export function WatchPage({ id }: { id: string }) {
   }, [nextId])
 
   const onEnded = useCallback(() => {
-    if (nextId && prefs.autoNext) setNextIn(NEXT_EPISODE_SECONDS)
-  }, [nextId, prefs.autoNext])
+    if (endPath) navigate(endPath, { replace: true })
+    else if (nextId && prefs.autoNext) setNextIn(NEXT_EPISODE_SECONDS)
+  }, [endPath, nextId, prefs.autoNext])
 
   useEffect(() => {
     if (nextIn == null) return
@@ -340,7 +353,7 @@ export function WatchPage({ id }: { id: string }) {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
     if (document.querySelector('[aria-modal="true"]')) return
     if (desktop && event.key === 'Escape' && !document.fullscreenElement && !document.querySelector('[role="menu"]')) {
-      navigate(returnPath())
+      navigate(back)
       return
     }
     if (target?.closest('input, textarea, select, button, a, [contenteditable="true"], [role="slider"], [role="menu"]')) return
@@ -399,9 +412,9 @@ export function WatchPage({ id }: { id: string }) {
       <header className={styles.top} data-hidden={!controlsVisible && video.state.playing}>
         {/* The visible text names the link; a second, different `aria-label`
             made the accessible name disagree with what is on screen. */}
-        <Link to={returnPath()} className={styles.backButton}>
+        <Link to={back} className={styles.backButton}>
           <Icon name="chevron-left" size={16} />
-          {t(desktop ? 'common.back' : 'reels.backToLibrary')}
+          {t(desktop || flowPlayer ? 'common.back' : 'reels.backToLibrary')}
         </Link>
         {desktop && <strong className={styles.windowTitle}>{heading}</strong>}
         <div className={styles.topSpacer} />
@@ -424,16 +437,18 @@ export function WatchPage({ id }: { id: string }) {
               <Icon name="external" size={18} />
             </button>
           ) : null}
-          <button
-            type="button"
-            className={styles.railToggle}
-            aria-pressed={railOpen}
-            aria-label={t(railOpen ? 'rail.close' : 'rail.open')}
-            title={t(railOpen ? 'rail.close' : 'rail.open')}
-            onClick={() => setRailOpen(open => !open)}
-          >
-            <Icon name="list" size={18} />
-          </button>
+          {showRail && (
+            <button
+              type="button"
+              className={styles.railToggle}
+              aria-pressed={railOpen}
+              aria-label={t(railOpen ? 'rail.close' : 'rail.open')}
+              title={t(railOpen ? 'rail.close' : 'rail.open')}
+              onClick={() => setRailOpen(open => !open)}
+            >
+              <Icon name="list" size={18} />
+            </button>
+          )}
           <PlayerActions
             saved={saved}
             onShare={() => setShareOpen(true)}
@@ -442,10 +457,14 @@ export function WatchPage({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className={railOpen ? `${styles.watchBody} ${styles.watchBodyRail}` : styles.watchBody}>
+      <div className={railOpen && showRail ? `${styles.watchBody} ${styles.watchBodyRail}` : styles.watchBody}>
         <div className={styles.mainColumn}>
       <div
         ref={frameRef}
+        data-presentation={flowPlayer?.presentation}
+        style={flowPlayer?.presentation === 'fullscreen' ? {
+          margin: 0, border: 0, borderRadius: 0, height: '100dvh', maxHeight: 'none',
+        } : undefined}
         className={!ready || failed ? `${styles.frame} ${styles.frameStatus}` : styles.frame}
         onPointerMove={showControls}
         onPointerLeave={() => setHoverRatio(null)}
@@ -454,6 +473,7 @@ export function WatchPage({ id }: { id: string }) {
           <video
             ref={video.attachVideo}
             className={styles.video}
+            style={flowPlayer?.presentation === 'fullscreen' ? { maxHeight: '100dvh', height: '100dvh' } : undefined}
             poster={detail.data ? (thumbnailUrl(detail.data) ?? undefined) : undefined}
             playsInline
             webkit-playsinline="true"
@@ -591,7 +611,9 @@ export function WatchPage({ id }: { id: string }) {
             className={controlsVisible ? styles.controls : `${styles.controls} ${styles.controlsHidden}`}
           >
             <div className={styles.row}>
+              {(flowPlayer?.controls ?? ['toggle']).map(control => control === 'toggle' ? (
               <button
+                key={control}
                 type="button"
                 className={styles.controlButton}
                 onClick={video.toggle}
@@ -599,12 +621,18 @@ export function WatchPage({ id }: { id: string }) {
               >
                 <Icon name={video.state.playing ? 'pause' : 'play'} size={20} />
               </button>
+              ) : (
+                <button key={control} type="button" className={styles.controlButton}
+                  onClick={() => video.seek(Math.max(0, Math.min(duration, position + (control === 'rewind' ? -10 : 10))))}>
+                  {control === 'rewind' ? '−10' : '+10'}
+                </button>
+              ))}
               <span className={styles.time}>
                 {formatDuration(position)} / {formatDuration(duration)}
               </span>
               <span className={styles.grow} />
 
-              {episodes.length > 1 ? (
+              {!flowPlayer && episodes.length > 1 ? (
                 <button
                   type="button"
                   className={styles.textButton}
@@ -796,7 +824,7 @@ export function WatchPage({ id }: { id: string }) {
         ) : null}
       </div>
 
-      <section className={styles.meta}>
+      {showMeta && <section className={styles.meta}>
         <div className={styles.metaHead}>
           <h1 className={styles.title}>{heading}</h1>
           <div className={styles.sideActions}>
@@ -841,16 +869,18 @@ export function WatchPage({ id }: { id: string }) {
             // as what it is — there is nothing after this one.
             <span className={styles.noNext}>{t('player.noNext')}</span>
           )}
-          <Link to={desktop ? '/reels?from=' + encodeURIComponent(returnPath()) : '/reels'}>
-            <Button variant="secondary" icon="reels">
-              {t('home.reelsCta')}
-            </Button>
-          </Link>
+          {canReels && (
+            <Link to={desktop ? '/reels?from=' + encodeURIComponent(back) : '/reels'}>
+              <Button variant="secondary" icon="reels">
+                {t('home.reelsCta')}
+              </Button>
+            </Link>
+          )}
         </div>
-      </section>
+      </section>}
         </div>
 
-        {railOpen ? (
+        {railOpen && showRail ? (
           <aside className={styles.rail} aria-label={t('rail.title')}>
             <WatchRail
               series={series.data?.series ?? null}
@@ -869,7 +899,7 @@ export function WatchPage({ id }: { id: string }) {
         ) : null}
       </div>
 
-      <Dialog
+      {showRail && <Dialog
         open={episodesOpen}
         title={t('rail.title')}
         description={
@@ -894,7 +924,7 @@ export function WatchPage({ id }: { id: string }) {
             if (id !== mediaId) navigate(`/watch/${id}${desktop ? location.search : ''}`)
           }}
         />
-      </Dialog>
+      </Dialog>}
 
       <ShareDialog
         mediaId={mediaId}

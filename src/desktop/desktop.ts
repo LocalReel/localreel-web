@@ -3,6 +3,7 @@ import { useSettings } from '../app/settings'
 import { cache } from '../data/cache'
 import type { MediaPageQuery } from '../data/client'
 import type { FeedItem, Media } from '../data/types'
+import { landingPath, navAllowed, useExperienceComposition } from '../features/experience/composition'
 
 export type StorageKey = 'data' | 'thumbnails' | 'transcodes'
 export type DesktopPaths = {
@@ -72,15 +73,27 @@ export function selection(search: string): MediaPageQuery {
   }
 }
 
-// Only in-app routes are legal return destinations. Keep the original query intact.
-export function returnPath() {
+// Only in-app routes are legal return destinations. Keep the original query
+// intact, and never return to a route the selected experience does not render.
+export function returnPath(routes?: readonly string[], start?: string) {
   const from = new URLSearchParams(location.search).get('from')
-  return desktop && from && /^(?:\/|\/library|\/show\/[\w%-]+)(?:\?[^#]*)?$/.test(from) ? from : '/library'
+  if (desktop && from && /^(?:\/|\/library|\/reels|\/show\/[\w%-]+)(?:\?[^#]*)?$/.test(from)) {
+    const path = from.split('?')[0]
+    const route = path === '/' ? 'home' : path.split('/')[1]
+    if (navAllowed(routes, route)) return from
+  }
+  return navAllowed(routes, 'library') ? '/library' : landingPath(start)
+}
+
+export function useReturnPath() {
+  const composition = useExperienceComposition()
+  return returnPath(composition?.routes, composition?.start)
 }
 export function watchPath(id: number) {
   return `/watch/${id}?from=${encodeURIComponent(location.pathname + location.search)}`
 }
 export function useDesktopWindow(immersive: boolean) {
+  const composition = useExperienceComposition()
   useEffect(() => {
     if (!desktop) return
     const onKey = (e: KeyboardEvent) => {
@@ -94,14 +107,14 @@ export function useDesktopWindow(immersive: boolean) {
         void desktop.toggleFullscreen()
       } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'n') {
         e.preventDefault()
-        void desktop.openWindow?.('/')
+        void desktop.openWindow?.(landingPath(composition?.start))
       }
     }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
     }
-  }, [])
+  }, [composition?.start])
   useEffect(() => {
     if (!desktop || !immersive) return
     return () => {

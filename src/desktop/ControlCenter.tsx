@@ -42,6 +42,7 @@ import { ScansPage } from '../features/admin/ScansPage'
 import { SettingsPage } from '../features/admin/SettingsPage'
 import { SourcesPage } from '../features/admin/SourcesPage'
 import { pickLocalFile } from '../features/direct/DirectPlaybackHost'
+import { orderedSettingsSections, pageAllowsSection, useExperienceComposition } from '../features/experience/composition'
 import { ScanActivityBanner } from '../features/jobs/ScanActivityBanner'
 import { PluginDetailPage } from '../features/plugins/PluginDetailPage'
 import { PluginsPage } from '../features/plugins/PluginsPage'
@@ -65,6 +66,13 @@ type Destination = {
 function useDestinations() {
   const { user } = useAuth()
   const admin = user.role === 'admin'
+  const composition = useExperienceComposition()
+  const hasExtensions = composition?.extensions != null
+  const settings = (section: string) => pageAllowsSection(composition, 'settings', section)
+  const plugins = (section: string) => pageAllowsSection(composition, 'plugins', section)
+  const personalOrder = orderedSettingsSections(composition, !!desktop)
+  const settingsRoot = personalOrder[0] ?? null
+  const personalTo = (panel: string) => panel === settingsRoot ? '/settings' : `/settings?panel=${panel}`
   const c = useCopy()
   const items: Destination[] = []
   function group(group: string) {
@@ -73,14 +81,22 @@ function useDestinations() {
   }
 
   const personal = group(c('使用偏好', 'Preferences'))
-  personal('/settings', c('播放设置', 'Playback'), Film,
-    '声音 静音 连播 解码 速度 倍速 防休眠 转码 volume sound mute next speed hls awake', <Playback />)
-  personal('/settings?panel=appearance', c('外观与语言', 'Appearance & language'), Paintbrush,
-    '界面 主题 深色 浅色 颜色 强调色 动效 密度 中文 英文 亮色 暗色 theme light dark motion color density english', <Appearance />)
-  if (desktop) personal('/settings?panel=shortcuts', c('快捷键', 'Keyboard shortcuts'), Keyboard,
-    '键盘 操作 热键 keys hotkeys', <Shortcuts />)
-  personal('/settings?panel=account', c('我的账户', 'My account'), UserCircle,
-    '身份 退出 logout profile', <Account />)
+  if (settings('playback')) {
+    personal(personalTo('playback'), c('播放设置', 'Playback'), Film,
+      '声音 静音 连播 解码 速度 倍速 防休眠 转码 volume sound mute next speed hls awake', <Playback />)
+  }
+  if (settings('appearance')) {
+    personal(personalTo('appearance'), c('外观与语言', 'Appearance & language'), Paintbrush,
+      '界面 主题 深色 浅色 颜色 强调色 动效 密度 中文 英文 亮色 暗色 theme light dark motion color density english', <Appearance />)
+  }
+  if (desktop && settings('shortcuts')) {
+    personal(personalTo('shortcuts'), c('快捷键', 'Keyboard shortcuts'), Keyboard,
+      '键盘 操作 热键 keys hotkeys', <Shortcuts />)
+  }
+  if (settings('account')) {
+    personal(personalTo('account'), c('我的账户', 'My account'), UserCircle,
+      '身份 退出 logout profile', <Account />)
+  }
 
   if (admin) {
     const library = group(c('媒体库', 'Library'))
@@ -105,15 +121,28 @@ function useDestinations() {
     access('/admin/backup', c('备份与恢复', 'Backup & restore'), ArchiveRestore,
       '导出 导入 数据库 export import database', <BackupPage />)
 
-    const extensions = group(c('扩展', 'Extensions'))
-    extensions('/plugins', c('扩展管理', 'Manage extensions'), Puzzle,
-      '已安装扩展 插件 运行 沙箱 权限 安装 启用 plugins sandbox install', <PluginsPage view="installed" />)
-    extensions('/plugins?panel=trust', c('签名与验证', 'Trust & verification'), ShieldCheck,
-      '插件 签名 信任 包 审计 signature audit package', <PluginsPage view="trust" />, '/plugins')
-    extensions('/plugins?panel=experiences', c('体验包', 'Experiences'), PanelsTopLeft,
-      '发布 上传 界面 upload publish', <PluginsPage view="experiences" />, '/plugins')
-    extensions('/plugins?panel=collections', c('推荐合集', 'Collections'), Layers,
-      '分类 片单 审核 shelves categories', <PluginsPage view="collections" />)
+    // The extension center is itself removable. After removing it, settings
+    // must not offer links that the host will only answer with its recovery
+    // screen. Recovery stays reachable from the host's explicit entry points.
+    if (hasExtensions) {
+      const extensions = group(c('扩展', 'Extensions'))
+      if (plugins('installed')) {
+        extensions('/plugins', c('扩展管理', 'Manage extensions'), Puzzle,
+          '已安装扩展 插件 运行 沙箱 权限 安装 启用 plugins sandbox install', <PluginsPage view="installed" />)
+      }
+      if (plugins('trust')) {
+        extensions('/plugins?panel=trust', c('签名与验证', 'Trust & verification'), ShieldCheck,
+          '插件 签名 信任 包 审计 signature audit package', <PluginsPage view="trust" />, '/plugins')
+      }
+      if (plugins('experiences')) {
+        extensions('/plugins?panel=experiences', c('体验包', 'Experiences'), PanelsTopLeft,
+          '发布 上传 界面 upload publish', <PluginsPage view="experiences" />, '/plugins')
+      }
+      if (plugins('collections')) {
+        extensions('/plugins?panel=collections', c('推荐合集', 'Collections'), Layers,
+          '分类 片单 审核 shelves categories', <PluginsPage view="collections" />)
+      }
+    }
   }
 
   const system = group(c('系统', 'System'))
@@ -128,11 +157,13 @@ function useDestinations() {
     system('/admin/settings?panel=danger', c('关闭服务', 'Shut down server'), Power,
       '停止 危险 stop shutdown', <SettingsPage parts={['danger']} />, '/admin/settings?panel=system')
   }
-  const canUpdate = desktop ? !!desktop.update?.status : admin
-  system('/settings?panel=about', canUpdate ? c('关于与更新', 'About & updates') : c('关于 LocalReel', 'About LocalReel'),
-    CircleHelp, '软件更新 桌面更新 离线 升级 版本 检查 下载 地址 version offline download server',
-    <><About />{desktop ? (canUpdate && <DesktopUpdateSection />) : (admin && <OverviewPage view="update" />)}</>)
-  return items
+  if (settings('about')) {
+    const canUpdate = desktop ? !!desktop.update?.status : admin
+    system(settingsRoot === 'about' ? '/settings' : '/settings?panel=about', canUpdate ? c('关于与更新', 'About & updates') : c('关于 LocalReel', 'About LocalReel'),
+      CircleHelp, '软件更新 桌面更新 离线 升级 版本 检查 下载 地址 version offline download server',
+      <><About />{desktop ? (canUpdate && <DesktopUpdateSection />) : (admin && <OverviewPage view="update" />)}</>)
+  }
+  return { items, settingsRootPanel: settingsRoot }
 }
 
 function FindSetting({ items }: { items: Destination[] }) {
@@ -205,7 +236,8 @@ export function ControlCenter({ match, back }: { match: RouteMatch; back: string
   const c = useCopy(),
     t = useT(),
     url = useLocation()
-  const items = useDestinations()
+  const { items, settingsRootPanel } = useDestinations()
+  const backLabel = back.startsWith('/library') ? c('返回片库', 'Back to library') : c('返回', 'Back')
   const pages = items.filter(item => !item.parent)
   const panel = new URLSearchParams(location.search).get('panel')
   const path = match.path.replace(/\/$/, '')
@@ -215,9 +247,12 @@ export function ControlCenter({ match, back }: { match: RouteMatch; back: string
     '/settings?panel=update': '/settings?panel=about',
     '/settings?panel=storage': '/admin/cache',
     '/admin': '/admin/overview',
+    ...(settingsRootPanel ? { [`/settings?panel=${settingsRootPanel}`]: '/settings' } : {}),
   }
-  const current = items.find(item => item.to === (aliases[target] ?? target)) ??
-    (!aliases[target] ? items.find(item => item.to === path) : undefined)
+  const current = items.find(item => item.to === (aliases[target] ?? target))
+  // A deep link to a panel the selected package does not declare must not
+  // silently render the base panel (or the admin-only notice for an admin).
+  const unavailable = path === '/settings' || path === '/plugins'
   const active = current?.parent ?? current?.to
   const related = items.filter(item => active && item.parent === active)
   const root = pages.find(item => item.to === active)
@@ -243,6 +278,11 @@ export function ControlCenter({ match, back }: { match: RouteMatch; back: string
   useEffect(() => {
     document.querySelector('.lr-center .lr-links [aria-current]')?.scrollIntoView({ block: 'nearest' })
   }, [url])
+  useEffect(() => {
+    if (path === '/settings' && panel && settingsRootPanel && panel === settingsRootPanel) {
+      navigate('/settings', { replace: true })
+    }
+  }, [path, panel, settingsRootPanel])
   return (
     <div className="lr-desk lr-center" data-area={active?.startsWith('/settings') ? 'settings' : 'admin'}>
       <a href="#main" className="skip-link">
@@ -252,7 +292,7 @@ export function ControlCenter({ match, back }: { match: RouteMatch; back: string
         <div className="lr-brand">
           <Link to={back} className="lr-return">
             <ChevronLeft size={17} />
-            {c('返回片库', 'Back to library')}
+            {backLabel}
           </Link>
         </div>
         <nav className="lr-links" aria-label={t('nav.section')}>
@@ -276,7 +316,7 @@ export function ControlCenter({ match, back }: { match: RouteMatch; back: string
             <ArrowRight size={17} />
           </button>
           <strong className="lr-center-title">{t('nav.settings')}</strong>
-          <Link to={back} className="lr-mobile-back" aria-label={c('返回片库', 'Back to library')}>
+          <Link to={back} className="lr-mobile-back" aria-label={backLabel}>
             <ChevronLeft size={20} />
           </Link>
           <select className="lr-mobile-pages" aria-label={t('nav.settings')} value={active ?? ''}
@@ -309,6 +349,12 @@ export function ControlCenter({ match, back }: { match: RouteMatch; back: string
               ) : (
                 current.content
               )}
+            </div>
+          ) : unavailable ? (
+            <div className="lr-controls" data-page="unavailable">
+              <h1>{c('此界面未提供该面板', 'This interface does not provide this panel')}</h1>
+              <p>{c('当前选择的主体验或扩展中心没有声明这个面板。请返回可用页面，或在“本机界面与恢复”中显式切换或安装。',
+                'The selected main interface or extension center does not declare this panel. Return to an available page, or use Interface and recovery to switch or install explicitly.')}</p>
             </div>
           ) : (
             <div className="lr-controls">

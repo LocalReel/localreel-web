@@ -2,6 +2,7 @@ import { ControlCenter } from '../desktop/ControlCenter'
 import { Desktop } from '../desktop/Workspace'
 import { desktop, useDesktopWindow } from '../desktop/desktop'
 import { useEffect, useRef } from 'react'
+import { FlowPages } from '../features/experience/FlowPages'
 import { HomePage } from '../features/home/HomePage'
 import { DirectPlaybackHost } from '../features/direct/DirectPlaybackHost'
 import { LocalBrowseHost } from '../features/browse/LocalBrowseHost'
@@ -12,6 +13,7 @@ import { ShowPage } from '../features/show/ShowPage'
 import { WatchPage } from '../features/watch/WatchPage'
 import { cache } from '../data/cache'
 import { invalidatedBy, openEventStream } from '../data/events'
+import { landingPath, useExperienceComposition } from '../features/experience/composition'
 import { useLocation, useRoute, useScrollRestoration, navigate } from './router'
 import { Shell } from './Shell'
 
@@ -28,7 +30,10 @@ export default function App() {
   useScrollRestoration()
   useServerEvents()
   const url = useLocation()
-  const back = useRef('/library')
+  const composition = useExperienceComposition()
+  // A direct center deep link has no history; return to the selected package's
+  // landing route, not to a library the package may not contain.
+  const back = useRef(landingPath(composition?.start))
   const center = route.name.startsWith('admin.') || ['settings', 'plugin', 'plugins'].includes(route.name)
   useEffect(() => {
     if (['home', 'library', 'show'].includes(route.name)) back.current = url
@@ -59,6 +64,8 @@ export default function App() {
     <>
       {route.name === 'watch' ? (
         <WatchPage key={route.params.id} id={route.params.id} />
+      ) : composition?.mediaFlow && (route.name === composition.mediaFlow.start || route.name === 'show') ? (
+        <FlowPages flow={composition.mediaFlow} seriesId={route.name === 'show' ? route.params.id : undefined} />
       ) : route.name === 'reels' ? (
         <ReelsPage />
       ) : center ? (
@@ -71,7 +78,9 @@ export default function App() {
         </Shell>
       )}
       <LocalBrowseHost />
-      <DirectPlaybackHost />
+      {(!composition?.mediaFlow || composition.mediaFlow.watch) && (
+        <DirectPlaybackHost key={composition?.mediaFlow?.id} player={composition?.mediaFlow?.watch} />
+      )}
     </>
   )
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchMedia } from '../data/client'
 import { useQuery } from '../data/hooks'
 import type { FeedItem, Media } from '../data/types'
-import { desktop, returnPath, selection } from './desktop'
+import { desktop, selection, useReturnPath } from './desktop'
 
 function reel(item: Media): FeedItem {
   return {
@@ -23,7 +23,7 @@ function reel(item: Media): FeedItem {
 // A scoped session keeps the sort order and filter it started with, even if
 // playback changes the user's continue-watching list while the feed is open.
 export function useSelectionFeed(active: number) {
-  const from = returnPath()
+  const from = useReturnPath()
   const scoped = Boolean(desktop && new URLSearchParams(location.search).get('scope') === 'library')
   const [items, setItems] = useState<FeedItem[]>([])
   const [offset, setOffset] = useState(0)

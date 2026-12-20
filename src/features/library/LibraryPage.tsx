@@ -16,6 +16,7 @@ import { Spinner } from '../../ui/Spinner'
 import { Tabs } from '../../ui/Tabs'
 import { CardGrid, MediaCard } from './Cards'
 import { useProgressIndex } from './useProgress'
+import { pageAllowsSection, useExperienceComposition } from '../experience/composition'
 
 const PAGE_SIZE = 60
 const VIEW_KEY = 'localreel.library-view'
@@ -64,6 +65,8 @@ const ROOT_PARAM = '.'
  */
 export function LibraryPage() {
   const t = useT()
+  const composition = useExperienceComposition()
+  const library = (section: string) => pageAllowsSection(composition, 'library', section)
   const [query, setQuery] = useQueryParam('q')
   const [filterParam, setFilterParam] = useQueryParam('filter')
   const [archivedParam, setArchivedParam] = useQueryParam('archived')
@@ -258,15 +261,16 @@ export function LibraryPage() {
 
   return (
     <>
-      <PageHeader
+      {library('header') && <PageHeader
         kicker={t('nav.library')}
         title={t('library.title')}
         note={t('library.subtitle', {
           count: folders.data?.total.clips ?? total,
           hours: Math.round((folders.data?.total.duration ?? 0) / 3600),
         })}
-      />
+      />}
 
+      {library('filters') && <>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="flex h-[2.375rem] flex-1 basis-72 items-center gap-2 rounded-[var(--radius-sm)] border border-[color:var(--line)] bg-[color:var(--bg-raised)] px-3 text-[color:var(--fg-faint)] focus-within:border-[color:var(--accent-quiet)]">
           <Icon name="search" size={16} />
@@ -393,7 +397,9 @@ export function LibraryPage() {
           />
         </div>
       ) : null}
+      </>}
 
+      {library('results') && <>
       {first.error && !first.data ? (
         <Empty
           title={t('common.error')}
@@ -512,6 +518,7 @@ export function LibraryPage() {
       ) : null}
 
       {moreError ? <Empty title={t('common.error')} body={moreError} /> : null}
+      </>}
     </>
   )
 }
